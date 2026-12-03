@@ -42,10 +42,42 @@
 .kanjiCoverage{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px;max-height:100px;overflow:auto}
 .kanjiCoverage span{display:inline-flex;align-items:baseline;gap:5px;padding:3px 7px;background:#f1eee6;border:1px solid #ded8cb;border-radius:4px;font-size:11px;white-space:nowrap}
 .kanjiCoverage b{font-size:15px;font-weight:650}.kanjiCoverage .failed{border-color:#bc7864;color:#9a3c28}
+
+/* v0.5: dense multi-kanji worksheets; print and preview share page geometry */
+.layoutChoice{margin:12px 0 6px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sheet.sheet-compact{padding:7mm 8mm 7mm}
+.sheet-compact .sheetHead{padding-bottom:2mm;margin-bottom:2mm}
+.sheet-compact .sheetHead h2{font-size:16pt}
+.sheet-compact .sheetIntro{font-size:10pt;margin-bottom:2mm;line-height:1.35}
+.sheet-compact .sheetBody{gap:1.5mm}
+.sheet-compact .sheetFooter{padding-top:1.5mm}
+.sheet-compact .sheetBody>*{flex-shrink:0}
+.sheet-compact .packRow{display:flex;align-items:stretch;gap:2mm;min-width:0;break-inside:avoid}
+.sheet-compact .packCard{flex:0 0 auto;min-width:0;box-sizing:border-box;border:.5pt solid #aaa;padding:1.4mm 1.5mm;display:flex;flex-direction:column;gap:1mm;justify-content:flex-start}
+.sheet-compact .packLabel{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5mm 1.5mm;line-height:1.25;overflow-wrap:anywhere}
+.sheet-compact .packLabel b{font:700 16pt/1.25 var(--face)}
+.sheet-compact .packLabel small{font:8pt/1.25 system-ui,sans-serif;color:#555}
+.sheet-compact .packPractice{display:flex;flex-wrap:wrap;gap:1mm;align-content:flex-start;min-width:0}
+.sheet-compact .packPractice .group{flex-shrink:0;max-width:100%}
+.sheet-compact .testrow{min-height:10mm;padding:.5mm 0}
+.sheet-compact .testrow .q{font-size:12pt;line-height:1.4}
+.sheet-compact .glossrow{padding:1mm 0;font-size:10.5pt;grid-template-columns:35mm 1fr;gap:2mm;line-height:1.4}
+.sheet-compact .glossrow b{font-size:13pt}
+.sheet-compact .noteLine{height:9mm}
+.sheet-compact .packMap{border:.6pt solid #888;gap:1.4mm;align-items:stretch}
+.sheet-compact .mapTitle{display:flex;gap:2mm;align-items:center;border-bottom:.5pt solid #ccc;padding-bottom:1mm;line-height:1.2}
+.sheet-compact .mapTitle strong{font:700 23pt/1.2 var(--face)}
+.sheet-compact .mapTitle small{font:8pt/1.25 system-ui,sans-serif;color:#555}
+.sheet-compact .mapgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1mm}
+.sheet-compact .mapword{font-size:12pt;min-height:12mm;padding:1mm;line-height:1.3;overflow-wrap:anywhere}
+.sheet-compact .mapword small{font:7.5pt/1.3 system-ui,sans-serif}
+.pageMeasure{position:absolute;top:0;left:-30000px;visibility:hidden;pointer-events:none;z-index:-1;width:max-content}
+.pageMeasure .sheet{box-shadow:none!important;overflow:visible}
+@media print{.pageMeasure{display:none!important}}
 </style><style id="pageStyle"></style>
 </head>
 <body>
-<header class="mast"><div class="shell"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>一文字から、ことばの世界を広げる。</p></div><div class="meta" style="color:#e1d8c5">漢字・熟語プリントメーカー　v0.4</div></div></header>
+<header class="mast"><div class="shell"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>一文字から、ことばの世界を広げる。</p></div><div class="meta" style="color:#e1d8c5">漢字・熟語プリントメーカー　v0.5</div></div></header>
 <main class="shell">
 <div class="main">
 <div class="column editor">
@@ -68,8 +100,9 @@
 <div id="wordList" class="words"></div>
 <details class="custom"><summary>好きな熟語・用語を追加（複数行対応）</summary><p class="hint">1行に1語。「熟語,読み,意味,教科」の順。意味・教科は省略できます。</p><textarea id="customInput" placeholder="海流,かいりゅう,海の水が一定の方向に流れること,理科"></textarea><div class="line"><button id="customAdd">追加して選択</button><span id="customStatus" class="status" role="status"></span></div></details>
 </section>
-<section class="panel"><div class="step"><span>03</span><h2>プリントの種類・設定</h2></div><p class="hint">複数選択すると、ひとつの印刷・PDFにまとめられます。</p>
+<section class="panel"><div class="step"><span>03</span><h2>プリントの種類・設定</h2></div><p class="hint">複数の漢字・熟語を同じページに配置できます。形式を複数選ぶと、形式別にまとめて1つのPDFに出力します。</p>
 <div class="modes" id="modes"></div>
+<div class="choiceField layoutChoice"><span class="choiceLabel" id="layoutLabel">用紙への配置</span><select hidden aria-hidden="true" tabindex="-1" id="layout"><option value="compact" selected>詰めて配置</option><option value="roomy">ゆったり配置</option></select><div class="choiceButtons" role="group" aria-labelledby="layoutLabel"><button type="button" data-choice="layout" data-value="compact" aria-pressed="true">詰めて配置（おすすめ）</button><button type="button" data-choice="layout" data-value="roomy" aria-pressed="false">ゆったり配置</button></div><p class="hint">詰めて配置：選んだ漢字・熟語を用紙にまとめます。マスの大きさ・練習回数をできるだけ維持し、入り切らない分だけ次ページへ送ります。</p></div>
 <div class="settings">
 <label class="wide">プリントのタイトル（空欄なら形式別のタイトル）<input id="titleInput" maxlength="40" placeholder="例：漢字のまとめ"></label>
 <div class="choiceField"><span class="choiceLabel" id="paperLabel">用紙</span><select hidden aria-hidden="true" tabindex="-1" id="paper"><option>A4</option><option>B5</option><option>A3</option></select><div class="choiceButtons" role="group" aria-labelledby="paperLabel"><button type="button" data-choice="paper" data-value="A4" aria-pressed="true" title="A4">A4</button><button type="button" data-choice="paper" data-value="B5" aria-pressed="false" title="B5">B5</button><button type="button" data-choice="paper" data-value="A3" aria-pressed="false" title="A3">A3</button></div></div><div class="choiceField"><span class="choiceLabel" id="orientationLabel">向き</span><select hidden aria-hidden="true" tabindex="-1" id="orientation"><option value="portrait">たて</option><option value="landscape">よこ</option></select><div class="choiceButtons" role="group" aria-labelledby="orientationLabel"><button type="button" data-choice="orientation" data-value="portrait" aria-pressed="true" title="たて">たて</button><button type="button" data-choice="orientation" data-value="landscape" aria-pressed="false" title="よこ">よこ</button></div></div>
@@ -115,7 +148,7 @@ let saved={};try{saved=JSON.parse(localStorage.getItem("kotoba-v1")||"{}")||{}}c
 const S={learner:3,grade:2,kanji:["海"],focus:"海",selected:[wordId("海水","かいすい"),wordId("海岸","かいがん"),wordId("海流","かいりゅう"),wordId("海峡","かいきょう")],custom:[],external:[],modes:["mixed"],...saved};
 for(const key of ["kanji","selected","custom","external","modes"])if(!Array.isArray(S[key]))S[key]=[];
 S.kanji=S.kanji.filter(k=>gradeMap.has(k));S.focus=S.kanji.includes(S.focus)?S.focus:S.kanji[0]||"";
-const configIds=["selectionMode","learner","scope","range","subject","titleInput","paper","orientation","cellSize","repeats","traces","traceColor","ruby","font","guide","name","showGrade","answers"];
+const configIds=["layout","selectionMode","learner","scope","range","subject","titleInput","paper","orientation","cellSize","repeats","traces","traceColor","ruby","font","guide","name","showGrade","answers"];
 for(const id of configIds){const el=$(id),val=saved.config?.[id];if(val!==undefined){if(el.type==="checkbox")el.checked=!!val;else el.value=val;}}
 function syncChoices(){for(const b of document.querySelectorAll("[data-choice]"))b.setAttribute("aria-pressed",String($(b.dataset.choice).value===b.dataset.value));}
 function save(){syncChoices();const config={};for(const id of configIds){const e=$(id);config[id]=e.type==="checkbox"?e.checked:e.value;}try{localStorage.setItem("kotoba-v1",JSON.stringify({...S,external:S.external.filter(w=>S.selected.includes(w.id)),config}));}catch{}}
@@ -145,7 +178,91 @@ function kanjiWord(k){return {w:k,r:"",m:"",subject:"国語"};}
 function batch(arr,limit){const out=[];for(let i=0;i<arr.length;i+=limit)out.push(arr.slice(i,i+limit));return out;}
 function paginateRows(items,rowFn,estimatedHeight){const budget=dims[1]-61;const pages=[];let rows=[],used=0;for(let i=0;i<items.length;i++){const h=typeof estimatedHeight==="function"?estimatedHeight(items[i]):estimatedHeight;if(rows.length&&used+h>budget){pages.push(rows.join(""));rows=[];used=0;}rows.push(rowFn(items[i],i));used+=h;}if(rows.length)pages.push(rows.join(""));return pages;}
 function traceHeight(w){const {cell,long,rows}=traceMetrics(w);return Math.max(20,rows*(cell+2)+6+(long?18:0));}
-function pageHTML(title,sub,body,idx,total,external){const custom=$("titleInput").value.trim(),f=$("font").value,face=f==="mincho"?' "Yu Mincho","Hiragino Mincho ProN",serif':f==="gothic"?' "Yu Gothic",system-ui,sans-serif':' "Yu Kyokasho","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Hiragino Mincho ProN","Yu Mincho",serif';return '<article class="sheet" style="--pw:'+dims[0]+'mm;--ph:'+dims[1]+'mm;--trace:'+$("traceColor").value+';--face:'+face.replace(/"/g,"&quot;")+'"><div class="sheetHead"><div><h2>'+esc(custom||title)+'</h2><p>'+esc(custom?title:"小学"+$("learner").value+"年生向け")+'</p></div>'+($("name").checked?'<div class="name">名前 __________________</div>':"")+'</div><p class="sheetIntro">'+esc(sub)+'</p><div class="sheetBody">'+body+'</div><footer class="sheetFooter"><span>ことばのたね｜まなびたね'+(external?'｜JMdict / EDRDG CC BY-SA 4.0 (kanjiapi.dev)':"")+'</span><span>'+idx+' / '+total+'</span></footer></article>';}
+
+function isCompact(){return $("layout").value!=="roomy";}
+function compactWidth(){return dims[0]-16;}
+const packGap=2;
+function compactTraceCard(w,kanji=false){
+ const n=Math.max(1,Array.from(w.w).length),reps=Number($("repeats").value),tr=Math.min(reps,Number($("traces").value)),available=compactWidth();
+ // Retain the requested square size unless even a single complete word
+ // would exceed the paper width. Keep every requested repetition.
+ const cell=Math.min(Number($("cellSize").value),Math.floor((available-4)/n));
+ const groupWidth=cell*n;
+ const natural=reps*groupWidth+(reps-1)+4;
+ const minWidth=Math.min(available,Math.max(32,groupWidth+4));
+ const width=Math.min(available,Math.max(minWidth,natural));
+ const capacity=Math.max(1,Math.floor((width-4+1)/(groupWidth+1)));
+ const lines=Math.ceil(reps/capacity);
+ const reading=kanji?"":rubyFor(w);
+ const label='<div class="packLabel"><b>'+esc(w.w)+'</b>'+(reading?'<small>'+esc(reading)+'</small>':"")+($("showGrade").checked?'<small>'+esc(gradeLabel(gradeOf(w.w)))+'</small>':"")+'</div>';
+ return {width,height:Math.max(13,8+lines*(cell+1)+5+(reading?4:0)),html:'<div class="packCard" style="width:'+width+'mm">'+label+'<div class="packPractice">'+Array.from({length:reps},(_,i)=>cells(w.w,i<tr?"trace":"empty",cell)).join("")+'</div></div>'};
+}
+function compactMapCards(kanji,words){
+ const width=compactWidth(),cols=width>=270?3:2,cardWidth=(width-(cols-1)*packGap)/cols;
+ const per=dims[1]<210?4:6;
+ const cards=[];
+ for(const k of kanji){
+  const items=words.filter(w=>w.w.includes(k));
+  if(!items.length)continue;
+  const chunks=batch(items,per);
+  for(let i=0;i<chunks.length;i++){
+   const chunk=chunks[i],subtitle=chunks.length>1?'（'+(i+1)+'/'+chunks.length+'）':"";
+   const markup='<div class="packCard packMap" style="width:'+cardWidth.toFixed(3)+'mm"><div class="mapTitle"><strong>'+esc(k)+'</strong><small>ことばマップ '+esc(subtitle)+'</small></div><div class="mapgrid">'+chunk.map(w=>'<div class="mapword">'+esc(w.w)+(rubyFor(w)?'<small>'+esc(rubyFor(w))+'</small>':"")+($("showGrade").checked?'<small>'+esc(gradeLabel(gradeOf(w.w)))+'</small>':"")+'</div>').join("")+'</div></div>';
+   cards.push({width:cardWidth,height:15+Math.ceil(chunk.length/2)*20,html:markup});
+  }
+ }
+ return cards;
+}
+function packCards(cards){
+ const result=[],width=compactWidth();let row=[],used=0;
+ function flush(){if(!row.length)return;result.push({html:'<div class="packRow">'+row.map(c=>c.html).join("")+'</div>',height:Math.max(...row.map(c=>c.height))});row=[];used=0;}
+ for(const card of cards){
+  if(row.length&&used+packGap+card.width>width+.02)flush();
+  if(row.length)used+=packGap;
+  row.push(card);used+=card.width;
+ }
+ flush();return result;
+}
+// All rows within the same print format use a single continuous flow.
+// Measure real rendered block heights and the header/footer at 100%;
+// estimates are used only if layout measurement is unavailable.
+function packBlocks(blocks,title,sub,external){
+ if(!blocks.length)return [];
+ let budget=dims[1]-45,gap=1.5;
+ let heights=blocks.map(b=>b.height);
+ if(typeof document.createElement==="function"&&document.body?.appendChild){
+  const measure=document.createElement("div");measure.className="pageMeasure";measure.setAttribute("aria-hidden","true");
+  measure.innerHTML=pageHTML(title,sub,blocks.map(b=>b.html).join(""),1,1,external);
+  document.body.appendChild(measure);
+  try{
+   const body=measure.querySelector(".sheetBody");
+   if(body){
+    const px=96/25.4,available=body.getBoundingClientRect().height/px;
+    const measured=Array.from(body.children,el=>el.getBoundingClientRect().height/px);
+    if(available>0&&measured.length===blocks.length&&measured.every(n=>Number.isFinite(n)&&n>0)){
+     budget=available-.8;
+     heights=measured;
+     if(typeof getComputedStyle==="function"){
+      const g=parseFloat(getComputedStyle(body).rowGap);if(Number.isFinite(g))gap=g/px;
+     }
+    }
+   }
+  }finally{measure.remove();}
+ }
+ const result=[];let page=[],used=0;
+ for(let i=0;i<blocks.length;i++){
+  const n=heights[i];
+  if(page.length&&used+gap+n>budget){result.push(page.join(""));page=[];used=0;}
+  if(page.length)used+=gap;
+  page.push(blocks[i].html);used+=n;
+ }
+ if(page.length)result.push(page.join(""));
+ return result;
+}
+function compactRows(items,rowFn,estimate,title,sub,external){
+ return packBlocks(items.map((w,i)=>({html:rowFn(w,i),height:typeof estimate==="function"?estimate(w):estimate})),title,sub,external);
+}
+function pageHTML(title,sub,body,idx,total,external){const custom=$("titleInput").value.trim(),f=$("font").value,face=f==="mincho"?' "Yu Mincho","Hiragino Mincho ProN",serif':f==="gothic"?' "Yu Gothic",system-ui,sans-serif':' "Yu Kyokasho","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Hiragino Mincho ProN","Yu Mincho",serif';return '<article class="sheet '+(isCompact()?"sheet-compact":"sheet-roomy")+'" style="--pw:'+dims[0]+'mm;--ph:'+dims[1]+'mm;--trace:'+$("traceColor").value+';--face:'+face.replace(/"/g,"&quot;")+'"><div class="sheetHead"><div><h2>'+esc(custom||title)+'</h2><p>'+esc(custom?title:"小学"+$("learner").value+"年生向け")+'</p></div>'+($("name").checked?'<div class="name">名前 __________________</div>':"")+'</div><p class="sheetIntro">'+esc(sub)+'</p><div class="sheetBody">'+body+'</div><footer class="sheetFooter"><span>ことばのたね｜まなびたね'+(external?'｜JMdict / EDRDG CC BY-SA 4.0 (kanjiapi.dev)':"")+'</span><span>'+idx+' / '+total+'</span></footer></article>';}
 let previewIndex=0,previewTotal=0;
 function fitPreview(){
  const viewport=$("previewViewport"),panel=$("previewPanel"),preview=$("preview");
@@ -169,12 +286,12 @@ function showPreviewPage(index){
 function renderPrint(){const paper=$("paper").value, sizes={A4:[210,297],B5:[182,257],A3:[297,420]};dims=[...(sizes[paper]||sizes.A4)];if($("orientation").value==="landscape")dims.reverse();$("pageStyle").textContent="@page{size:"+dims[0]+"mm "+dims[1]+"mm;margin:0} .sheet .cell,.sheet .prompt b{font-family:var(--face)}";
 const words=selectedWords(),kanji=S.kanji.map(kanjiWord),pages=[],external=words.some(w=>w.source==="辞書候補");let skipped=0;
 for(const [id,title] of modes){if(!S.modes.includes(id))continue;let parts=[],sub="";
-if(id==="kanji"||id==="words"||id==="mixed"){const items=id==="kanji"?kanji:id==="words"?words:[...kanji,...words];sub="お手本を見て、うすい文字をなぞり、空いたマスに書きましょう。";parts=paginateRows(items,w=>traceRow(w,Array.from(w.w).length===1&&!w.r),traceHeight);}
-else if(id==="read"||id==="write"){const eligible=words.filter(w=>w.r);skipped+=words.length-eligible.length;sub=id==="read"?"漢字の読みを書きましょう。":"読みや意味を見て、漢字を書きましょう。";parts=paginateRows(eligible,(w,i)=>testRow(w,i,id==="write"),w=>id==="write"?Math.max(23,Number($("cellSize").value)+8):17);if(parts.length){for(const p of parts)pages.push({title,sub,body:p});if($("answers").checked){const ans=paginateRows(eligible,(w,i)=>'<div class="glossrow"><div>'+(i+1)+'. '+esc(w.w)+'</div><div>'+esc(w.r)+'</div></div>',13);for(const p of ans)pages.push({title:title+"（解答）",sub:"答えを確かめましょう。",body:p});}continue;}}
-else if(id==="gloss"||id==="meaning"){sub=id==="gloss"?"ことばの読みや意味を確かめましょう。":"意味を調べて、ことばを使った文を作りましょう。";parts=paginateRows(words,w=>glossRow(w,id==="meaning"),w=>id==="meaning"?35:22);}
-else if(id==="map"){sub="真ん中の漢字を使ったことばを広げましょう。";for(const k of S.kanji){const items=words.filter(w=>w.w.includes(k));if(!items.length)continue;const per=dims[1]<220?4:dims[1]<280?6:8;for(const chunk of batch(items,per)){parts.push('<div class="mapcenter">'+esc(k)+'</div><div class="mapgrid">'+chunk.map(w=>'<div class="mapword">'+esc(w.w)+(rubyFor(w)?'<small>'+esc(rubyFor(w))+'</small>':"")+($("showGrade").checked?'<small>'+esc(gradeLabel(gradeOf(w.w)))+'</small>':"")+'</div>').join("")+'</div>');}}}
+if(id==="kanji"||id==="words"||id==="mixed"){const items=id==="kanji"?kanji:id==="words"?words:[...kanji,...words];sub="お手本を見て、うすい文字をなぞり、空いたマスに書きましょう。";parts=isCompact()?packBlocks(packCards(items.map(w=>compactTraceCard(w,Array.from(w.w).length===1&&!w.r))),title,sub,external):paginateRows(items,w=>traceRow(w,Array.from(w.w).length===1&&!w.r),traceHeight);}
+else if(id==="read"||id==="write"){const eligible=words.filter(w=>w.r);skipped+=words.length-eligible.length;sub=id==="read"?"漢字の読みを書きましょう。":"読みや意味を見て、漢字を書きましょう。";const testFn=(w,i)=>testRow(w,i,id==="write"),testH=w=>id==="write"?Math.max(17,Number($("cellSize").value)+4):13;parts=isCompact()?compactRows(eligible,testFn,testH,title,sub,external):paginateRows(eligible,testFn,w=>id==="write"?Math.max(23,Number($("cellSize").value)+8):17);if(parts.length){for(const p of parts)pages.push({title,sub,body:p});if($("answers").checked){const answerFn=(w,i)=>'<div class="glossrow"><div>'+(i+1)+'. '+esc(w.w)+'</div><div>'+esc(w.r)+'</div></div>';const ans=isCompact()?compactRows(eligible,answerFn,10,title+"（解答）","答えを確かめましょう。",external):paginateRows(eligible,answerFn,13);for(const p of ans)pages.push({title:title+"（解答）",sub:"答えを確かめましょう。",body:p});}continue;}}
+else if(id==="gloss"||id==="meaning"){sub=id==="gloss"?"ことばの読みや意味を確かめましょう。":"意味を調べて、ことばを使った文を作りましょう。";parts=isCompact()?compactRows(words,w=>glossRow(w,id==="meaning"),w=>id==="meaning"?29:17,title,sub,external):paginateRows(words,w=>glossRow(w,id==="meaning"),w=>id==="meaning"?35:22);}
+else if(id==="map"){sub=isCompact()?"選んだ漢字を使ったことばを広げましょう。":"真ん中の漢字を使ったことばを広げましょう。";if(isCompact()){parts=packBlocks(packCards(compactMapCards(S.kanji,words)),title,sub,external);}else for(const k of S.kanji){const items=words.filter(w=>w.w.includes(k));if(!items.length)continue;const per=dims[1]<220?4:dims[1]<280?6:8;for(const chunk of batch(items,per)){parts.push('<div class="mapcenter">'+esc(k)+'</div><div class="mapgrid">'+chunk.map(w=>'<div class="mapword">'+esc(w.w)+(rubyFor(w)?'<small>'+esc(rubyFor(w))+'</small>':"")+($("showGrade").checked?'<small>'+esc(gradeLabel(gradeOf(w.w)))+'</small>':"")+'</div>').join("")+'</div>');}}}
 if(!parts.length){skipped++;continue;}for(const p of parts)pages.push({title,sub,body:p});}
-$("preview").innerHTML=pages.map((p,i)=>pageHTML(p.title,p.sub,p.body,i+1,pages.length,external)).join("")||'<div class="empty">漢字や熟語を選び、プリント形式を選択してください。</div>';previewTotal=pages.length;$("pageCount").textContent=pages.length+"ページ / "+paper+" "+($("orientation").value==="portrait"?"たて":"よこ");$("printBtn").disabled=!pages.length;$("printMessage").textContent=skipped?"対象語がない形式・読み未入力の語は出力から除外しました。":"";
+$("preview").innerHTML=pages.map((p,i)=>pageHTML(p.title,p.sub,p.body,i+1,pages.length,external)).join("")||'<div class="empty">漢字や熟語を選び、プリント形式を選択してください。</div>';previewTotal=pages.length;$("pageCount").textContent=pages.length+"ページ / "+paper+" "+($("orientation").value==="portrait"?"たて":"よこ")+" / "+(isCompact()?"詰めて配置":"ゆったり配置");$("printBtn").disabled=!pages.length;$("printMessage").textContent=skipped?"対象語がない形式・読み未入力の語は出力から除外しました。":"";
 showPreviewPage(previewIndex);
 for(const sheet of document.querySelectorAll(".sheet")){if(sheet.scrollHeight>sheet.clientHeight+2||sheet.querySelector(".sheetBody").scrollHeight>sheet.querySelector(".sheetBody").clientHeight+2){$("printMessage").textContent="一部のページに収まらない可能性があります。用紙やマスの大きさを変更してください。";break;}}
 fitPreview();
