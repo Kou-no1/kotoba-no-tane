@@ -104,7 +104,7 @@
 .study3Label span{display:inline-grid;place-items:center;background:#e9f0f3;border:.5pt solid #91a8b4;width:4.2mm;height:4.2mm;line-height:1;font-size:8pt}
 .study3Big,.study3Squares{display:flex;justify-content:center;gap:1.2mm;flex-wrap:nowrap}
 .study3Cell{display:inline-grid;place-items:center;flex:0 0 auto;width:var(--sq);height:var(--sq);border:.65pt solid #8da7b4;font:400 calc(var(--sq)*.72)/1 var(--face);color:#161616;background:white;box-sizing:border-box}
-.study3Cell.cross{background:linear-gradient(90deg,transparent 49.3%,#d1dfe5 49.3%,#d1dfe5 50.7%,transparent 50.7%),linear-gradient(0deg,transparent 49.3%,#d1dfe5 49.3%,#d1dfe5 50.7%,transparent 50.7%)}
+.study3Cell.cross{position:relative;isolation:isolate;background:#fff}.study3Cell.cross::before,.study3Cell.cross::after{content:"";position:absolute;pointer-events:none;z-index:-1}.study3Cell.cross::before{top:0;bottom:0;left:50%;border-left:.5pt dashed #c5d6df}.study3Cell.cross::after{left:0;right:0;top:50%;border-top:.5pt dashed #c5d6df}
 .study3Cell.trace{color:var(--trace)}
 .study3Read{display:flex;align-items:center;gap:1mm;font:8pt/1.2 system-ui,sans-serif;height:7mm}
 .study3Read span{border:.5pt solid #9aadb7;background:#f5f8fa;padding:1mm 1.5mm}
@@ -404,7 +404,7 @@ function study3Panel(k,terms,part,total,height,width){
  // Leave generous vertical room for labels and long readings. Word
  // cells get smaller only for long terms, without dropping characters.
  const fixed=big+2*small+51;
- const wordHeight=Math.max(14,(height-fixed)/2-13);
+ const wordHeight=Math.max(14,(height-fixed)/2-22);
  const wordCell=Math.max(4,Math.min(13,wordHeight/maxRun,(width-9)/3));
  const bigCells='<div class="study3Big">'+study3Cell(k.w,"model",big)+study3Cell("","empty",big)+'</div>';
  const reads='<div class="study3Read"><span>音</span><i></i></div><div class="study3Read"><span>訓</span><i></i></div>';
@@ -422,12 +422,12 @@ function study3Pages(kanji,words,title,sub,external){
  if(!kanji.length)return [];
  const height=notebookBodyHeight(title,sub,external)-1;
  const width=(dims[0]-(isCompact()?16:22)-4)/3;
- const panels=[];
+ const primary=[],continued=[];
  for(const k of kanji){
   const groups=study3TermGroups(words.filter(w=>w.w.includes(k.w)));
-  groups.forEach((terms,i)=>panels.push(study3Panel(k,terms,i+1,groups.length,height,width)));
+  groups.forEach((terms,i)=>(i===0?primary:continued).push(study3Panel(k,terms,i+1,groups.length,height,width)));
  }
- return batch(panels,3).map(group=>'<div class="study3Grid" style="--study-height:'+height.toFixed(2)+'mm">'+group.join("")+'</div>');
+ return batch([...primary,...continued],3).map(group=>'<div class="study3Grid" style="--study-height:'+height.toFixed(2)+'mm">'+group.join("")+'</div>');
 }
 function pageHTML(title,sub,body,idx,total,external){const custom=$("titleInput").value.trim(),f=$("font").value,face=f==="mincho"?' "Yu Mincho","Hiragino Mincho ProN",serif':f==="gothic"?' "Yu Gothic",system-ui,sans-serif':' "Yu Kyokasho","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Hiragino Mincho ProN","Yu Mincho",serif';return '<article class="sheet '+(isCompact()?"sheet-compact":"sheet-roomy")+'" style="--pw:'+dims[0]+'mm;--ph:'+dims[1]+'mm;--trace:'+$("traceColor").value+';--face:'+face.replace(/"/g,"&quot;")+'"><div class="sheetHead"><div><h2>'+esc(custom||title)+'</h2><p>'+esc(custom?title:"小学"+$("learner").value+"年生向け")+'</p></div>'+($("name").checked?'<div class="name">名前 __________________</div>':"")+'</div><p class="sheetIntro">'+esc(sub)+'</p><div class="sheetBody">'+body+'</div><footer class="sheetFooter"><span>ことばのたね｜まなびたね'+(external?'｜JMdict / EDRDG CC BY-SA 4.0 (kanjiapi.dev)':"")+'</span><span>'+idx+' / '+total+'</span></footer></article>';}
 let previewIndex=0,previewTotal=0;
