@@ -37,10 +37,15 @@
 @media screen and (max-width:900px){.previewColumn{position:static}.previewViewport{max-height:none!important}.choiceButtons button{min-height:40px}.previewNav button{min-height:40px}}
 @media screen and (max-width:450px){.choiceButtons button{padding:8px 9px}.previewNav{gap:4px}.previewNav button{padding:6px 8px}.settings>.choiceField{grid-column:1/-1}}
 @media print{.previewColumn{position:static!important;top:auto!important}.previewViewport{display:block!important;overflow:visible!important}.previewpages{zoom:1!important;position:static!important}.previewpages .sheet.preview-inactive{position:relative!important;visibility:visible!important;left:auto!important;top:auto!important;pointer-events:auto!important}.previewNav,.previewFitNote{display:none!important}}
+
+.dictionaryProgress{padding:8px 0 3px;min-height:23px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kanjiCoverage{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px;max-height:100px;overflow:auto}
+.kanjiCoverage span{display:inline-flex;align-items:baseline;gap:5px;padding:3px 7px;background:#f1eee6;border:1px solid #ded8cb;border-radius:4px;font-size:11px;white-space:nowrap}
+.kanjiCoverage b{font-size:15px;font-weight:650}.kanjiCoverage .failed{border-color:#bc7864;color:#9a3c28}
 </style><style id="pageStyle"></style>
 </head>
 <body>
-<header class="mast"><div class="shell"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>一文字から、ことばの世界を広げる。</p></div><div class="meta" style="color:#e1d8c5">漢字・熟語プリントメーカー　v0.3</div></div></header>
+<header class="mast"><div class="shell"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>一文字から、ことばの世界を広げる。</p></div><div class="meta" style="color:#e1d8c5">漢字・熟語プリントメーカー　v0.4</div></div></header>
 <main class="shell">
 <div class="main">
 <div class="column editor">
@@ -57,8 +62,8 @@
 <div class="line"><div class="choiceField"><span class="choiceLabel" id="scopeLabel">対象</span><select hidden aria-hidden="true" tabindex="-1" id="scope"><option value="focus">注目中の漢字</option><option value="all">選んだ漢字すべて</option></select><div class="choiceButtons" role="group" aria-labelledby="scopeLabel"><button type="button" data-choice="scope" data-value="focus" aria-pressed="true" title="注目中の漢字">注目中の漢字</button><button type="button" data-choice="scope" data-value="all" aria-pressed="false" title="選んだ漢字すべて">選んだ漢字すべて</button></div></div><div class="choiceField choiceWide"><span class="choiceLabel" id="rangeLabel">範囲</span><select hidden aria-hidden="true" tabindex="-1" id="range"><option value="all">すべて</option><option value="previous">下の学年まで</option><option value="current">同じ学年</option><option value="known">自分の学年まで</option><option value="upper">上の学年・配当外</option><option value="1">1年配当まで</option><option value="2">2年配当まで</option><option value="3">3年配当まで</option><option value="4">4年配当まで</option><option value="5">5年配当まで</option><option value="6">6年配当まで</option><option value="7">小学校配当外を含む</option></select><div class="choiceButtons" role="group" aria-labelledby="rangeLabel"><button type="button" data-choice="range" data-value="all" aria-pressed="true" title="すべて">すべて</button><button type="button" data-choice="range" data-value="previous" aria-pressed="false" title="下の学年まで">前学年まで</button><button type="button" data-choice="range" data-value="current" aria-pressed="false" title="同じ学年">同学年</button><button type="button" data-choice="range" data-value="known" aria-pressed="false" title="自分の学年まで">自分の学年まで</button><button type="button" data-choice="range" data-value="upper" aria-pressed="false" title="上の学年・配当外">上位学年</button><button type="button" data-choice="range" data-value="1" aria-pressed="false" title="1年配当まで">1年配当まで</button><button type="button" data-choice="range" data-value="2" aria-pressed="false" title="2年配当まで">2年配当まで</button><button type="button" data-choice="range" data-value="3" aria-pressed="false" title="3年配当まで">3年配当まで</button><button type="button" data-choice="range" data-value="4" aria-pressed="false" title="4年配当まで">4年配当まで</button><button type="button" data-choice="range" data-value="5" aria-pressed="false" title="5年配当まで">5年配当まで</button><button type="button" data-choice="range" data-value="6" aria-pressed="false" title="6年配当まで">6年配当まで</button><button type="button" data-choice="range" data-value="7" aria-pressed="false" title="小学校配当外を含む">配当外を含む</button></div></div></div>
 <div class="line"><input id="wordSearch" class="grow" placeholder="熟語・読みから検索" aria-label="熟語検索"><div class="choiceField choiceWide"><span class="choiceLabel" id="subjectLabel">教科</span><select hidden aria-hidden="true" tabindex="-1" id="subject" aria-label="教科"><option value="all">全教科</option><option>国語</option><option>理科</option><option>社会</option><option>算数</option><option>生活</option><option>その他</option></select><div class="choiceButtons" role="group" aria-labelledby="subjectLabel"><button type="button" data-choice="subject" data-value="all" aria-pressed="true" title="全教科">全教科</button><button type="button" data-choice="subject" data-value="国語" aria-pressed="false" title="国語">国語</button><button type="button" data-choice="subject" data-value="理科" aria-pressed="false" title="理科">理科</button><button type="button" data-choice="subject" data-value="社会" aria-pressed="false" title="社会">社会</button><button type="button" data-choice="subject" data-value="算数" aria-pressed="false" title="算数">算数</button><button type="button" data-choice="subject" data-value="生活" aria-pressed="false" title="生活">生活</button><button type="button" data-choice="subject" data-value="その他" aria-pressed="false" title="その他">その他</button></div></div></div>
 <div class="line"><button id="lookup" class="dictionaryAction">辞書から追加 ＋</button><button id="selectVisible" class="bulkAction">表示中のすべてを追加</button><button id="clearWords">全解除</button></div>
-<p class="hint">配当学年＝熟語に含まれる漢字のうち最も上の学年。熟語自体を教科で学ぶ時期とは異なります。辞書候補も一括追加できます。教材向けに未校閲のため、印刷前に先生・保護者が内容を確認してください。</p>
-<div class="status" id="lookupStatus" role="status"></div>
+<p class="hint">配当学年＝熟語に含まれる漢字のうち最も上の学年。熟語自体を教科で学ぶ時期とは異なります。対象にした漢字の辞書候補は自動で取得します（21字以上は辞書ボタンで一括取得）。候補は主に一般的な語を表示し、少ない場合はその他の辞書語も補います。印刷前に先生・保護者が内容を確認してください。</p>
+<div id="dictionaryProgress" class="dictionaryProgress hint" role="status" aria-live="polite"></div><div id="kanjiCoverage" class="kanjiCoverage" aria-label="漢字ごとの候補語数"></div><div class="status" id="lookupStatus" role="status"></div>
 <div class="line"><span id="wordCount" class="selectionCount"></span><label><input type="checkbox" id="selectedOnly"> 選択済みだけ表示</label></div>
 <div id="wordList" class="words"></div>
 <details class="custom"><summary>好きな熟語・用語を追加（複数行対応）</summary><p class="hint">1行に1語。「熟語,読み,意味,教科」の順。意味・教科は省略できます。</p><textarea id="customInput" placeholder="海流,かいりゅう,海の水が一定の方向に流れること,理科"></textarea><div class="line"><button id="customAdd">追加して選択</button><span id="customStatus" class="status" role="status"></span></div></details>
@@ -86,7 +91,7 @@
 </section>
 </div>
 </div>
-<footer class="sources"><details><summary>データ・利用上の注意</summary><p>漢字配当：文部科学省「小学校学習指導要領（平成29年告示）」別表（第1〜6学年、計1026字）。<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1384661.htm" target="_blank" rel="noopener">文部科学省</a>。小学校配当外には中学校以降の常用漢字やその他の漢字を含みます。</p><p>内蔵語彙・短い説明は本アプリ用の初期教材例。教科分類は関連教科の目安です。辞書検索：<a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a>。These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence. JMdict / KANJIDIC: <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. 辞書候補の読み・画数は検索時に取得し、表示候補を絞り込みます。辞書検索では対象漢字のみ外部APIに送信します。選択や自作語彙は端末内に保存します。PDFの日本語字体は端末に導入されているフォントに依存します。</p></details></footer>
+<footer class="sources"><details><summary>データ・利用上の注意</summary><p>漢字配当：文部科学省「小学校学習指導要領（平成29年告示）」別表（第1〜6学年、計1026字）。<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1384661.htm" target="_blank" rel="noopener">文部科学省</a>。小学校配当外には中学校以降の常用漢字やその他の漢字を含みます。</p><p>内蔵語彙・短い説明は本アプリ用の初期教材例。教科分類は関連教科の目安です。辞書検索：<a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a>。These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence. JMdict / KANJIDIC: <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. 辞書候補の読み・画数は検索時に取得し、表示候補を絞り込みます。辞書候補は対象漢字の選択に応じて自動取得します。21字以上の対象は辞書追加ボタンで開始します。対象漢字のみ外部APIに送信します。選択や自作語彙は端末内に保存します。PDFの日本語字体は端末に導入されているフォントに依存します。</p></details></footer>
 </main>
 <script>
 "use strict";
@@ -116,7 +121,8 @@ function syncChoices(){for(const b of document.querySelectorAll("[data-choice]")
 function save(){syncChoices();const config={};for(const id of configIds){const e=$(id);config[id]=e.type==="checkbox"?e.checked:e.value;}try{localStorage.setItem("kotoba-v1",JSON.stringify({...S,external:S.external.filter(w=>S.selected.includes(w.id)),config}));}catch{}}
 function pool(){const map=new Map();for(const w of [...S.external,...builtins,...S.custom])map.set(w.id,w);return [...map.values()];}
 function selectedWords(){const p=new Map(pool().map(w=>[w.id,w]));return S.selected.map(id=>p.get(id)).filter(Boolean);}
-function candidates(){const scope=$("scope").value==="all"?S.kanji:[S.focus].filter(Boolean),q=$("wordSearch").value.trim().toLowerCase(),range=$("range").value,learner=Number($("learner").value),subject=$("subject").value;return pool().filter(w=>($("selectedOnly").checked?S.selected.includes(w.id):scope.some(k=>w.w.includes(k)))&&(!q||(w.w+w.r).toLowerCase().includes(q))&&(subject==="all"||subject===w.subject)&&(range==="all"||(range==="previous"?gradeOf(w.w)<learner:range==="current"?gradeOf(w.w)===learner:range==="known"?gradeOf(w.w)<=learner:range==="upper"?gradeOf(w.w)>learner:range==="7"?gradeOf(w.w)===7:gradeOf(w.w)<=Number(range)))).sort((a,b)=>gradeOf(a.w)-gradeOf(b.w)||Number(a.source==="辞書候補")-Number(b.source==="辞書候補")||a.w.length-b.w.length||a.w.localeCompare(b.w,"ja"));}
+function targetKanji(){return [...new Set($("scope").value==="all"?S.kanji:[S.focus].filter(Boolean))];}
+function candidates(){const scope=targetKanji(),q=$("wordSearch").value.trim().toLowerCase(),range=$("range").value,learner=Number($("learner").value),subject=$("subject").value;return pool().filter(w=>($("selectedOnly").checked?S.selected.includes(w.id):scope.some(k=>w.w.includes(k)))&&(!q||(w.w+w.r).toLowerCase().includes(q))&&(subject==="all"||subject===w.subject)&&(range==="all"||(range==="previous"?gradeOf(w.w)<learner:range==="current"?gradeOf(w.w)===learner:range==="known"?gradeOf(w.w)<=learner:range==="upper"?gradeOf(w.w)>learner:range==="7"?gradeOf(w.w)===7:gradeOf(w.w)<=Number(range)))).sort((a,b)=>gradeOf(a.w)-gradeOf(b.w)||Number(a.source==="辞書候補")-Number(b.source==="辞書候補")||a.w.length-b.w.length||a.w.localeCompare(b.w,"ja"));}
 function shownKanji(){const q=$("kanjiSearch").value.trim();return q?[...new Set(Array.from(q).filter(k=>gradeMap.has(k)))]:Array.from(GRADES[S.grade-1]||"");}
 function pruneWords(){const allowed=new Set(pool().filter(w=>S.kanji.some(k=>w.w.includes(k))).map(w=>w.id));S.selected=S.selected.filter(id=>allowed.has(id));}
 function resetWordView(){previewIndex=0;$("selectedOnly").checked=false;$("wordSearch").value="";$("lookupStatus").textContent="";}
@@ -125,7 +131,7 @@ function removeKanji(k){S.kanji=S.kanji.filter(x=>x!==k);if(!S.kanji.includes(S.
 function selectKanji(k){if(!gradeMap.has(k))return;if($("selectionMode").value==="single"){if(S.kanji.length===1&&S.focus===k)return;S.kanji=[k];S.focus=k;S.selected=[];resetWordView();$("scope").value="focus";autoExamples();}else{if(S.kanji.includes(k)){removeKanji(k);return;}S.kanji.push(k);S.focus=k;resetWordView();}renderAll();}
 function renderKanji(){const multi=$("selectionMode").value==="multi";$("addAll").disabled=!multi;$("selectionHint").textContent=multi?"漢字を押すと追加・解除できます。選択中の文字から熟語を探します。":"別の漢字を押すと、前の漢字・熟語を入れ替えます。";$("gradebar").innerHTML=GRADES.map((s,i)=>'<button data-grade="'+(i+1)+'" aria-pressed="'+(S.grade===i+1)+'">'+(i+1)+'年 <small>'+s.length+'</small></button>').join("");$("kanjiGrid").innerHTML=shownKanji().map(k=>'<button data-kanji="'+esc(k)+'" aria-label="'+esc(k)+" "+gradeMap.get(k)+'年" aria-pressed="'+S.kanji.includes(k)+'" class="'+(S.focus===k?"focus":"")+'">'+esc(k)+'</button>').join("")||'<p class="hint">該当する教育漢字がありません。</p>';$("kanjiCount").textContent=S.kanji.length+"字";$("pickedKanji").innerHTML=S.kanji.map(k=>'<span class="chip"><button data-focus="'+esc(k)+'" aria-pressed="'+(k===S.focus)+'">'+esc(k)+' <small>'+gradeMap.get(k)+'年</small></button><button data-remove="'+esc(k)+'" aria-label="'+esc(k)+'を解除">×</button></span>').join("");$("focuscard").innerHTML=S.focus?'<div class="bigkanji">'+esc(S.focus)+'</div><div><b>小学'+gradeMap.get(S.focus)+'年の漢字</b><p class="hint">注目中の漢字・辞書検索の対象</p><p id="detail" class="hint">'+esc(details[S.focus]||"")+'</p></div>':'<p class="hint">漢字を選ぶと熟語を探せます。</p>';}
 const details={};
-function renderWords(){const all=candidates();const remaining=all.filter(w=>!S.selected.includes(w.id)).length;$("selectVisible").disabled=!remaining;$("selectVisible").textContent=remaining?"表示中のすべてを追加（"+remaining+"語）":"表示中のすべてを追加";$("wordCount").textContent="候補 "+all.length+"語 / 選択 "+selectedWords().length+"語";const learner=Number($("learner").value);$("wordList").innerHTML=all.map(w=>{const g=gradeOf(w.w),classification=g>learner?"先取り":g===learner?"同学年":"前学年まで";return '<label class="word"><input type="checkbox" data-word="'+esc(w.id.replace("\u0001","|"))+'" '+(S.selected.includes(w.id)?"checked":"")+'><span><strong>'+esc(w.w)+'</strong><small>'+esc(w.r||"読み未入力")+(w.m?" · "+esc(w.m):"")+'</small></span><span class="tag">'+esc(gradeLabel(g))+'<em>'+classification+'</em>'+esc(w.subject||"その他")+' / '+esc(w.source)+'</span></label>';}).join("")||'<div class="empty">候補がありません。範囲を変更するか、辞書検索・自作語彙を追加してください。</div>';$("lookup").disabled=!S.focus;}
+function renderWords(){const all=candidates();const remaining=all.filter(w=>!S.selected.includes(w.id)).length;$("selectVisible").disabled=!remaining;$("selectVisible").textContent=remaining?"表示中のすべてを追加（"+remaining+"語）":"表示中のすべてを追加";$("wordCount").textContent="候補 "+all.length+"語 / 選択 "+selectedWords().length+"語";const learner=Number($("learner").value);$("wordList").innerHTML=all.map(w=>{const g=gradeOf(w.w),classification=g>learner?"先取り":g===learner?"同学年":"前学年まで";return '<label class="word"><input type="checkbox" data-word="'+esc(w.id.replace("\u0001","|"))+'" '+(S.selected.includes(w.id)?"checked":"")+'><span><strong>'+esc(w.w)+'</strong><small>'+esc(w.r||"読み未入力")+(w.m?" · "+esc(w.m):"")+'</small></span><span class="tag">'+esc(gradeLabel(g))+'<em>'+classification+'</em>'+esc(w.subject||"その他")+' / '+esc(w.source)+'</span></label>';}).join("")||'<div class="empty">候補がありません。範囲を変更するか、辞書検索・自作語彙を追加してください。</div>';renderDictionaryProgress(all);}
 function renderModes(){$("modes").innerHTML=modes.map(([id,title,desc])=>'<label class="mode"><input type="checkbox" data-mode="'+id+'" '+(S.modes.includes(id)?"checked":"")+'><span><b>'+title+'</b><small>'+desc+'</small></span></label>').join("");}
 function rubyFor(w){const v=$("ruby").value;return v==="all"||v==="upper"&&gradeOf(w.w)>Number($("learner").value)?w.r:"";}
 function info(w,reading=true){return (reading&&rubyFor(w)?'<small>'+esc(rubyFor(w))+'</small>':"")+'<b>'+esc(w.w)+'</b>'+($("showGrade").checked?'<small>'+esc(gradeLabel(gradeOf(w.w)))+'</small>':"");}
@@ -173,7 +179,7 @@ showPreviewPage(previewIndex);
 for(const sheet of document.querySelectorAll(".sheet")){if(sheet.scrollHeight>sheet.clientHeight+2||sheet.querySelector(".sheetBody").scrollHeight>sheet.querySelector(".sheetBody").clientHeight+2){$("printMessage").textContent="一部のページに収まらない可能性があります。用紙やマスの大きさを変更してください。";break;}}
 fitPreview();
 }
-function renderAll(){renderKanji();renderWords();renderModes();renderPrint();save();}
+function renderAll(){renderKanji();renderWords();renderModes();renderPrint();save();queueDictionary();}
 $("firstPage").onclick=()=>showPreviewPage(0);$("prevPage").onclick=()=>showPreviewPage(previewIndex-1);$("nextPage").onclick=()=>showPreviewPage(previewIndex+1);$("lastPage").onclick=()=>showPreviewPage(previewTotal-1);
 document.addEventListener("click",e=>{const button=e.target.closest("[data-choice]");if(!button)return;const el=$(button.dataset.choice);if(el.value===button.dataset.value)return;el.value=button.dataset.value;el.dispatchEvent(new Event("change",{bubbles:true}));});
 window.addEventListener("resize",fitPreview);
@@ -187,11 +193,96 @@ $("pickedKanji").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(
 $("wordList").onchange=e=>{if(!e.target.matches("[data-word]"))return;const id=e.target.dataset.word.replace("|","\u0001");if(e.target.checked){if(!S.selected.includes(id))S.selected.push(id);}else S.selected=S.selected.filter(x=>x!==id);renderWords();renderPrint();save();};
 $("selectVisible").onclick=()=>{const added=candidates().filter(w=>!S.selected.includes(w.id));S.selected=[...new Set([...S.selected,...added.map(w=>w.id)])];$("lookupStatus").textContent=added.length?added.length+"語を追加しました。"+(added.some(w=>w.source==="辞書候補")?" 辞書候補は印刷前に内容を確認してください。":""):"表示中の語はすべて選択済みです。";previewIndex=0;renderWords();renderPrint();save();};
 $("clearWords").onclick=()=>{S.selected=[];renderWords();renderPrint();save();};
-for(const id of ["scope","range","subject","selectedOnly"])$(id).addEventListener("change",()=>{renderWords();save();});
+for(const id of ["scope","range","subject","selectedOnly"])$(id).addEventListener("change",()=>{if(id==="scope"){$("selectedOnly").checked=false;$("lookupStatus").textContent="";}renderWords();save();if(id==="scope")queueDictionary();});
 $("wordSearch").oninput=renderWords;
 $("customAdd").onclick=()=>{let count=0,bad=0;for(const row of $("customInput").value.split(/\r?\n/)){if(!row.trim())continue;const [w,r="",m="",sub="その他"]=row.split(/[,，\t]/).map(x=>x.trim());if(!w||Array.from(w).length>12||!Array.from(w).some(isKanji)||r.length>40||m.length>100||w.includes("|")||r.includes("|")){bad++;continue;}const item={w,r,m,subject:["国語","理科","社会","算数","生活","その他"].includes(sub)?sub:"その他",source:"自作",id:wordId(w,r)};S.custom=S.custom.filter(x=>x.id!==item.id);S.custom.push(item);if(!S.selected.includes(item.id))S.selected.push(item.id);count++;} $("customStatus").textContent=count+"語追加"+(bad?" / "+bad+"行は形式または文字数を確認":"");if(count&&!bad)$("customInput").value="";$("selectedOnly").checked=true;$("range").value="all";$("subject").value="all";$("wordSearch").value="";renderAll();};
-let loading=false;
-$("lookup").onclick=async()=>{const k=S.focus;if(!k||loading)return;loading=true;$("lookup").disabled=true;$("lookupStatus").textContent=k+" の辞書候補を取得中…";try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);let response;try{response=await Promise.all([fetch("https://kanjiapi.dev/v1/words/"+encodeURIComponent(k),{signal:ctrl.signal}),fetch("https://kanjiapi.dev/v1/kanji/"+encodeURIComponent(k),{signal:ctrl.signal})]);if(!response[0].ok)throw Error("HTTP "+response[0].status);const rows=await response[0].json();if(!Array.isArray(rows))throw Error("invalid dictionary");const found=new Map();for(const entry of rows){for(const v of entry.variants||[]){const w=v.written,r=v.pronounced;if(typeof w!=="string"||typeof r!=="string"||!w.includes(k)||Array.from(w).length>8||Array.from(w).length<2||!Array.isArray(v.priorities)||!v.priorities.some(p=>["ichi1","news1","spec1","spec2","gai1"].includes(p)))continue;if(!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー]+$/u.test(w))continue;const id=wordId(w,r);found.set(id,{w,r,m:"",subject:"その他",source:"辞書候補",id});}}const previous=S.external.filter(w=>!w.w.includes(k)||S.selected.includes(w.id));S.external=[...new Map([...previous,...found.values()].map(w=>[w.id,w])).values()];if(response[1].ok){const d=await response[1].json();details[k]=["画数 "+d.stroke_count+"画",(d.on_readings||[]).join("・"),(d.kun_readings||[]).join("・")].filter(Boolean).join(" / ");}if(S.focus===k){$("lookupStatus").textContent=k+" の一般辞書候補 "+found.size+"語を取得。内容を確認して選択してください。";$("scope").value="focus";$("selectedOnly").checked=false;$("range").value="all";$("subject").value="all";$("wordSearch").value="";}renderAll();}finally{clearTimeout(timer);}}catch(e){if(S.focus===k)$("lookupStatus").textContent="辞書に接続できませんでした。内蔵語彙・自作語彙は引き続き使用できます。";}finally{loading=false;$("lookup").disabled=!S.focus;}};
+
+// Fetch each targeted kanji, not just the focused character.
+// The queue is bounded, debounced and re-evaluated after selection changes.
+const dictionaryStates=new Map(), dictionaryJobs=new Map();
+let dictionaryTimer=null, manualSignature="";
+const AUTO_LIMIT=20, CONCURRENCY=3;
+const targetSignature=()=>targetKanji().slice().sort().join("");
+function dictionaryAllowed(){return targetKanji().length<=AUTO_LIMIT||manualSignature===targetSignature();}
+function renderDictionaryProgress(visible=candidates()){
+ const targets=targetKanji(), done=targets.filter(k=>dictionaryStates.get(k)==="done"), failed=targets.filter(k=>dictionaryStates.get(k)==="failed"), active=targets.filter(k=>dictionaryStates.get(k)==="loading");
+ const pending=targets.filter(k=>!dictionaryStates.has(k));
+ const waiting=targets.length-done.length-failed.length;
+ const counts=new Map(targets.map(k=>[k,0]));
+ for(const w of visible){for(const k of new Set(Array.from(w.w))){if(counts.has(k))counts.set(k,counts.get(k)+1);}}
+ $("kanjiCoverage").innerHTML=targets.map(k=>{const state=dictionaryStates.get(k);return '<span class="'+(state==="failed"?"failed":"")+'"><b>'+esc(k)+'</b>'+counts.get(k)+'語'+(state==="loading"?" · 取得中":state==="failed"?" · 未取得":state==="done"?"":" · 未検索")+'</span>';}).join("");
+ let msg="";
+ if(!targets.length)msg="漢字を選ぶと辞書候補を表示します。";
+ else if(pending.length&&!dictionaryAllowed())msg="対象 "+targets.length+"字。辞書から追加を押すと全対象を検索します。取得済み "+done.length+"字。";
+ else if(waiting)msg="辞書取得 "+done.length+" / "+targets.length+"字（取得中・待機 "+waiting+"字）";
+ else msg="辞書取得 "+done.length+" / "+targets.length+"字。現在の絞り込みで "+visible.length+"語。";
+ if(failed.length)msg+=" 未取得："+failed.join("・")+"。辞書から追加で再試行できます。";
+ $("dictionaryProgress").textContent=msg;
+ $("lookup").textContent=targets.length>1?"辞書から追加 ＋（"+targets.length+"字）":"辞書から追加 ＋";
+ $("lookup").disabled=!targets.length||(!pending.length&&!failed.length&&active.length>0);
+}
+function parseDictionaryRows(rows,k){
+ if(!Array.isArray(rows))throw Error("Invalid dictionary response");
+ const common=new Map(), extended=new Map();
+ for(const entry of rows){
+  for(const v of entry.variants||[]){
+   const w=v.written,r=v.pronounced;
+   if(typeof w!=="string"||typeof r!=="string"||!r||!w.includes(k)||Array.from(w).length>8||Array.from(w).length<2||!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー]+$/u.test(w))continue;
+   const id=wordId(w,r), item={w,r,m:"",subject:"その他",source:"辞書候補",id};
+   const priority=Array.isArray(v.priorities)&&v.priorities.some(p=>["ichi1","news1","spec1","spec2","gai1"].includes(p)||/^nf(?:0[1-9]|1[0-9]|2[0-4])$/.test(p));
+   if(priority)common.set(id,item);else extended.set(id,item);
+  }
+ }
+ // Less-common kanji must not end up with an empty list solely because
+ // their entries have no frequency tags. Include up to 30 supplementary terms.
+ if(common.size<12)for(const [id,item] of extended){if(!common.has(id))common.set(id,item);if(common.size>=30)break;}
+ return [...common.values()];
+}
+async function getDictionaryJSON(path){
+ const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),12000);
+ try{const response=await fetch("https://kanjiapi.dev/v1/"+path,{signal:ctrl.signal});if(!response.ok)throw Error("HTTP "+response.status);return await response.json();}finally{clearTimeout(timer);}
+}
+function startDictionary(k){
+ dictionaryStates.set(k,"loading");
+ const job=(async()=>{
+  try{
+   const rows=await getDictionaryJSON("words/"+encodeURIComponent(k));
+   const found=parseDictionaryRows(rows,k);
+   S.external=[...new Map([...S.external,...found].map(w=>[w.id,w])).values()];
+   dictionaryStates.set(k,"done");
+  }catch(e){dictionaryStates.set(k,"failed");}
+  // Details are optional. A details failure must not hide valid vocabulary.
+  if(S.focus===k&&!details[k]){
+   try{const d=await getDictionaryJSON("kanji/"+encodeURIComponent(k));details[k]=["画数 "+d.stroke_count+"画",(d.on_readings||[]).join("・"),(d.kun_readings||[]).join("・")].filter(Boolean).join(" / ");if(S.focus===k)renderKanji();}catch{}
+  }
+ })().finally(()=>{
+  dictionaryJobs.delete(k);
+  renderWords();save();
+  pumpDictionary();
+ });
+ dictionaryJobs.set(k,job);
+}
+function pumpDictionary(){
+ if(!dictionaryAllowed()){renderDictionaryProgress();return;}
+ for(const k of targetKanji()){
+  if(dictionaryJobs.size>=CONCURRENCY)break;
+  if(!dictionaryStates.has(k))startDictionary(k);
+ }
+ renderDictionaryProgress();
+}
+function queueDictionary(){
+ if(dictionaryTimer!==null)clearTimeout(dictionaryTimer);
+ dictionaryTimer=setTimeout(()=>{dictionaryTimer=null;pumpDictionary();},250);
+}
+$("lookup").onclick=()=>{
+ if(!targetKanji().length)return;
+ manualSignature=targetSignature();
+ for(const k of targetKanji())if(dictionaryStates.get(k)==="failed")dictionaryStates.delete(k);
+ $("lookupStatus").textContent="";$("selectedOnly").checked=false;
+ renderWords();save();
+ if(dictionaryTimer!==null){clearTimeout(dictionaryTimer);dictionaryTimer=null;}
+ pumpDictionary();
+};
 $("modes").onchange=e=>{if(!e.target.matches("[data-mode]"))return;const id=e.target.dataset.mode;S.modes=e.target.checked?[...new Set([...S.modes,id])]:S.modes.filter(x=>x!==id);renderPrint();save();};
 $("selectionMode").addEventListener("change",()=>{resetWordView();if($("selectionMode").value==="single"){S.kanji=S.focus?[S.focus]:[];$("scope").value="focus";pruneWords();autoExamples();}renderAll();});
 for(const id of configIds.filter(x=>!["selectionMode","scope","range","subject"].includes(x))){$(id).addEventListener(id==="titleInput"?"input":"change",()=>{if(id==="learner")renderWords();renderPrint();save();});}
