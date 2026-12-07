@@ -58,6 +58,12 @@ async function main(){
    assert.equal(s.quiz.config.count,2);
    assert.deepEqual(s.quiz.questions.map(q=>q.answer),wanted);
    assert.equal(s.review.length,0);
+   await click(page,'[data-action="move-toggle"]');
+   await click(page,'[data-move-down="0"]');
+   const moved=await draft(page);
+   assert.deepEqual(moved.quiz.questions.map(q=>q.answer),wanted.slice().reverse());
+   await click(page,'[data-action="move-toggle"]');
+   assert.equal(await page.locator('[data-move-down]').count(),0);
    assert.equal(await page.locator('#testPages .sheet[data-kind="problems"] .q-item').count(),2);
    // Check each independent direction combination on a short test.
    for(const paper of ["A4","A3"])for(const orientation of ["portrait","landscape"])for(const direction of ["vertical","horizontal"]){
@@ -69,6 +75,13 @@ async function main(){
     assert.ok(pages>=2);
    }
    if(viewport.width===1440){
+    const downloading=page.waitForEvent("download",{timeout:120000});
+    await click(page,'[data-action="download-pdf"]');
+    const download=await downloading;
+    const downloaded=await fs.readFile(await download.path());
+    assert.equal(downloaded.subarray(0,4).toString(),"%PDF");
+    assert.match(downloaded.toString("latin1"),/\/Count \d+/);
+    assert.match(download.suggestedFilename(),/\.pdf$/);
     await page.emulateMedia({media:"print"});
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,4).toString(),"%PDF");

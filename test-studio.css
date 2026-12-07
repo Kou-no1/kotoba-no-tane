@@ -43,3 +43,15 @@
 
 /* Keep long question text readable when editing controls wrap. */
 .q-edit{grid-template-columns:minmax(0,1fr);gap:6px}.q-edit .q-control{justify-content:flex-start;flex-wrap:wrap}.q-edit .q-control button[data-edit-question]{border-color:#7892a6;background:#edf3f8;font-weight:700}.bank-item{grid-template-columns:minmax(0,1fr);gap:5px}.bank-item .q-control{justify-content:flex-start}.edit-fields input,.edit-fields textarea{min-width:0;width:100%}
+
+/* v0.14: natural vertical text length, PDF controls and deliberate reordering. */
+.q-v .q-prompt,.q-v .q-context,.q-v .q-answer-text{height:max-content}
+.q-v .q-main{max-width:100%;align-items:flex-start}
+.pdf-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pdf-actions button{min-height:44px}
+.pdf-link{display:inline-block;color:var(--ink);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
+.move-bar{padding:10px;border:1px solid #b7c8d5;border-radius:7px;background:#f4f7f9}
+.move-number{display:flex;align-items:center;gap:4px;font-size:12px}
+.move-number input[type=number]{max-width:72px;min-width:48px}
+.q-control button[data-move-pick][aria-pressed=true]{background:#365a75;color:white}
+@media(max-width:550px){.pdf-actions{width:100%;justify-content:stretch}.pdf-actions button{flex:1 1 135px}.move-bar .row{gap:5px}}

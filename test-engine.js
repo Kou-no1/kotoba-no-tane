@@ -213,6 +213,16 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   if(!copy)return null;
   return {config,targets:quiz.targets.slice(),questions:[{...copy,locked:true}],available:1,missing:[],uncovered:[],targetShortage:0,variant:"A"};
  }
+ // Manual moves respect the contiguous read/write sections in mixed tests.
+ function moveQuestion(quiz,from,to){
+  if(!quiz||!Array.isArray(quiz.questions)||![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<quiz.questions.length))return {error:"移動先の問題番号を確認してください。"};
+  if(from===to)return {error:"同じ位置です。"};
+  if(!quiz.questions[from])return {error:"未入力の問題は移動できません。"};
+  const types=typeList(quiz.config);
+  if(types[from]!==types[to])return {error:"読みと書きの区分をまたいで移動できません。"};
+  const questions=quiz.questions.slice(),[q]=questions.splice(from,1);questions.splice(to,0,q);
+  return {questions};
+ }
  function points(n){
   if(!Number.isInteger(n)||n<1||n>100)return [];
   return Array.from({length:n},(_,i)=>Math.floor(100/n)+(i<100%n?1:0));
@@ -247,6 +257,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry,moveQuestion};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});
