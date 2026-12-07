@@ -32,25 +32,30 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   return [...map.values()];
  }
  function typeList(c){const cfg=normalize(c);return cfg.format==="mix"?[...Array(cfg.readCount).fill("read"),...Array(cfg.count-cfg.readCount).fill("write")]:Array(cfg.count).fill(cfg.format);}
+ // Keep a meaningful clue without printing any character of the requested answer.
+ function writingClue(meaning,answer){
+  const hidden=new Set(chars(answer).filter(isKanji));
+  return chars(meaning).map(k=>hidden.has(k)?"○":k).join("");
+ }
  function makeQuestion(w,type,targets,ambiguous=false,chooseOne=false){
-  const set=new Set(targets),covered=unique(chars(w.w).filter(k=>set.has(k)));
+  const set=targets instanceof Set?targets:new Set(targets),covered=unique(chars(w.w).filter(k=>set.has(k)));
   if(!covered.length)return null;
-  if(type==="read")return {type,word:w,prompt:w.w,context:ambiguous?w.m:"",answer:w.r,covered,cells:0,locked:false};
+  if(type==="read")return {type,word:w,prompt:w.w,context:ambiguous||chars(w.w).length===1?w.m:"",answer:w.r,covered,cells:0,locked:false};
   // The meaning is required for a writing question; a homophone without context is not a valid automatic question.
   if(!w.m)return null;
   if(type==="target"){
    const tested=chooseOne?covered.slice(0,1):covered, testedSet=new Set(tested);
    const mask=chars(w.w).map(k=>testedSet.has(k)?"□":k).join("");
    const answer=chars(w.w).filter(k=>testedSet.has(k)).join("");
-   return {type,word:w,prompt:mask+"（"+w.r+"）",context:w.m,answer,covered:tested,cells:chars(answer).length,locked:false};
+   return {type,word:w,prompt:mask+"（"+w.r+"）",context:writingClue(w.m,answer),answer,covered:tested,cells:chars(answer).length,locked:false};
   }
-  return {type,word:w,prompt:w.r,context:w.m,answer:w.w,covered,cells:chars(w.w).length,locked:false};
+  return {type,word:w,prompt:w.r,context:writingClue(w.m,w.w),answer:w.w,covered,cells:chars(w.w).length,locked:false};
  }
  function candidates(c,words,targets){
   const eligible=filterWords(c,words,targets),variants=new Map();
   for(const raw of words){const w=normalizeWord(raw);if(!w)continue;if(!variants.has(w.w))variants.set(w.w,new Set());variants.get(w.w).add(w.r);}
-  const types=unique(typeList(c)),out=[];
-  for(const w of eligible)for(const t of types){const ambiguous=(variants.get(w.w)?.size||0)>1;if(t==="read"&&ambiguous&&!w.m)continue;const q=makeQuestion(w,t,targets,ambiguous,normalize(c).kanjiMode==="random");if(q)out.push(q);}
+  const cfg=normalize(c),types=unique(typeList(cfg)),out=[],set=new Set(targets??targetRange(cfg));
+  for(const w of eligible)for(const t of types){const ambiguous=(variants.get(w.w)?.size||0)>1;if(t==="read"&&(ambiguous||chars(w.w).length===1)&&!w.m)continue;const q=makeQuestion(w,t,set,ambiguous,cfg.kanjiMode==="random");if(q)out.push(q);}
   return out;
  }
  function selectTargets(c,words,rng=Math.random){
@@ -76,7 +81,7 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   for(let i=0;i<out.length;i++){
    const q=fixed[i];if(!q?.locked||q.type!==types[i]||used.has(q.word?.w))continue;
    const same=options.find(x=>x.type===q.type&&x.word.id===q.word.id&&x.answer===q.answer&&x.prompt===q.prompt);
-   if(same){out[i]={...q,covered:same.covered};used.add(q.word.w);q.covered.forEach(k=>covered.add(k));}
+   if(same){out[i]={...same,locked:true};used.add(q.word.w);q.covered.forEach(k=>covered.add(k));}
   }
   // Reserve the less flexible writing slots before reading slots.
   const order=out.map((_,i)=>i).sort((a,b)=>Number(types[a]==="read")-Number(types[b]==="read"));
@@ -97,6 +102,27 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const choices=shuffle(candidates(quiz.config,words,quiz.targets).filter(x=>x.type===q.type&&!used.has(x.word.w)),rng);
   if(quiz.config.kanjiMode!=="random")choices.sort((a,b)=>b.covered.filter(k=>!covered.has(k)).length-a.covered.filter(k=>!covered.has(k)).length);
   return choices[0]||null;
+ }
+ // Count distinct surface forms, not duplicate readings or reading/writing question types.
+ function coverage(c,words,targets){
+  const keys=unique(targets??targetRange(c)),by=new Map(keys.map(k=>[k,new Set()]));
+  // Use all selected characters for the coverage report, even for one-character random blanks.
+  const cfg=normalize(c),qs=candidates({...cfg,kanjiMode:"manual"},words,keys);
+  for(const q of qs)for(const k of q.covered)by.get(k)?.add(q.word.w);
+  return keys.map(k=>({kanji:k,count:by.get(k).size}));
+ }
+ // Older saved tests could contain a one-character reading with no explanation.
+ // Keep the original answer when importing, but flag it for review and never use it for new automatic generation.
+ function restoreQuestion(config,old,targets){
+  if(!old||!old.word)return null;
+  const w=normalizeWord(old.word);if(!w)return null;
+  let q=candidates(config,[w],targets).find(x=>x.type===old.type);
+  if(!q&&old.type==="read"&&chars(w.w).length===1&&!w.m&&typeList(config).includes("read")&&filterWords(config,[w],targets).length===1){
+   q=makeQuestion(w,"read",targets);if(q)q.legacyUnclear=true;
+  }
+  if(!q||old.answer!==q.answer||old.prompt!==q.prompt)return null;
+  if(q.type==="read"&&old.context===w.m)q.context=w.m;
+  q.locked=old.locked===true;return q;
  }
  function points(n){
   if(!Number.isInteger(n)||n<1||n>100)return [];
@@ -132,6 +158,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});

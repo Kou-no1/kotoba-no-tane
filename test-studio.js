@@ -22,10 +22,9 @@
   for(let i=0;i<config.count;i++){
    const old=raw.questions[i];if(old==null){questions.push(null);continue;}
    const word=E.normalizeWord(old.word);if(!word||used.has(word.w)||types[i]!==old.type)return null;
-   const candidate=E.candidates(config,[word],targets).find(q=>q.type===old.type);
-   if(!candidate||old.answer!==candidate.answer||old.prompt!==candidate.prompt)return null;
-   if(candidate.type==="read"&&old.context===word.m)candidate.context=word.m;
-   candidate.locked=old.locked===true;questions.push(candidate);used.add(word.w);
+   const candidate=E.restoreQuestion(config,old,targets);
+   if(!candidate)return null;
+   questions.push(candidate);used.add(word.w);
   }
   return {config,targets,questions,available:Number.isFinite(raw.available)?Math.max(0,Math.min(100000,raw.available)):used.size,targetShortage:config.kanjiMode==="quantity"?Math.max(0,config.kanjiCount-targets.length):0,variant:raw.variant==="B"?"B":"A"};
  }
@@ -130,6 +129,13 @@
   const eligible=E.candidates(c,allWords(c),targets),r=unique(eligible.filter(x=>x.type==="read").map(x=>x.word.w)).length,w=unique(eligible.filter(x=>x.type!=="read").map(x=>x.word.w)).length,available=unique(eligible.map(x=>x.word.w)).length;
   const required=E.typeList(c);let shortage=available<c.count||r<required.filter(t=>t==="read").length||w<required.filter(t=>t!=="read").length;
   setStatus("candidateStatus","出題候補 "+available+"語"+(c.format==="mix"?"（読み "+r+"・書き "+w+"）":"")+(c.kanjiMode==="quantity"?" ／ 抽出前":"")+(shortage?"：問題数に不足しています。範囲や条件を広げてください。":""),shortage);
+  const report=$("coverageBox"),summary=$("coverageSummary"),grid=$("coverageGrid");
+  if(c.kanjiMode==="manual"&&targets.length){
+   const coverage=E.coverage(c,allWords(c),targets),none=coverage.filter(x=>!x.count).length,one=coverage.filter(x=>x.count===1).length;
+   report.hidden=false;summary.textContent=coverage.length+"字中 "+(coverage.length-none)+"字に候補あり"+(none?" ／ 候補なし "+none+"字":"")+(one?" ／ 1語のみ "+one+"字":"");
+   grid.innerHTML=coverage.map(x=>'<span class="coverage-chip'+(!x.count?' missing':x.count===1?' limited':'')+'"><b>'+esc(x.kanji)+'</b> '+x.count+'語</span>').join("");
+  }else{report.hidden=true;grid.innerHTML="";}
+ 
  }
  function renderReview(){
   const quiz=state.quiz,qs=E.reviewQuestions(quiz,state.review);
@@ -151,6 +157,8 @@
   if(quiz.targetShortage)messages.push("指定した漢字数に "+quiz.targetShortage+"字不足");
   if(check.uncovered.length)messages.push("未出題漢字："+check.uncovered.join("・"));
   if(external)messages.push("未校閲辞書語 "+external+"問：読みを確認してください。");
+  const unclear=quiz.questions.filter(q=>q?.legacyUnclear).length;
+  if(unclear)messages.push("旧版の意味未登録の一文字読み "+unclear+"問：正答を確認してください。");
   setStatus("quizWarnings",messages.filter(Boolean).join(" ｜ "),dirty()||!!check.missing||!!check.uncovered.length||!!quiz.targetShortage||!!external);
   $("questionList").innerHTML=quiz.questions.map((q,i)=>q?'<div class="q-edit'+(state.review.includes(E.reviewKey(q))?' needs-review':'')+'"><div><span class="q-label">'+(i+1)+'　'+esc(formatName[q.type])+'　'+esc(q.word.source)+'</span><b>'+esc(q.prompt)+'</b><small class="q-label">答え：'+esc(q.answer)+(q.context?" ｜ "+esc(q.context):"")+'</small></div><div class="q-control"><button class="review-toggle" data-review="'+i+'" aria-pressed="'+state.review.includes(E.reviewKey(q))+'" '+(dirty()||!check.complete?"disabled":"")+'>'+ (state.review.includes(E.reviewKey(q))?"復習 ✓":"復習")+'</button><button data-lock="'+i+'" aria-pressed="'+q.locked+'" '+(q.locked?'class="locked"':'')+(dirty()?" disabled":"")+'>'+ (q.locked?"固定中":"固定")+'</button><button data-replace="'+i+'" '+(q.locked||dirty()?"disabled":"")+' >入れ替え</button></div></div>':'<div class="q-edit"><span>'+(i+1)+'　候補不足</span></div>').join("");
   document.querySelector('[data-action="reroll"]').disabled=dirty();
@@ -341,7 +349,8 @@
   article.dataset.kind=answer?"answers":"problems";article.dataset.columns=String(columns);
   const external=q.questions.some(x=>x?.word.source==="辞書候補");
   const name=!answer&&l.name?"<span>　年　組　番　名前 __________________</span>":"",date=!answer&&l.date?"<span>　　　月　　　日</span>":"",score=!answer&&l.score?"<span>得点 ______ / 100点</span>":"";
-  const instruction=q.config.format==="read"?"漢字の読みを書きましょう。":q.config.format==="write"?"読みと意味を見て、漢字を書きましょう。":q.config.format==="target"?"□に入る漢字を書きましょう。":"「読」は読みを、「書」は意味に合う漢字を書きましょう。";
+  const masked=q.questions.some(x=>x&&x.type!=="read"&&x.context.includes("○"));
+  const instruction=(q.config.format==="read"?"漢字の読みを書きましょう。":q.config.format==="write"?"読みと意味を見て、漢字を書きましょう。":q.config.format==="target"?"□に入る漢字を書きましょう。":"「読」は読みを、「書」は意味に合う漢字を書きましょう。")+(masked?"（意味の○は出題漢字です）":"");
   article.innerHTML='<header class="sheet-head"><div><h2>'+esc(title)+(q.variant==="B"?" B":"")+(answer?"（解答）":"")+'</h2><p>小学'+esc(grade)+'年 ｜ '+q.config.count+'問 ｜ '+esc(formatName[q.config.format])+'</p></div><div class="sheet-ident">'+name+date+score+'</div></header><div class="sheet-meta"><span>'+esc(answer?"解答例（問題番号に対応）":instruction)+'</span>'+(l.score?'<span>'+ (uniform?"各 "+100/q.config.count+" 点":"問題ごとの配点を表示")+'</span>':"")+'</div><div class="questions '+(l.direction==="vertical"?"vertical":"horizontal")+'"></div><footer class="sheet-foot"><span>ことばのたね｜まなびたね'+(external?"｜JMdict / EDRDG CC BY-SA 4.0 (kanjiapi.dev)":"")+'</span><span class="page-num"></span></footer>';
   $("testPages").append(article);
   return {article,body:article.querySelector(".questions")};
@@ -444,7 +453,7 @@
  function print(){
   renderPreview();if($("printTest").disabled)return;
   const q=state.quiz,check=E.check(q);
-  if((check.uncovered.length||q.targetShortage||q.questions.some(x=>x.word.source==="辞書候補"))&&!confirm("未出題・不足の漢字、または未校閲の辞書候補があります。問題・正答を確認しましたか？"))return;
+  if((check.uncovered.length||q.targetShortage||q.questions.some(x=>x.word.source==="辞書候補"||x.legacyUnclear))&&!confirm("未出題・不足の漢字、未校閲の辞書候補、または旧版の意味未登録の問題があります。問題・正答を確認しましたか？"))return;
   const old=document.title;document.title=state.layout.title.trim()||"ことばのたね_"+q.config.count+"問漢字テスト";try{window.print();}finally{document.title=old;}
  }
  const actions={

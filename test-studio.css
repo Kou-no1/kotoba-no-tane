@@ -30,3 +30,6 @@
 .sheet-head h2{letter-spacing:.02em}
 @media screen and (max-width:940px){.preview{scroll-margin-top:10px}.quick-grid button{min-height:72px}}
 @media print{.q-type{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* v0.11: coverage per selected educational kanji */
+.coverage-box{border:1px solid var(--line);background:#f7f8f8;border-radius:7px;padding:10px;margin-top:10px}.coverage-box b{font-size:13px}.coverage-grid{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;max-height:130px;overflow:auto}.coverage-chip{border:1px solid #bac7ce;border-radius:5px;background:white;padding:3px 7px;font-size:12px;white-space:nowrap}.coverage-chip b{font:600 17px/1.2 var(--font)}.coverage-chip.missing{border-color:#a75442;color:#8c3f30;background:#fff5f0}.coverage-chip.limited{border-color:#a29b7e;background:#f8f4e7}
