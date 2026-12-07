@@ -1,0 +1,428 @@
+"use strict";
+// Test studio UI, snapshots, page measurement and print.
+(function initTestStudio(){
+ "use strict";
+ const E=TestEngine,$=id=>document.getElementById(id),DRAFT="kotoba-test-draft-v1",LIB="kotoba-test-library-v1",SCHEMA="kotoba-test-v1";
+ const jsonCopy=x=>JSON.parse(JSON.stringify(x));
+ const unique=a=>[...new Set(a)],chars=s=>Array.from(s);
+ const text=(v,n=60)=>typeof v==="string"?chars(v).slice(0,n).join(""):"";
+ const safe=(v,options,fallback)=>options.includes(v)?v:fallback;
+ const formatName={read:"読み",write:"書き取り",mix:"読み＋書き",target:"指定漢字"};
+ const defaults={paper:"A4",orientation:"portrait",direction:"vertical",density:"compact",cell:13,output:"both",font:"school",name:true,date:true,score:true,guide:true,title:"",support:false};
+ function normalizeLayout(l={}){
+  return {paper:safe(l.paper,["A4","A3"],"A4"),orientation:safe(l.orientation,["portrait","landscape"],"portrait"),direction:safe(l.direction,["vertical","horizontal"],"vertical"),density:safe(l.density,["compact","roomy"],"compact"),cell:[10,13,17].includes(Number(l.cell))?Number(l.cell):13,output:safe(l.output,["both","problems","answers"],"both"),font:safe(l.font,["school","mincho","gothic"],"school"),name:l.name!==false,date:l.date!==false,score:l.score!==false,guide:l.guide!==false,title:text(l.title),support:l.support===true};
+ }
+ function read(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback;}catch{return fallback;}}
+ function cleanWords(a,limit=2000){if(!Array.isArray(a))return [];const map=new Map();for(const raw of a.slice(0,limit)){const w=E.normalizeWord(raw);if(w)map.set(w.id,w);}return [...map.values()];}
+ function cleanQuiz(raw){
+  if(!raw||typeof raw!=="object"||!Array.isArray(raw.questions)||!Array.isArray(raw.targets))return null;
+  const config=E.normalize(raw.config),range=new Set(E.targetRange(config)),targets=unique(raw.targets.filter(k=>range.has(k))).slice(0,1026);
+  if(raw.questions.length!==config.count||!targets.length&&raw.questions.some(Boolean))return null;
+  const types=E.typeList(config),used=new Set(),questions=[];
+  for(let i=0;i<config.count;i++){
+   const old=raw.questions[i];if(old==null){questions.push(null);continue;}
+   const word=E.normalizeWord(old.word);if(!word||used.has(word.w)||types[i]!==old.type)return null;
+   const candidate=E.candidates(config,[word],targets).find(q=>q.type===old.type);
+   if(!candidate||old.answer!==candidate.answer||old.prompt!==candidate.prompt)return null;
+   if(candidate.type==="read"&&old.context===word.m)candidate.context=word.m;
+   candidate.locked=old.locked===true;questions.push(candidate);used.add(word.w);
+  }
+  return {config,targets,questions,available:Number.isFinite(raw.available)?Math.max(0,Math.min(100000,raw.available)):used.size,targetShortage:config.kanjiMode==="quantity"?Math.max(0,config.kanjiCount-targets.length):0,variant:raw.variant==="B"?"B":"A"};
+ }
+ function cleanSnapshot(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const config=E.normalize(raw.config),layout=normalizeLayout(raw.layout),quiz=raw.quiz==null?null:cleanQuiz(raw.quiz);
+  if(raw.quiz!=null&&!quiz)return null;
+  return {config,layout,quiz,custom:cleanWords(raw.custom),dictionary:cleanWords(raw.dictionary).filter(w=>w.source==="辞書候補"),saveName:text(raw.saveName)};
+ }
+ function uid(){return typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);}
+ function cleanEntry(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const snapshot=cleanSnapshot(raw.snapshot);
+  if(!snapshot)return null;
+  const kind=raw.kind==="template"?"template":"test";
+  if(kind==="test"&&!snapshot.quiz)return null;
+  if(kind==="template")snapshot.quiz=null;
+  return {id:text(raw.id,100)||uid(),kind,name:text(raw.name)||"名称未設定",updated:text(raw.updated,32),snapshot};
+ }
+ const restored=cleanSnapshot(read(DRAFT,null));
+ const state=restored||{config:E.normalize({}),layout:normalizeLayout(defaults),quiz:null,custom:[],dictionary:[],saveName:""};
+ let library=(Array.isArray(read(LIB,[]))?read(LIB,[]):[]).slice(0,200).map(cleanEntry).filter(Boolean);
+ let countFree=![10,50].includes(state.config.count),pageIndex=0,previewTotal=0,paperWidth=210,paperHeight=297,layoutOverflow=false,dictionaryBusy=false,visibleWords=[];
+ const practiceData=()=>read("kotoba-v1",{});
+ function allWords(config=state.config,includeDictionary=config.wordMode==="manual"){
+  const p=practiceData(),map=new Map();
+  for(const w of [...(state.quiz?.questions.filter(Boolean).map(q=>q.word)||[]),...(includeDictionary?cleanWords(p.external):[]),...(includeDictionary?state.dictionary:[]),...builtins,...cleanWords(p.custom),...state.custom]){
+   const n=E.normalizeWord(w);if(n&&(includeDictionary||n.source!=="辞書候補"))map.set(n.id,n);
+  }
+  return [...map.values()];
+ }
+ function setStatus(id,message,warning=false){const el=$(id);el.textContent=message;el.classList.toggle("warn",warning);}
+ function persist(){
+  try{localStorage.setItem(DRAFT,JSON.stringify(state));return true;}catch{setStatus("saveStatus","端末への自動保存に失敗しました。JSONでバックアップしてください。",true);return false;}
+ }
+ function persistLibrary(next){
+  try{localStorage.setItem(LIB,JSON.stringify(next));library=next;return true;}catch{setStatus("saveStatus","保存できませんでした。空き容量を確認し、JSONでバックアップしてください。",true);return false;}
+ }
+ function dirty(){return !!state.quiz&&JSON.stringify(E.normalize(state.config))!==JSON.stringify(state.quiz.config);}
+ const C={
+  countChoices:["count",[[10,"10問"],[50,"50問"],["free","自由設定"]]],
+  scopeChoices:["scope",[["exact","選んだ学年のみ"],["known","既習学年すべて"]]],
+  kanjiModeChoices:["kanjiMode",[["manual","自分で選ぶ","漢字一覧・一括入力"],["random","ランダム","範囲全体から自動抽出"],["quantity","文字数指定","異なる漢字を指定数抽出"]]],
+  quantityChoices:["kanjiCount",[[5,"5字"],[10,"10字"],[20,"20字"],[30,"30字"],[50,"50字"]]],
+  wordModeChoices:["wordMode",[["auto","おまかせ","教材語彙から自動抽出"],["manual","自分で選ぶ","出題したい熟語を選択"]]],
+  lengthChoices:["length",[["any","すべて"],["1","1文字"],["2","2文字"],["3","3文字"],["4+","4文字以上"]]],
+  subjectChoices:["subject",[["all","全教科"],...["国語","理科","社会","算数","生活","その他"].map(x=>[x,x])]],
+  formatChoices:["format",[["read","読み","海岸 → かいがん"],["write","書き取り","かいがん → 海岸"],["mix","ミックス","読み＋書き取り"],["target","指定漢字","□岸（かいがん）"]]],
+  paperChoices:["paper",[["A4","A4"],["A3","A3"]]],
+  orientationChoices:["orientation",[["portrait","用紙たて"],["landscape","用紙よこ"]]],
+  directionChoices:["direction",[["vertical","たて書き"],["horizontal","よこ書き"]]],
+  densityChoices:["density",[["compact","1枚優先"],["roomy","ゆったり"]]],
+  cellChoices:["cell",[[10,"小 10mm"],[13,"中 13mm"],[17,"大 17mm"]]],
+  outputChoices:["output",[["both","問題＋解答"],["problems","問題のみ"],["answers","解答のみ"]]],
+  fontChoices:["font",[["school","教科書体優先"],["mincho","明朝体"],["gothic","ゴシック体"]]]
+ };
+ const layoutKeys=new Set(["paper","orientation","direction","density","cell","output","font"]);
+ function initControls(){
+  for(const [id,[key,opts]] of Object.entries(C))$(id).innerHTML=opts.map(([v,label,desc])=>'<button type="button" data-'+(layoutKeys.has(key)?"layout":"cfg")+'="'+key+'" data-value="'+esc(v)+'" aria-pressed="false">'+esc(label)+(desc?"<small>"+esc(desc)+"</small>":"")+"</button>").join("");
+  $("gradeChoices").innerHTML=[1,2,3,4,5,6].map(g=>'<button type="button" data-grade="'+g+'" aria-pressed="false">'+g+'年</button>').join("");
+  $("mixChoices").innerHTML='<button data-mix="half">半分ずつ</button><button data-mix="one">読み少なめ</button><button data-mix="two">読み多め</button>';
+ }
+ function setInput(id,value){const el=$(id);if(document.activeElement!==el)el.value=value;}
+ function renderControls(){
+  const c=state.config,l=state.layout;
+  for(const [id,[key]] of Object.entries(C)){
+   const v=key==="count"&&countFree?"free":layoutKeys.has(key)?l[key]:c[key];
+   $(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(String(v)===b.dataset.value)));
+  }
+  $("gradeChoices").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(c.grades.includes(Number(b.dataset.grade)))));
+  $("customCountField").hidden=!countFree;setInput("customCount",c.count);
+  $("quantityBox").hidden=c.kanjiMode!=="quantity";setInput("kanjiQuantity",c.kanjiCount);
+  $("manualKanjiBox").hidden=c.kanjiMode!=="manual";setInput("kanjiInput",c.kanji.join(""));
+  $("wordPicker").hidden=c.wordMode!=="manual";
+  $("knownOnly").checked=c.knownOnly;
+  $("mixBox").hidden=c.format!=="mix";$("readCount").max=c.count;$("readCount").value=c.readCount;$("mixLabel").textContent="読み "+c.readCount+"問・書き "+(c.count-c.readCount)+"問";
+  setInput("testTitle",l.title);setInput("saveName",state.saveName);
+  document.querySelectorAll("[data-layout-check]").forEach(b=>b.checked=!!l[b.dataset.layoutCheck]);
+  document.querySelector('[data-action="dictionary"]').disabled=dictionaryBusy;
+ }
+ function renderKanji(){
+  if(state.config.kanjiMode!=="manual")return;
+  const c=state.config,range=E.targetRange(c),query=$("kanjiFilter").value.trim(),chosen=new Set(c.kanji);
+  $("kanjiGrid").innerHTML=range.filter(k=>!query||query.includes(k)).map(k=>'<button data-kanji="'+esc(k)+'" aria-label="'+esc(k)+' '+gradeMap.get(k)+'年" aria-pressed="'+chosen.has(k)+'">'+esc(k)+'</button>').join("")||'<p class="hint">該当する漢字がありません。</p>';
+  $("pickedKanji").innerHTML=c.kanji.map(k=>'<button data-kanji="'+esc(k)+'" aria-label="'+esc(k)+'を解除">'+esc(k)+' ×</button>').join("");
+  const valid=c.kanji.filter(k=>range.includes(k));$("kanjiHint").textContent="選択 "+c.kanji.length+"字"+(valid.length<c.kanji.length?"（範囲外 "+(c.kanji.length-valid.length)+"字：学年を調整してください）":"");
+  $("kanjiHint").classList.toggle("warn",valid.length<c.kanji.length);
+ }
+ function targetForPicker(){
+  const c=state.config,range=E.targetRange(c);
+  return c.kanjiMode==="manual"?c.kanji.filter(k=>range.includes(k)):range;
+ }
+ function renderWords(){
+  const c=state.config,targets=targetForPicker(),all=allWords(c,true),selected=new Set(c.wordIds);
+  const list=E.filterWords({...c,wordMode:"auto"},all,targets);
+  const q=$("wordSearch").value.trim().toLowerCase(),only=$("selectedWordsOnly").checked;
+  visibleWords=list.filter(w=>(!only||selected.has(w.id))&&(!q||(w.w+w.r+w.m).toLowerCase().includes(q))).sort((a,b)=>Number(a.source==="辞書候補")-Number(b.source==="辞書候補")||gradeOf(a.w)-gradeOf(b.w)||a.w.localeCompare(b.w,"ja"));
+  if(c.wordMode==="manual"){
+   $("wordList").innerHTML=visibleWords.slice(0,1000).map(w=>'<label class="word-row"><input type="checkbox" data-word="'+esc(encodeURIComponent(w.id))+'" '+(selected.has(w.id)?"checked":"")+'><span><b>'+esc(w.w)+'</b> <small>'+esc(w.r)+(w.m?" ｜ "+esc(w.m):" ｜ 意味未登録")+'</small></span><span class="word-source">'+esc(gradeLabel(gradeOf(w.w)))+'<br>'+esc(w.source)+'</span></label>').join("")||'<p class="empty">候補がありません。範囲・絞り込み・自作語彙を確認してください。</p>';
+   $("wordSelectionCount").textContent="選択 "+list.filter(w=>selected.has(w.id)).length+"語 / 候補 "+list.length+"語"+(visibleWords.length>1000?"（先頭1000語を表示）":"");
+  }
+  const eligible=E.candidates(c,allWords(c),targets),r=unique(eligible.filter(x=>x.type==="read").map(x=>x.word.w)).length,w=unique(eligible.filter(x=>x.type!=="read").map(x=>x.word.w)).length,available=unique(eligible.map(x=>x.word.w)).length;
+  const required=E.typeList(c);let shortage=available<c.count||r<required.filter(t=>t==="read").length||w<required.filter(t=>t!=="read").length;
+  setStatus("candidateStatus","出題候補 "+available+"語"+(c.format==="mix"?"（読み "+r+"・書き "+w+"）":"")+(c.kanjiMode==="quantity"?" ／ 抽出前":"")+(shortage?"：問題数に不足しています。範囲や条件を広げてください。":""),shortage);
+ }
+ function renderQuiz(){
+  const quiz=state.quiz;
+  if(!quiz){$("questionList").innerHTML='<p class="empty">テストを作成すると、ここで問題を編集できます。</p>';setStatus("quizWarnings","");for(const action of ["reroll","variant","practice"])document.querySelector('[data-action="'+action+'"]').disabled=true;return;}
+  const check=E.check(quiz),n=quiz.questions.filter(Boolean).length;
+  const external=quiz.questions.filter(q=>q?.word.source==="辞書候補").length;
+  const messages=[n+" / "+quiz.config.count+"問",quiz.variant==="B"?"Bパターン":"Aパターン",quiz.config.kanjiMode==="quantity"?"対象 "+quiz.targets.length+"字":""];
+  if(dirty())messages.push("条件を変更しました。再作成するまで前回の問題を表示しています。");
+  if(check.missing)messages.push("不足 "+check.missing+"問（PDF出力不可）");
+  if(quiz.targetShortage)messages.push("指定した漢字数に "+quiz.targetShortage+"字不足");
+  if(check.uncovered.length)messages.push("未出題漢字："+check.uncovered.join("・"));
+  if(external)messages.push("未校閲辞書語 "+external+"問：読みを確認してください。");
+  setStatus("quizWarnings",messages.filter(Boolean).join(" ｜ "),dirty()||!!check.missing||!!check.uncovered.length||!!quiz.targetShortage||!!external);
+  $("questionList").innerHTML=quiz.questions.map((q,i)=>q?'<div class="q-edit"><div><span class="q-label">'+(i+1)+'　'+esc(formatName[q.type])+'　'+esc(q.word.source)+'</span><b>'+esc(q.prompt)+'</b><small class="q-label">答え：'+esc(q.answer)+(q.context?" ｜ "+esc(q.context):"")+'</small></div><div class="q-control"><button data-lock="'+i+'" aria-pressed="'+q.locked+'" '+(q.locked?'class="locked"':'')+(dirty()?" disabled":"")+'>'+ (q.locked?"固定中":"固定")+'</button><button data-replace="'+i+'" '+(q.locked||dirty()?"disabled":"")+' >入れ替え</button></div></div>':'<div class="q-edit"><span>'+(i+1)+'　候補不足</span></div>').join("");
+  document.querySelector('[data-action="reroll"]').disabled=dirty();
+  document.querySelector('[data-action="variant"]').disabled=dirty()||!check.complete;
+  document.querySelector('[data-action="practice"]').disabled=dirty()||!check.complete;
+ }
+ function renderLibrary(){
+  $("libraryList").innerHTML=library.length?library.map(entry=>'<div class="save-row"><div><b>'+esc(entry.name)+'</b><small>'+esc(entry.kind==="template"?"テンプレート":entry.snapshot.quiz.config.count+"問・"+formatName[entry.snapshot.quiz.config.format])+' ｜ '+esc(entry.updated.slice(0,10))+'</small></div><div class="q-control"><button data-load="'+esc(entry.id)+'">開く</button><button data-export-entry="'+esc(entry.id)+'">JSON</button><button data-delete="'+esc(entry.id)+'" aria-label="'+esc(entry.name)+'を削除">削除</button></div></div>').join(""):'<p class="hint">保存したテスト・テンプレートはありません。</p>';
+ }
+ function renderAll(){
+  renderControls();renderKanji();renderWords();renderQuiz();renderLibrary();renderPreview();persist();
+ }
+ function setConfig(key,value){
+  const old=state.config,next={...old,[key]:value};
+  if(key==="count")next.readCount=Math.round(old.readCount/old.count*Number(value));
+  state.config=E.normalize(next);
+  renderControls();renderKanji();renderWords();renderQuiz();renderPreview();persist();
+ }
+ function setLayout(key,value){state.layout=normalizeLayout({...state.layout,[key]:value});renderControls();renderPreview();persist();}
+ function generate({reroll=false,targets=null,exclude=null,quiet=false}={}){
+  if(reroll&&state.quiz&&dirty()){setStatus("generationStatus","条件が変わったため、先にテストを作成してください。",true);return false;}
+  const c=state.config,range=E.targetRange(c);
+  if(c.kanjiMode==="manual"&&(!c.kanji.length||c.kanji.some(k=>!range.includes(k)))){setStatus("generationStatus","対象の漢字を選び、範囲外の漢字がないか確認してください。",true);return false;}
+  if(c.wordMode==="manual"&&!c.wordIds.length){setStatus("generationStatus","出題する熟語を1語以上選んでください。",true);return false;}
+  const previous=state.quiz,words=allWords(c);
+  const options={targets:targets??(reroll&&previous?previous.targets:null),fixed:reroll&&previous?previous.questions:[]};
+  let quiz=E.generate(c,exclude?words.filter(w=>!exclude.has(w.w)):words,options),reused=false;
+  if(exclude&&!E.check(quiz).complete){quiz=E.generate(c,words,options);reused=true;}
+  quiz.variant="A";state.quiz=quiz;pageIndex=0;
+  const check=E.check(quiz);
+  renderAll();
+  setStatus("generationStatus",(check.complete?c.count+"問を作成しました。":(c.count-check.missing)+"問を作成。あと"+check.missing+"問不足しています。条件を変更してください。")+(reused?"（新しい語だけでは不足したため、前回の語も使用）":""),!check.complete);
+  if(!quiet&&window.innerWidth<=940&&check.complete)document.querySelector(".preview").scrollIntoView({block:"start",behavior:"smooth"});
+  return check.complete;
+ }
+ function quick(mode){
+  const n=mode==="50"?50:10;
+  countFree=false;
+  state.config=E.normalize({...state.config,count:n,readCount:Math.floor(n/2),scope:mode==="review"?"known":state.config.scope,format:mode==="review"?"mix":state.config.format});
+  state.layout=normalizeLayout({...state.layout,paper:n===50?"A3":"A4",orientation:n===50?"landscape":"portrait"});
+  renderAll();generate();
+ }
+ function retry(){
+  const q=state.quiz;
+  if(!q){setStatus("generationStatus","先にテストを1つ作成してください。",true);return;}
+  if(!confirm("前回の出題漢字から別の熟語を優先した再テストを作成します。元の問題は先に保存しておけます。続けますか？"))return;
+  const tested=unique(q.questions.filter(Boolean).flatMap(x=>x.covered)),old=new Set(q.questions.filter(Boolean).map(x=>x.word.w));
+  if(!tested.length)return;
+  state.config=E.normalize({...q.config,kanjiMode:"manual",kanji:tested,wordMode:"auto",wordIds:[]});
+  countFree=![10,50].includes(state.config.count);generate({targets:tested,exclude:old});
+ }
+ function variant(){
+  const q=state.quiz;if(!q||dirty()||!E.check(q).complete)return;
+  if(!confirm("固定していない問題を、読み・書きの区分ごとに並べ替えます。元の問題順を残すには先に保存してください。続けますか？"))return;
+  let changed=false;
+  for(const type of unique(q.questions.map(x=>x.type))){
+   const indices=q.questions.map((x,i)=>x.type===type&&!x.locked?i:-1).filter(i=>i>=0);
+   if(indices.length<2)continue;
+   const before=indices.map(i=>q.questions[i]),after=E.shuffle(before);
+   if(after.every((x,i)=>x===before[i]))after.push(after.shift());
+   indices.forEach((index,i)=>q.questions[index]=after[i]);changed=true;
+  }
+  if(!changed){setStatus("generationStatus","並べ替え可能な問題が2問以上必要です。",true);return;}
+  q.variant="B";renderAll();setStatus("generationStatus","Bパターンに変更しました。");
+ }
+ async function dictionary(){
+  if(dictionaryBusy)return;
+  const c=state.config;let targets=targetForPicker();
+  if(c.kanjiMode==="quantity"){
+   if(state.quiz&&!dirty())targets=state.quiz.targets;
+   else targets=E.shuffle(targets).slice(0,Math.min(c.kanjiCount,20));
+  }
+  if(!targets.length||targets.length>20){setStatus("dictionaryStatus","漢字の選び方を「自分で選ぶ」にして、1〜20字に絞ってください。",true);return;}
+  dictionaryBusy=true;renderControls();
+  const collected=[],failed=[];
+  for(let i=0;i<targets.length;i+=3){
+   const chunk=targets.slice(i,i+3);
+   setStatus("dictionaryStatus","検索中 "+Math.min(i+chunk.length,targets.length)+"/"+targets.length+"字");
+   await Promise.all(chunk.map(async k=>{try{collected.push(...parseDictionaryRows(await getDictionaryJSON("words/"+encodeURIComponent(k)),k));}catch{failed.push(k);}}));
+  }
+  state.dictionary=cleanWords([...state.dictionary,...collected]);
+  dictionaryBusy=false;state.config=E.normalize({...state.config,wordMode:"manual"});
+  renderAll();setStatus("dictionaryStatus","辞書候補 "+unique(collected.map(w=>w.id)).length+"語："+targets.join("・")+(failed.length?" ／ 取得失敗 "+failed.join("・"):"")+"。熟語を選択してください。",!!failed.length);
+ }
+ function addWords(){
+  const rows=$("customWords").value.split(/\r?\n/).filter(s=>s.trim()),added=[],bad=[];
+  for(let i=0;i<rows.length;i++){
+   const [w,r,m="",subject="その他"]=rows[i].split(/[,，\t]/).map(x=>x.trim()),word=E.normalizeWord({w,r,m,subject,source:"自作"});
+   if(!word){bad.push(i+1);continue;}added.push(word);
+  }
+  if(!added.length){setStatus("dictionaryStatus","追加できる語がありません。熟語・読みを確認してください。",true);return;}
+  state.custom=cleanWords([...state.custom,...added]);state.config=E.normalize({...state.config,wordMode:"manual",wordIds:unique([...state.config.wordIds,...added.map(w=>w.id)])});
+  if(!bad.length)$("customWords").value="";
+  renderAll();setStatus("dictionaryStatus",added.length+"語を追加しました。"+(bad.length?" 入力エラー "+bad.join("・")+"行目":"")+" 範囲外の語は学年設定を調整してください。",!!bad.length);
+ }
+ function snapshot(template=false){return jsonCopy({config:state.config,layout:state.layout,quiz:template?null:state.quiz,custom:state.custom,dictionary:state.dictionary,saveName:state.saveName});}
+ function saveEntry(kind){
+  if(kind==="test"&&!state.quiz){setStatus("saveStatus","先にテストを作成してください。",true);return;}
+  if(kind==="test"&&dirty()){setStatus("saveStatus","出題条件が変更されています。先にテストを作り直してください。",true);return;}
+  if(library.length>=200){setStatus("saveStatus","保存上限200件です。バックアップ後に不要なテストを削除してください。",true);return;}
+  const name=state.saveName.trim()||state.layout.title.trim()||(kind==="template"?"設定テンプレート":state.quiz.config.count+"問テスト "+state.quiz.variant);
+  const entry={id:uid(),kind,name,updated:new Date().toISOString(),snapshot:snapshot(kind==="template")};
+  if(persistLibrary([entry,...library])){renderLibrary();setStatus("saveStatus",name+" を保存しました（新規保存）。");}
+ }
+ function loadEntry(entry){
+  if(!entry)return;
+  if(!confirm("現在の作業中の内容を置き換えて「"+entry.name+"」を開きますか？"))return;
+  const s=jsonCopy(entry.snapshot);Object.assign(state,s);state.saveName=entry.name;
+  countFree=![10,50].includes(state.config.count);pageIndex=0;renderAll();setStatus("saveStatus","「"+entry.name+"」を開きました。");
+ }
+ function downloadJSON(payload,name){
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=(name.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"ことばのたね")+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function exportEntry(entry){downloadJSON({schema:SCHEMA,kind:"entry",entry},entry.name);}
+ async function importFile(file){
+  if(!file)return;
+  try{
+   if(file.size>8*1024*1024)throw Error("ファイルが大きすぎます（8MBまで）。");
+   const p=JSON.parse(await file.text());
+   if(p.schema!==SCHEMA)throw Error("ことばのたねのテストJSONではありません。");
+   if(p.kind==="backup"){
+    if(!Array.isArray(p.entries)||p.entries.length>200)throw Error("保存データの形式が不正です。");
+    const imported=p.entries.map(cleanEntry);
+    if(imported.some(x=>!x))throw Error("読み込めないテストがあります。");
+    if(imported.length+library.length>200)throw Error("保存上限200件を超えます。");
+    if(!confirm(imported.length+"件を現在のマイテストに追加しますか？"))return;
+    const next=[...imported.map(e=>({...e,id:uid()})),...library];if(persistLibrary(next)){renderLibrary();setStatus("saveStatus",imported.length+"件を復元しました。");}
+   }else if(p.kind==="entry"){
+    const entry=cleanEntry(p.entry);if(!entry)throw Error("テスト内容・正答の形式が不正です。");
+    if(library.length>=200)throw Error("保存上限200件です。");
+    if(persistLibrary([{...entry,id:uid()},...library])){renderLibrary();setStatus("saveStatus","「"+entry.name+"」をマイテストに追加しました。");}
+   }else if(p.kind==="draft"){
+    const s=cleanSnapshot(p.snapshot);if(!s)throw Error("問題データを復元できません。");
+    if(!confirm("作業中のテストを置き換えますか？"))return;
+    Object.assign(state,s);countFree=![10,50].includes(state.config.count);pageIndex=0;renderAll();setStatus("saveStatus","作業中のテストを復元しました。");
+   }else throw Error("未対応のデータ形式です。");
+  }catch(e){setStatus("saveStatus","読み込み失敗："+e.message,true);}finally{$("importFile").value="";}
+ }
+ function practice(){
+  const q=state.quiz;if(!q||dirty()||!E.check(q).complete)return;
+  if(!confirm("練習プリント側の現在の選択をこのテストの漢字・熟語に置き換えます。登録済み自作語彙は保持します。続けますか？"))return;
+  const words=q.questions.map(x=>x.word),kanji=unique(q.questions.flatMap(x=>x.covered)),grade=Math.max(...q.config.grades),p=practiceData(),builtinIds=new Set(builtins.map(w=>w.id));
+  const custom=cleanWords([...cleanWords(p.custom),...words.filter(w=>!builtinIds.has(w.id)&&w.source!=="辞書候補")]),external=cleanWords([...cleanWords(p.external),...words.filter(w=>w.source==="辞書候補")]);
+  try{localStorage.setItem("kotoba-v1",JSON.stringify({...p,grade,learner:grade,kanji,focus:kanji[0]||"",selected:unique(words.map(w=>w.id)),custom,external,modes:["mixed"],config:{...p.config,learner:String(grade),selectionMode:"multi",scope:"all",range:"all",subject:"all",layout:"compact"}}));location.href="./index.html";}catch{setStatus("generationStatus","練習プリントへの引き継ぎに失敗しました。端末の保存設定を確認してください。",true);}
+ }
+ const fonts={school:'"UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Yu Kyokasho","Hiragino Mincho ProN","Yu Mincho",serif',mincho:'"Yu Mincho","Hiragino Mincho ProN",serif',gothic:'"Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif'};
+ function geometry(){
+  const l=state.layout,[w,h]=l.paper==="A3"?[297,420]:[210,297];[paperWidth,paperHeight]=l.orientation==="landscape"?[h,w]:[w,h];
+  $("testPageStyle").textContent="@page{size:"+paperWidth+"mm "+paperHeight+"mm;margin:0}";
+  const available=paperWidth-18,compact=l.density==="compact"&&!l.support;
+  const columns=l.direction==="vertical"?Math.max(1,Math.floor(available/(l.cell+(compact?8:15)))):Math.max(1,Math.floor(available/(compact?91:140)));
+  return {columns};
+ }
+ function questionHTML(q,i,answer){
+  const l=state.layout,vertical=l.direction==="vertical",pts=E.points(state.quiz.config.count);
+  const number='<span class="q-number">'+(i+1)+(l.score&&100%state.quiz.config.count!==0?"（"+pts[i]+"点）":"")+'</span>';
+  const context=q.context?'<span class="q-context">'+esc(q.context)+'</span>':"";
+  const prompt='<span class="q-prompt">'+esc(q.prompt)+'</span>';
+  let result;
+  if(answer){
+   result='<span class="q-answer-text">'+esc(q.answer)+'</span>';
+  }else if(q.type==="read"){
+   result='<span class="read-line" style="--read-length:'+Math.max(24,Math.min(130,chars(q.answer).length*(l.support?5:3.8)))+'mm"></span>';
+  }else{
+   result='<span class="q-cells">'+Array.from({length:q.cells},()=>'<span class="answer-cell'+(l.guide?' guide':'')+'"></span>').join("")+'</span>';
+  }
+  return '<div class="q-item '+(vertical?"q-v":"q-h")+'" data-index="'+i+'">'+number+'<div class="q-main">'+prompt+context+'</div>'+result+'</div>';
+ }
+ function makeSheet(answer,columns){
+  const l=state.layout,q=state.quiz,title=l.title.trim()||"漢字"+(q.config.format==="read"?"読み":q.config.format==="write"?"書き取り":"")+"テスト",grade=q.config.grades.join("・"),uniform=100%q.config.count===0;
+  const article=document.createElement("article");article.className="sheet"+(l.support?" support":"");
+  article.style.setProperty("--pw",paperWidth+"mm");article.style.setProperty("--ph",paperHeight+"mm");article.style.setProperty("--cell",l.cell+"mm");article.style.setProperty("--face",fonts[l.font]);article.style.setProperty("--columns",String(columns));article.style.setProperty("--qfont",l.support?"18pt":"12pt");article.style.setProperty("--contextfont",l.support?"12pt":"8pt");
+  const external=q.questions.some(x=>x?.word.source==="辞書候補");
+  const name=!answer&&l.name?"<span>　年　組　番　名前 __________________</span>":"",date=!answer&&l.date?"<span>　　　月　　　日</span>":"",score=!answer&&l.score?"<span>得点 ______ / 100点</span>":"";
+  const instruction=q.config.format==="read"?"漢字の読みを書きましょう。":q.config.format==="write"?"読みと意味を見て、漢字を書きましょう。":q.config.format==="target"?"□に入る漢字を書きましょう。":"漢字は読みを、ひらがなは意味に合う漢字を書きましょう。";
+  article.innerHTML='<header class="sheet-head"><div><h2>'+esc(title)+(q.variant==="B"?" B":"")+(answer?"（解答）":"")+'</h2><p>小学'+esc(grade)+'年 ｜ '+q.config.count+'問 ｜ '+esc(formatName[q.config.format])+'</p></div><div class="sheet-ident">'+name+date+score+'</div></header><div class="sheet-meta"><span>'+esc(answer?"解答例（問題番号に対応）":instruction)+'</span>'+(l.score?'<span>'+ (uniform?"各 "+100/q.config.count+" 点":"問題ごとの配点を表示")+'</span>':"")+'</div><div class="questions '+(l.direction==="vertical"?"vertical":"horizontal")+'"></div><footer class="sheet-foot"><span>ことばのたね｜まなびたね'+(external?"｜JMdict / EDRDG CC BY-SA 4.0 (kanjiapi.dev)":"")+'</span><span class="page-num"></span></footer>';
+  $("testPages").append(article);
+  return {article,body:article.querySelector(".questions")};
+ }
+ function doesOverflow(body){
+  return body.scrollHeight>body.clientHeight+2||body.scrollWidth>body.clientWidth+2||[...body.children].some(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2);
+ }
+ function renderPreview(){
+  const pages=$("testPages"),print=$("printTest");pages.style.zoom="1";pages.style.visibility="hidden";pages.innerHTML="";layoutOverflow=false;previewTotal=0;
+  if(!state.quiz||!state.quiz.questions.some(Boolean)){
+   pages.innerHTML='<p class="empty">テストを作成すると<br>ここにプレビューが表示されます。</p>';pages.style.visibility="";$("pageInfo").textContent="未作成";$("pagePosition").textContent="0 / 0";print.disabled=true;setStatus("printWarning","");navState();return;
+  }
+  const {columns}=geometry(),sections=state.layout.output==="both"?[false,true]:[state.layout.output==="answers"],counts=[];
+  for(const answer of sections){
+   let current=null,n=0;
+   for(let i=0;i<state.quiz.questions.length;i++){
+    const q=state.quiz.questions[i];if(!q)continue;
+    if(!current){current=makeSheet(answer,columns);n++;}
+    current.body.insertAdjacentHTML("beforeend",questionHTML(q,i,answer));
+    if(doesOverflow(current.body)&&current.body.children.length>1){
+     const item=current.body.lastElementChild;item.remove();current=makeSheet(answer,columns);n++;current.body.append(item);
+    }
+    if(doesOverflow(current.body))layoutOverflow=true;
+   }
+   counts.push((answer?"解答":"問題")+" "+n+"枚");
+  }
+  const sheets=[...pages.querySelectorAll(".sheet")];previewTotal=sheets.length;
+  sheets.forEach((s,i)=>s.querySelector(".page-num").textContent=(i+1)+" / "+previewTotal);
+  if(sheets.some(s=>doesOverflow(s.querySelector(".questions"))||s.scrollHeight>s.clientHeight+2||s.scrollWidth>s.clientWidth+2))layoutOverflow=true;
+  pages.style.visibility="";const check=E.check(state.quiz);
+  $("pageInfo").textContent=state.layout.paper+" "+(state.layout.orientation==="portrait"?"たて":"よこ")+"・"+(state.layout.direction==="vertical"?"たて書き":"よこ書き")+" ｜ "+counts.join(" / ");
+  print.disabled=!check.complete||dirty()||layoutOverflow;
+  const messages=[];
+  if(dirty())messages.push("出題条件を変更したため、テストを再作成してください。");
+  if(!check.complete)messages.push("問題が不足しています。条件を変更して再作成してください。");
+  if(layoutOverflow)messages.push("用紙内に収まらない問題があります。用紙・マス・配置を変更してください。");
+  if(check.uncovered.length||state.quiz.targetShortage)messages.push("未出題・不足の対象漢字があります。編集欄を確認してください。");
+  setStatus("printWarning",messages.join(" "),!!messages.length);
+  showPage(pageIndex);
+ }
+ function fit(){
+  if(!previewTotal)return;
+  const view=$("previewViewport"),pages=$("testPages"),header=view.getBoundingClientRect().top-document.querySelector(".preview").getBoundingClientRect().top,px=96/25.4;
+  const height=window.innerWidth>940?Math.max(120,window.innerHeight-header-55):Math.max(160,window.innerHeight*.73);
+  const scale=Math.max(.05,Math.min(1,Math.max(20,view.clientWidth-22)/(paperWidth*px),height/(paperHeight*px)));
+  if(pages.style.zoom!==String(scale))pages.style.zoom=String(scale);
+ }
+ function navState(){
+  const values={first:!previewTotal||pageIndex===0,prev:!previewTotal||pageIndex===0,next:!previewTotal||pageIndex===previewTotal-1,last:!previewTotal||pageIndex===previewTotal-1};
+  for(const [key,v] of Object.entries(values))document.querySelector('[data-action="'+key+'"]').disabled=v;
+ }
+ function showPage(index){
+  pageIndex=previewTotal?Math.max(0,Math.min(previewTotal-1,index)):0;
+  $("testPages").querySelectorAll(".sheet").forEach((s,i)=>{s.classList.toggle("inactive",i!==pageIndex);s.setAttribute("aria-hidden",String(i!==pageIndex));});
+  $("pagePosition").textContent=previewTotal?(pageIndex+1)+" / "+previewTotal:"0 / 0";navState();fit();
+ }
+ function print(){
+  renderPreview();if($("printTest").disabled)return;
+  const q=state.quiz,check=E.check(q);
+  if((check.uncovered.length||q.targetShortage||q.questions.some(x=>x.word.source==="辞書候補"))&&!confirm("未出題・不足の漢字、または未校閲の辞書候補があります。問題・正答を確認しましたか？"))return;
+  const old=document.title;document.title=state.layout.title.trim()||"ことばのたね_"+q.config.count+"問漢字テスト";try{window.print();}finally{document.title=old;}
+ }
+ const actions={
+  generate:()=>generate(),reroll:()=>generate({reroll:true}),retry,variant,practice,dictionary,"add-words":addWords,
+  "clear-kanji":()=>setConfig("kanji",[]),"select-words":()=>setConfig("wordIds",unique([...state.config.wordIds,...visibleWords.slice(0,1000).map(w=>w.id)])),"clear-words":()=>setConfig("wordIds",[]),
+  support:()=>{state.layout=normalizeLayout({...state.layout,support:true,density:"roomy",cell:17});renderAll();},
+  save:()=>saveEntry("test"),template:()=>saveEntry("template"),
+  export:()=>downloadJSON({schema:SCHEMA,kind:"draft",snapshot:snapshot()},state.saveName||state.layout.title||"ことばのたね_作業中"),
+  backup:()=>downloadJSON({schema:SCHEMA,kind:"backup",entries:library},"ことばのたね_全保存"),
+  import:()=>$("importFile").click(),print,first:()=>showPage(0),prev:()=>showPage(pageIndex-1),next:()=>showPage(pageIndex+1),last:()=>showPage(previewTotal-1)
+ };
+ document.addEventListener("click",event=>{
+  const b=event.target.closest("button");if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.cfg){
+   if(d.cfg==="count"){countFree=d.value==="free";if(countFree){if([10,50].includes(state.config.count))setConfig("count",20);else renderControls();$("customCount").focus();return;}}
+   const v=["count","kanjiCount"].includes(d.cfg)?Number(d.value):d.value;setConfig(d.cfg,v);
+  }else if(d.layout){if(d.layout==="cell"||d.layout==="density")state.layout.support=false;setLayout(d.layout,d.layout==="cell"?Number(d.value):d.value);}
+  else if(d.grade){const n=Number(d.grade),list=state.config.grades.includes(n)?state.config.grades.filter(x=>x!==n):[...state.config.grades,n];if(list.length)setConfig("grades",list);}
+  else if(d.kanji){const k=d.kanji;setConfig("kanji",state.config.kanji.includes(k)?state.config.kanji.filter(x=>x!==k):[...state.config.kanji,k]);}
+  else if(d.mix){const ratio=d.mix==="one"?.3:d.mix==="two"?.7:.5;setConfig("readCount",Math.round(state.config.count*ratio));}
+  else if(d.quick)quick(d.quick);
+  else if(d.lock!==undefined){const q=state.quiz?.questions[Number(d.lock)];if(q&&!dirty()){q.locked=!q.locked;renderQuiz();persist();}}
+  else if(d.replace!==undefined){if(!state.quiz||dirty())return;const i=Number(d.replace),q=E.replace(state.quiz,allWords(state.quiz.config),i);if(q){state.quiz.questions[i]=q;renderAll();setStatus("generationStatus",(i+1)+"問目を入れ替えました。");}else setStatus("generationStatus","入れ替え候補がありません。範囲や熟語の選択を広げてください。",true);}
+  else if(d.load)loadEntry(library.find(e=>e.id===d.load));
+  else if(d.exportEntry){const e=library.find(x=>x.id===d.exportEntry);if(e)exportEntry(e);}
+  else if(d.delete){const e=library.find(x=>x.id===d.delete);if(e&&confirm("「"+e.name+"」を削除しますか？")&&persistLibrary(library.filter(x=>x.id!==e.id))){renderLibrary();setStatus("saveStatus","削除しました。");}}
+  else if(d.action&&actions[d.action])actions[d.action]();
+ });
+ $("customCount").addEventListener("change",e=>{setConfig("count",e.target.value===""?state.config.count:Number(e.target.value));e.target.value=state.config.count;});
+ $("kanjiQuantity").addEventListener("change",e=>{setConfig("kanjiCount",e.target.value===""?state.config.kanjiCount:Number(e.target.value));e.target.value=state.config.kanjiCount;});
+ $("kanjiInput").addEventListener("input",e=>setConfig("kanji",unique(chars(e.target.value).filter(k=>gradeMap.has(k)))));
+ $("kanjiFilter").addEventListener("input",renderKanji);
+ $("wordSearch").addEventListener("input",renderWords);
+ $("selectedWordsOnly").addEventListener("change",renderWords);
+ $("wordList").addEventListener("change",e=>{if(!e.target.matches("[data-word]"))return;const id=decodeURIComponent(e.target.dataset.word);setConfig("wordIds",e.target.checked?unique([...state.config.wordIds,id]):state.config.wordIds.filter(x=>x!==id));});
+ $("knownOnly").addEventListener("change",e=>setConfig("knownOnly",e.target.checked));
+ $("readCount").addEventListener("input",e=>setConfig("readCount",Number(e.target.value)));
+ $("testTitle").addEventListener("input",e=>{state.layout.title=text(e.target.value);renderPreview();persist();});
+ $("saveName").addEventListener("input",e=>{state.saveName=text(e.target.value);persist();});
+ $("importFile").addEventListener("change",e=>importFile(e.target.files[0]));
+ document.querySelectorAll("[data-layout-check]").forEach(b=>b.addEventListener("change",()=>setLayout(b.dataset.layoutCheck,b.checked)));
+ window.addEventListener("resize",fit);
+ if(typeof ResizeObserver!=="undefined")new ResizeObserver(fit).observe($("previewViewport"));
+ initControls();renderAll();
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{if(state.quiz)renderPreview();});
+ if(!state.quiz&&state.config.kanjiMode==="random"&&state.config.wordMode==="auto")generate({quiet:true});
+})();

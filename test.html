@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#23364c">
+<title>漢字テストメーカー | ことばのたね</title>
+<link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="./test-studio.css?v=09">
+<style id="testPageStyle"></style>
+</head>
+<body>
+<header class="mast"><div class="shell mast-inner"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>学んだ漢字を、確かな力に。</p></div><span class="version">漢字テストメーカー v0.9</span></div></header>
+<main class="shell">
+<nav class="mode-switch no-print" aria-label="教材モード"><a href="./index.html"><b>練習プリント</b><small>漢字・熟語・なぞり書き</small></a><a href="./test.html" aria-current="page"><b>漢字テスト</b><small>10問・50問・再テスト</small></a></nav>
+<section class="quick no-print" aria-label="かんたんテスト作成"><div class="quick-head"><h2>かんたん作成</h2><p>学年と範囲を選んで、すぐにテストをつくる。</p></div><div class="quick-grid"><button data-quick="10"><strong>10<span>問</span></strong><small>今週の小テスト</small></button><button data-quick="50"><strong>50<span>問</span></strong><small>学期のまとめ</small></button><button data-quick="review"><strong>復習</strong><small>既習の漢字から</small></button><button data-action="retry"><strong>再テスト</strong><small>前回の範囲から</small></button></div></section>
+<div class="studio">
+<div class="editor">
+<section class="panel"><div class="step"><span>01</span><div><h2>出題範囲を決める</h2><p>問題数と、出したい漢字の範囲を選びます。</p></div></div>
+<div class="field"><span class="label">問題数</span><div class="choices" id="countChoices"></div><label class="inline-input" id="customCountField" hidden>自由設定（1〜100問）<input type="number" min="1" max="100" id="customCount" value="20"></label></div>
+<div class="field"><span class="label">学年（複数選択可）</span><div class="choices" id="gradeChoices"></div><div class="choices" id="scopeChoices"></div><p class="hint">配当学年による絞り込みです。教科書の指導順とは異なります。</p></div>
+<div class="field"><span class="label">漢字の選び方</span><div class="choices cards" id="kanjiModeChoices"></div><div id="quantityBox" hidden><span class="label">抽出する異なる漢字の数</span><div class="choices" id="quantityChoices"></div><label class="inline-input">自由入力<input type="number" min="1" max="100" id="kanjiQuantity"></label></div>
+<div id="manualKanjiBox" hidden><label class="label" for="kanjiInput">漢字を一括入力／下からタップして追加</label><textarea id="kanjiInput" rows="2" placeholder="海岸湖港波泳"></textarea><p class="hint" id="kanjiHint"></p><div class="row"><input id="kanjiFilter" type="search" placeholder="漢字を検索" aria-label="漢字を検索"><button data-action="clear-kanji">全解除</button></div><div class="kanji-grid" id="kanjiGrid"></div><div class="picked" id="pickedKanji"></div></div></div>
+</section>
+<section class="panel"><div class="step"><span>02</span><div><h2>熟語を選ぶ</h2><p>自動抽出、または授業で扱った語だけを選択。</p></div></div>
+<div class="field"><div class="choices cards" id="wordModeChoices"></div></div>
+<details class="options" id="wordOptions"><summary>熟語の絞り込み・辞書・自作語彙</summary>
+<div class="field"><span class="label">熟語の文字数</span><div class="choices" id="lengthChoices"></div></div><div class="field"><span class="label">関連教科</span><div class="choices" id="subjectChoices"></div></div><label class="check"><input type="checkbox" id="knownOnly" checked> 選んだ最高学年までの漢字で構成された語に限定</label>
+<div class="row"><button data-action="dictionary">辞書から候補を追加</button><span class="hint" id="dictionaryStatus" role="status"></span></div><p class="hint">辞書候補は未校閲です。読みテストに手動選択して使用できます。書き取りには自作語彙として意味・文脈を登録してください。対象漢字のみ外部APIへ送信します（1回20字まで）。</p>
+<div class="field"><label class="label" for="customWords">自作語彙（1行1語）</label><textarea rows="3" id="customWords" placeholder="海岸,かいがん,海と陸が接するところ,理科"></textarea><p class="hint">熟語,読み,意味,教科（省略可）。書き問題には意味が必要です。</p><button data-action="add-words">追加して選択</button></div>
+</details>
+<div id="wordPicker" hidden><div class="row"><input type="search" id="wordSearch" placeholder="熟語・読みで検索" aria-label="熟語検索"><button data-action="select-words">表示中を全選択</button><button data-action="clear-words">解除</button></div><div class="row"><label class="check"><input type="checkbox" id="selectedWordsOnly"> 選択済みのみ</label><span id="wordSelectionCount" class="hint"></span></div><div class="word-list" id="wordList"></div></div><p class="info" id="candidateStatus" aria-live="polite"></p>
+</section>
+<section class="panel"><div class="step"><span>03</span><div><h2>出題形式を決める</h2><p>読み・書き・対象漢字だけの問題。</p></div></div><div class="choices cards" id="formatChoices"></div><div id="mixBox" class="field" hidden><label class="label" for="readCount">読みの問題数 <strong id="mixLabel"></strong></label><input type="range" id="readCount" min="0" max="10" value="5"><div class="choices" id="mixChoices"></div></div><p class="hint">書き問題には意味・文脈を添えます。解答は別紙で作成できます。</p><div class="row"><button class="primary generate" data-action="generate">テストを作成する</button><button data-action="reroll">固定以外を再抽選</button></div><p class="status" id="generationStatus" role="status"></p></section>
+<section class="panel"><div class="step"><span>04</span><div><h2>用紙・印刷設定</h2><p>用紙の向きと、書く方向は別々に選べます。</p></div></div>
+<label class="label" for="testTitle">タイトル</label><input type="text" id="testTitle" maxlength="60" placeholder="漢字テスト">
+<div class="field"><span class="label">用紙の大きさ</span><div class="choices" id="paperChoices"></div></div><div class="field"><span class="label">用紙の向き</span><div class="choices" id="orientationChoices"></div></div><div class="field"><span class="label">問題の書字方向</span><div class="choices" id="directionChoices"></div></div>
+<div class="field"><span class="label">配置</span><div class="choices" id="densityChoices"></div></div><div class="field"><span class="label">解答マス</span><div class="choices" id="cellChoices"></div></div><div class="field"><span class="label">出力内容</span><div class="choices" id="outputChoices"></div></div>
+<details class="options"><summary>書体・記名欄・配点・学習支援</summary><div class="field"><span class="label">書体</span><div class="choices" id="fontChoices"></div></div><div class="field checks"><label class="check"><input type="checkbox" data-layout-check="name"> 年・組・番・名前</label><label class="check"><input type="checkbox" data-layout-check="date"> 日付</label><label class="check"><input type="checkbox" data-layout-check="score"> 100点満点</label><label class="check"><input type="checkbox" data-layout-check="guide"> 十字ガイド</label></div><button data-action="support">学習支援：大きな文字・広いマス</button></details>
+<p class="hint">収まり切らない問題は次ページへ。無理な縮小はしません。配点は100点満点になるよう自動調整します。</p>
+</section>
+<section class="panel"><div class="step"><span>05</span><div><h2>問題を編集する</h2><p>固定・1問入れ替え・別パターンを作成。</p></div></div><div class="row"><button data-action="variant">Bパターン（順番変更）</button><button data-action="practice">このテストから練習プリント</button></div><p id="quizWarnings" class="info" aria-live="polite"></p><div id="questionList" class="question-list"></div></section>
+<section class="panel"><div class="step"><span>06</span><div><h2>マイテスト・保存</h2><p>次回も同じ問題・順番で使えます。</p></div></div><label class="label" for="saveName">保存名</label><input id="saveName" maxlength="60" placeholder="4年 2学期まとめ"><div class="row"><button class="primary" data-action="save">テストを保存</button><button data-action="template">設定をテンプレート保存</button></div><div class="row"><button data-action="export">現在のJSON</button><button data-action="backup">全保存のバックアップ</button><button data-action="import">JSON読み込み</button><input type="file" accept=".json,application/json" id="importFile" hidden></div><p class="hint">端末内に自動保存。ブラウザデータを削除する前にJSONでバックアップしてください。</p><div id="libraryList"></div><p class="status" id="saveStatus" role="status"></p></section>
+</div>
+<aside class="preview panel"><div class="preview-top no-print"><div><div class="step"><span>PDF</span><div><h2>テストを確認</h2><p id="pageInfo" aria-live="polite">未作成</p></div></div></div><button class="primary" data-action="print" id="printTest" disabled>印刷 / PDF保存</button></div><p class="hint no-print">印刷画面で「PDFに保存」を選択。倍率100%、ヘッダー・フッターなしを推奨。</p><div class="preview-nav no-print"><button data-action="first" aria-label="最初のページ">«</button><button data-action="prev">‹ 前へ</button><b id="pagePosition" aria-live="polite">0 / 0</b><button data-action="next">次へ ›</button><button data-action="last" aria-label="最後のページ">»</button></div><p class="status no-print" id="printWarning" role="status"></p><div class="preview-viewport" id="previewViewport"><div class="pages" id="testPages"></div></div><p class="hint no-print center">プレビューは用紙全体に合わせて縮小表示されます。</p></aside>
+</div>
+<footer class="sources no-print"><details><summary>データ・利用上の注意</summary><p>教育漢字1026字：<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1384661.htm">文部科学省</a>。配当学年は語彙の学習時期と異なります。教材語彙は例示です。出題内容は印刷前に必ず確認してください。辞書：<a href="https://kanjiapi.dev/">kanjiapi.dev</a>（JMdict / KANJIDIC, EDRDG, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）。漢字の字体は端末のフォントに依存します。児童の氏名や成績は収集しません。</p></details></footer>
+</main>
+<script src="./kotoba-core.js?v=09"></script><script src="./test-engine.js?v=09"></script><script src="./test-studio.js?v=09"></script>
+</body></html>

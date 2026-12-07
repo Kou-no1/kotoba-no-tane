@@ -1,0 +1,113 @@
+"use strict";
+// Pure test generator; shared data is loaded first.
+function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
+ const unique=a=>[...new Set(a)];
+ const chars=w=>Array.from(w);
+ const shuffle=(a,rng=Math.random)=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+ const bounded=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Math.trunc(Number(n)))):fallback;
+ const enumOf=(v,opts,def)=>opts.includes(v)?v:def;
+ const cleanText=(v,n)=>typeof v==="string"?chars(v.trim()).slice(0,n).join(""):"";
+ function normalize(c={}){
+  const grades=unique((Array.isArray(c.grades)?c.grades:[3]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=6)).sort((a,b)=>a-b);
+  const count=bounded(c.count,1,100,10);
+  return {count,grades:grades.length?grades:[3],scope:enumOf(c.scope,["exact","known"],"known"),kanjiMode:enumOf(c.kanjiMode,["manual","random","quantity"],"random"),kanjiCount:bounded(c.kanjiCount,1,100,10),kanji:unique((Array.isArray(c.kanji)?c.kanji:[]).filter(k=>gradeMap.has(k))),wordMode:enumOf(c.wordMode,["auto","manual"],"auto"),wordIds:unique((Array.isArray(c.wordIds)?c.wordIds:[]).filter(x=>typeof x==="string").slice(0,2000)),length:enumOf(c.length,["any","1","2","3","4+"],"any"),subject:enumOf(c.subject,["all","国語","理科","社会","算数","生活","その他"],"all"),knownOnly:c.knownOnly!==false,format:enumOf(c.format,["read","write","mix","target"],"write"),readCount:bounded(c.readCount,0,count,Math.floor(count/2))};
+ }
+ function normalizeWord(w){
+  if(!w||typeof w!=="object")return null;
+  const surface=cleanText(w.w,12),reading=cleanText(w.r,40),meaning=cleanText(w.m,100);
+  if(!surface||!chars(surface).some(isKanji)||!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー]+$/u.test(surface)||!reading||!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(reading))return null;
+  return {w:surface,r:reading,m:meaning,subject:cleanText(w.subject,12)||"その他",source:cleanText(w.source,12)||"自作",id:wordId(surface,reading)};
+ }
+ function targetRange(c){
+  const cfg=normalize(c),max=Math.max(...cfg.grades);
+  return [...gradeMap].filter(([k,g])=>cfg.scope==="known"?g<=max:cfg.grades.includes(g)).map(([k])=>k);
+ }
+ function filterWords(c,words,targets){
+  const cfg=normalize(c),keys=new Set(targets??targetRange(cfg)),allowed=new Set(cfg.wordIds),max=Math.max(...cfg.grades);
+  const map=new Map();
+  for(const raw of words){const w=normalizeWord(raw);if(!w)continue;const n=chars(w.w).length;
+   if(!chars(w.w).some(k=>keys.has(k))||cfg.knownOnly&&gradeOf(w.w)>max||cfg.subject!=="all"&&cfg.subject!==w.subject||cfg.length!=="any"&&(cfg.length==="4+"?n<4:n!==Number(cfg.length))||cfg.wordMode==="manual"&&!allowed.has(w.id))continue;
+   map.set(w.id,w);
+  }
+  return [...map.values()];
+ }
+ function typeList(c){const cfg=normalize(c);return cfg.format==="mix"?[...Array(cfg.readCount).fill("read"),...Array(cfg.count-cfg.readCount).fill("write")]:Array(cfg.count).fill(cfg.format);}
+ function makeQuestion(w,type,targets,ambiguous=false,chooseOne=false){
+  const set=new Set(targets),covered=unique(chars(w.w).filter(k=>set.has(k)));
+  if(!covered.length)return null;
+  if(type==="read")return {type,word:w,prompt:w.w,context:ambiguous?w.m:"",answer:w.r,covered,cells:0,locked:false};
+  // The meaning is required for a writing question; a homophone without context is not a valid automatic question.
+  if(!w.m)return null;
+  if(type==="target"){
+   const tested=chooseOne?covered.slice(0,1):covered, testedSet=new Set(tested);
+   const mask=chars(w.w).map(k=>testedSet.has(k)?"□":k).join("");
+   const answer=chars(w.w).filter(k=>testedSet.has(k)).join("");
+   return {type,word:w,prompt:mask+"（"+w.r+"）",context:w.m,answer,covered:tested,cells:chars(answer).length,locked:false};
+  }
+  return {type,word:w,prompt:w.r,context:w.m,answer:w.w,covered,cells:chars(w.w).length,locked:false};
+ }
+ function candidates(c,words,targets){
+  const eligible=filterWords(c,words,targets),variants=new Map();
+  for(const raw of words){const w=normalizeWord(raw);if(!w)continue;if(!variants.has(w.w))variants.set(w.w,new Set());variants.get(w.w).add(w.r);}
+  const types=unique(typeList(c)),out=[];
+  for(const w of eligible)for(const t of types){const ambiguous=(variants.get(w.w)?.size||0)>1;if(t==="read"&&ambiguous&&!w.m)continue;const q=makeQuestion(w,t,targets,ambiguous,normalize(c).kanjiMode==="random");if(q)out.push(q);}
+  return out;
+ }
+ function selectTargets(c,words,rng=Math.random){
+  const cfg=normalize(c),range=targetRange(cfg),rangeSet=new Set(range);
+  if(cfg.kanjiMode==="manual")return cfg.kanji.filter(k=>rangeSet.has(k));
+  if(cfg.kanjiMode==="random")return range;
+  const eligible=candidates(cfg,words,range);
+  const usable=unique(eligible.flatMap(q=>q.covered));
+  return shuffle(usable,rng).slice(0,cfg.kanjiCount);
+ }
+ function generate(c,words,{targets=null,fixed=[],rng=Math.random}={}){
+  const cfg=normalize(c),range=targetRange(cfg);
+  let target=targets?unique(targets.filter(k=>range.includes(k))):selectTargets(cfg,words,rng);
+  if(!targets&&cfg.kanjiMode==="quantity"&&target.length===cfg.kanjiCount){
+   const rangeOptions=candidates(cfg,words,range),usable=unique(rangeOptions.flatMap(q=>q.covered));
+   const required=typeList(cfg),needRead=required.filter(t=>t==="read").length,needWrite=required.length-needRead;
+   const rating=sample=>{const set=new Set(sample),options=rangeOptions.filter(q=>q.covered.some(k=>set.has(k))),all=unique(options.map(q=>q.word.w)).length,read=unique(options.filter(q=>q.type==="read").map(q=>q.word.w)).length,write=unique(options.filter(q=>q.type!=="read").map(q=>q.word.w)).length;return Math.min(all,cfg.count)+Math.min(read,needRead)+Math.min(write,needWrite);};
+   let best=rating(target);
+   for(let i=0;i<24&&best<cfg.count*2;i++){const trial=shuffle(usable,rng).slice(0,cfg.kanjiCount),score=rating(trial);if(score>best){target=trial;best=score;}}
+  }
+  const types=typeList(cfg),options=candidates(cfg,words,target);
+  const out=Array(cfg.count).fill(null),used=new Set(),covered=new Set(),missing=[];
+  for(let i=0;i<out.length;i++){
+   const q=fixed[i];if(!q?.locked||q.type!==types[i]||used.has(q.word?.w))continue;
+   const same=options.find(x=>x.type===q.type&&x.word.id===q.word.id&&x.answer===q.answer&&x.prompt===q.prompt);
+   if(same){out[i]={...q,covered:same.covered};used.add(q.word.w);q.covered.forEach(k=>covered.add(k));}
+  }
+  // Reserve the less flexible writing slots before reading slots.
+  const order=out.map((_,i)=>i).sort((a,b)=>Number(types[a]==="read")-Number(types[b]==="read"));
+  for(const i of order){
+   if(out[i])continue;
+   const choices=shuffle(options.filter(q=>q.type===types[i]&&!used.has(q.word.w)),rng);
+   if(!choices.length){missing.push(i+1);continue;}
+   const balance=cfg.kanjiMode!=="random";
+   if(balance)choices.sort((a,b)=>b.covered.filter(k=>!covered.has(k)).length-a.covered.filter(k=>!covered.has(k)).length);
+   const q=choices[0];out[i]=q;used.add(q.word.w);q.covered.forEach(k=>covered.add(k));
+  }
+  return {config:cfg,targets:target,questions:out,missing,uncovered:cfg.kanjiMode==="random"?[]:target.filter(k=>!covered.has(k)),available:unique(options.map(q=>q.word.w)).length,targetShortage:cfg.kanjiMode==="quantity"?Math.max(0,cfg.kanjiCount-target.length):0};
+ }
+ function replace(quiz,words,index,rng=Math.random){
+  const q=quiz.questions[index];if(!q||q.locked)return null;
+  const used=new Set(quiz.questions.filter(Boolean).map(x=>x.word.w));
+  const covered=new Set(quiz.questions.filter((x,i)=>x&&i!==index).flatMap(x=>x.covered));
+  const choices=shuffle(candidates(quiz.config,words,quiz.targets).filter(x=>x.type===q.type&&!used.has(x.word.w)),rng);
+  if(quiz.config.kanjiMode!=="random")choices.sort((a,b)=>b.covered.filter(k=>!covered.has(k)).length-a.covered.filter(k=>!covered.has(k)).length);
+  return choices[0]||null;
+ }
+ function points(n){
+  if(!Number.isInteger(n)||n<1||n>100)return [];
+  return Array.from({length:n},(_,i)=>Math.floor(100/n)+(i<100%n?1:0));
+ }
+ function check(quiz){
+  if(!quiz)return {complete:false,missing:0,uncovered:[],duplicates:0};
+  const qs=quiz.questions.filter(Boolean),seen=new Set(qs.map(q=>q.word.w)),covered=new Set(qs.flatMap(q=>q.covered));
+  const missing=quiz.config.count-qs.length,duplicates=qs.length-seen.size;
+  return {complete:missing===0&&duplicates===0,missing,duplicates,uncovered:quiz.config.kanjiMode==="random"?[]:quiz.targets.filter(k=>!covered.has(k))};
+ }
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle};
+}
+const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});
