@@ -128,6 +128,21 @@ async function main(){
    await click(page,'[data-action="edit-apply"]');
    assert.equal((await draft(page)).quiz.questions[0].answer,"岸");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   // Kun-reading / okurigana editor uses explicit alignment and retains kana.
+   await click(page,'[data-cfg="kanjiMode"][data-value="manual"]');
+   await page.locator("#kanjiInput").fill("走");
+   await click(page,'[data-action="empty-test"]');
+   await page.locator("#editWord").fill("走る");
+   await page.locator("#editReading").fill("はしる");
+   await page.locator("#editMeaning").fill("足を使って速く進む");
+   await page.locator("#editParts").fill("はし/る");
+   await page.locator("#editSentence").fill("公園を{}。");
+   await click(page,'[data-action="edit-apply"]');
+   const kun=(await draft(page)).quiz.questions[0];
+   assert.equal(kun.prompt,"公園をハシる。");
+   assert.equal(kun.answer,"走");
+   await page.reload();
+   assert.equal((await draft(page)).quiz.questions[0].prompt,kun.prompt);
    await context.close();
   }
   assert.deepEqual(errors,[]);

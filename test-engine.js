@@ -15,9 +15,10 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
  const toHira=s=>s.replace(/[\u30a1-\u30f6]/g,k=>String.fromCharCode(k.charCodeAt(0)-0x60));
  const toKata=s=>s.replace(/[\u3041-\u3096]/g,k=>String.fromCharCode(k.charCodeAt(0)+0x60));
  function normalizeSentence(raw,surface,reading){
-  if(!raw||!Array.isArray(raw.parts)||typeof raw.template!=="string"||!chars(surface).every(isKanji))return null;
+  if(!raw||!Array.isArray(raw.parts)||typeof raw.template!=="string"||!chars(surface).every(k=>isKanji(k)||/^[\p{Script=Hiragana}\p{Script=Katakana}ー]$/u.test(k)))return null;
   const parts=raw.parts.map(x=>cleanText(x,15)),template=cleanText(raw.template,100);
   if(parts.length!==chars(surface).length||parts.some(x=>!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(x))||toHira(parts.join(""))!==toHira(reading))return null;
+  if(chars(surface).some((k,i)=>!isKanji(k)&&toHira(k)!==toHira(parts[i])))return null;
   if(template.split("{}").length!==2||template.replace("{}","").includes("{")||template.replace("{}","").includes("}")||!/。$/.test(template))return null;
   return {parts:parts.map(toHira),template};
  }
