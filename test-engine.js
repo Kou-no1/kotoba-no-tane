@@ -224,6 +224,19 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const questions=quiz.questions.slice(),[q]=questions.splice(from,1);questions.splice(to,0,q);
   return {questions};
  }
+ // Each glyph has an independent cell; vertical line breaks are explicit, not font-dependent.
+ function verticalLines(runs,maxChars){
+  const n=Math.max(1,Math.min(200,Math.floor(Number(maxChars)||1))),glyphs=[];
+  for(const run of Array.isArray(runs)?runs:[])for(const ch of chars(String(run.text??"")))glyphs.push({ch,focus:run.focus===true});
+  const lines=[];
+  for(let i=0;i<glyphs.length;i+=n){
+   let end=Math.min(glyphs.length,i+n);
+   // Avoid placing punctuation at a new column's head where possible.
+   if(end<glyphs.length&&end-i>1&&"、。）」』】〉》".includes(glyphs[end].ch))end--;
+   lines.push(glyphs.slice(i,end));i=end-n;
+  }
+  return lines;
+ }
  function points(n){
   if(!Number.isInteger(n)||n<1||n>100)return [];
   return Array.from({length:n},(_,i)=>Math.floor(100/n)+(i<100%n?1:0));
@@ -258,6 +271,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry,moveQuestion};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry,moveQuestion,verticalLines};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});

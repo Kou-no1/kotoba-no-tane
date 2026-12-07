@@ -490,15 +490,23 @@
   $("testPageStyle").textContent="@page{size:"+paperWidth+"mm "+paperHeight+"mm;margin:0}";
   return {width:paperWidth,height:paperHeight};
  }
- function questionHTML(q,i,answer){
+ function verticalHTML(runs,cls,maxChars){
+  const lines=E.verticalLines(runs,maxChars);
+  return '<span class="'+cls+' v-text" aria-label="'+esc(runs.map(x=>x.text).join(""))+'">'+lines.map(line=>'<span class="v-column">'+line.map(({ch,focus})=>'<span class="v-glyph'+(focus?' v-focus':'')+'" aria-hidden="true">'+(ch==="ー"?'<span class="v-long-mark">ー</span>':esc(({ "、":"︑","。":"︒","（":"︵","）":"︶","「":"﹁","」":"﹂","『":"﹃","』":"﹄","…":"︙" })[ch]||ch))+'</span>').join("")+'</span>').join("")+'</span>';
+ }
+ function questionHTML(q,i,answer,rowHeight=240){
   const l=state.layout,vertical=l.direction==="vertical",pts=E.points(state.quiz.config.count);
   const mixed=state.quiz.config.format==="mix",mark=mixed?'<span class="q-type">'+(q.type==="read"?"読":"書")+'</span>':"";
   const number='<span class="q-number"><span>'+(i+1)+(l.score&&100%state.quiz.config.count!==0?"（"+pts[i]+"点）":"")+'</span>'+mark+'</span>';
-  const context=q.context?'<span class="q-context">'+esc(q.context)+'</span>':"";
-  const prompt='<span class="q-prompt'+(q.type==="sentence"?' sentence-prompt':'')+'">'+(q.type==="sentence"&&Array.isArray(q.runs)?q.runs.map(run=>run.focus?'<span class="sentence-focus">'+esc(run.text)+'</span>':esc(run.text)).join(""):esc(q.prompt))+'</span>';
+  const answerSpace=answer?Math.max(12,Math.min(60,chars(q.answer).length*(l.support?6.35:4.23)*1.15)):q.type==="read"?Math.max(24,Math.min(130,chars(q.answer).length*(l.support?5:3.8))):q.cells*l.cell;
+  const mm=Math.max(18,rowHeight-answerSpace-13);
+  const promptSize=l.support?18:12,contextSize=l.support?12:9,maxPrompt=Math.max(4,Math.floor(mm/(promptSize*25.4/72*1.17))),maxContext=Math.max(5,Math.floor(mm/(contextSize*25.4/72*1.17)));
+  const runs=q.type==="sentence"&&Array.isArray(q.runs)?q.runs:[{text:q.prompt,focus:false}];
+  const context=q.context?(vertical?verticalHTML([{text:q.context,focus:false}],"q-context",maxContext):'<span class="q-context">'+esc(q.context)+'</span>'):"";
+  const prompt=vertical?verticalHTML(runs,"q-prompt"+(q.type==="sentence"?" sentence-prompt":""),maxPrompt):'<span class="q-prompt'+(q.type==="sentence"?' sentence-prompt':'')+'">'+runs.map(run=>run.focus?'<span class="sentence-focus">'+esc(run.text)+'</span>':esc(run.text)).join("")+'</span>';
   let result;
   if(answer){
-   result='<span class="q-answer-text">'+esc(q.answer)+'</span>';
+   result=vertical?verticalHTML([{text:q.answer,focus:false}],"q-answer-text",Math.max(4,Math.floor(Math.max(20,rowHeight*.4)/(promptSize*25.4/72*1.17)))):'<span class="q-answer-text">'+esc(q.answer)+'</span>';
   }else if(q.type==="read"){
    result='<span class="read-line" style="--read-length:'+Math.max(24,Math.min(130,chars(q.answer).length*(l.support?5:3.8)))+'mm"></span>';
   }else{
@@ -529,10 +537,13 @@
   for(const item of body.children){
    const ir=item.getBoundingClientRect();
    if(ir.left<br.left-tol||ir.right>br.right+tol||ir.top<br.top-tol||ir.bottom>br.bottom+tol||item.scrollWidth>item.clientWidth+tol||item.scrollHeight>item.clientHeight+tol)return true;
-   for(const child of item.querySelectorAll(".q-number,.q-main,.q-prompt,.q-context,.q-cells,.read-line,.q-answer-text")){
+   for(const child of item.querySelectorAll(".q-number,.q-main,.q-prompt,.q-context,.q-cells,.read-line,.q-answer-text,.v-column")){
     const cr=child.getBoundingClientRect();
     if(cr.left<ir.left-tol||cr.right>ir.right+tol||cr.top<ir.top-tol||cr.bottom>ir.bottom+tol||child.clientWidth>0&&child.scrollWidth>child.clientWidth+tol||child.clientHeight>0&&child.scrollHeight>child.clientHeight+tol)return true;
    }
+   const main=item.querySelector(".q-main"),ctx=item.querySelector(".q-context"),prompt=item.querySelector(".q-prompt"),response=item.querySelector(".q-cells,.read-line,.q-answer-text");
+   if(main&&response){const a=main.getBoundingClientRect(),b=response.getBoundingClientRect();if(item.classList.contains("q-v")&&a.bottom>b.top+tol)return true;}
+   if(item.classList.contains("q-v")&&ctx&&prompt){const a=ctx.getBoundingClientRect(),b=prompt.getBoundingClientRect();if(a.right>b.left+tol&&a.left<b.right-tol)return true;}
   }
   return false;
  }
@@ -540,10 +551,9 @@
  // Try balanced and maximum column counts first; keep cells at their requested size.
  function paginateSection(answer,items){
   const l=state.layout;let at=0,pages=0;
-  const markup=items.map(({q,i})=>questionHTML(q,i,answer));
   function trial(start,count,columns){
-   const current=makeSheet(answer,columns,count);
-   current.body.innerHTML=markup.slice(start,start+count).join("");
+   const current=makeSheet(answer,columns,count),rows=Math.max(1,Math.ceil(count/columns)),rowHeight=(paperHeight-48)/rows;
+   current.body.innerHTML=items.slice(start,start+count).map(({q,i})=>questionHTML(q,i,answer,rowHeight)).join("");
    const ok=!doesOverflow(current.body)&&current.article.scrollHeight<=current.article.clientHeight+2&&current.article.scrollWidth<=current.article.clientWidth+2;
    return {...current,ok};
   }

@@ -64,3 +64,15 @@
 .work-links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.work-links a{text-decoration:none;background:#f1f3f5;border:1px solid #d4d9db;padding:8px 4px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;min-height:40px;display:grid;place-items:center}.work-links a:hover{background:#e3e9ef}.work-links a:last-child{background:var(--ink);color:white}
 .editor .panel[id],#previewPanel{scroll-margin-top:12px}.preview-output{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:8px 0}.preview-output .choices{flex:1;min-width:0;margin:0;gap:4px}.preview-output .choices button{flex:1 1 85px;min-height:38px;font-size:12px;padding:5px 8px}
 @media(max-width:550px){.work-nav{padding:10px}.work-links{grid-template-columns:repeat(4,minmax(0,1fr))}.work-state{margin-left:0}.work-summary{gap:4px 8px}.preview-output .choices{flex-basis:100%}.work-links a{min-height:42px}}
+
+/* v0.18: explicit vertical glyph cells prevent font-dependent advance/wrapping in raster PDFs. */
+.q-v .v-text{writing-mode:horizontal-tb!important;direction:ltr;display:inline-flex;flex:0 0 auto;flex-direction:row-reverse;align-items:flex-start;gap:.14em;height:auto;max-height:none!important;max-width:none;width:max-content;white-space:nowrap;overflow-wrap:normal;margin:0;line-height:1}
+.q-v .v-column{display:flex;flex-direction:column;align-items:center;flex:none;gap:0;max-width:none}
+.q-v .v-glyph{display:flex;flex:0 0 auto;align-items:center;justify-content:center;writing-mode:horizontal-tb;direction:ltr;white-space:pre;width:1.13em;height:1.17em;line-height:1;font-family:inherit;font-weight:inherit;overflow:visible;position:relative}
+.q-v .v-focus::after{content:"";position:absolute;right:0;top:0;bottom:0;border-right:.65pt solid currentColor}
+.q-v .v-text.q-context{font-size:var(--contextfont);font-weight:400}
+.q-v .v-text.q-prompt,.q-v .v-text.q-answer-text{font-size:var(--qfont)}
+.q-v .v-text.q-answer-text{margin-top:auto}
+.q-v .q-main{flex:0 0 auto;align-self:center;max-width:none;width:max-content}
+
+.q-v .v-long-mark{display:block;transform:rotate(90deg);line-height:1}

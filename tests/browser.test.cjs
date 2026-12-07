@@ -48,6 +48,14 @@ async function main(){
    console.log("A3/50/vertical",viewport.width,"px:",count,"problem pages");
    assert.equal(await page.locator("#workSummary").textContent(), "3年 ｜ 50問 ｜ 書き取り ｜ A3横・縦書き");
    assert.equal(await page.locator("#workState").textContent(),"作成済み 50問");
+   // Every vertical glyph occupies its own cell and the full text is preserved.
+   const geometry=await page.locator('#testPages .sheet[data-kind="problems"]').evaluateAll(sheets=>sheets.flatMap(sheet=>[...sheet.querySelectorAll(".q-item")].map(item=>{
+    const p=item.querySelector(".q-prompt"),c=item.querySelector(".q-context");
+    const check=el=>!el||[...el.querySelectorAll(".v-column")].every(col=>{const a=[...col.querySelectorAll(".v-glyph")];return a.every((g,i)=>!i||g.getBoundingClientRect().top>=a[i-1].getBoundingClientRect().bottom-1);});
+    return {prompt:p.getAttribute("aria-label"),glyphs:p.querySelectorAll(".v-glyph").length,context:c?.getAttribute("aria-label")||"",contextGlyphs:c?.querySelectorAll(".v-glyph").length||0,ok:check(p)&&check(c)};
+   })));
+   assert.equal(geometry.length,50);
+   assert.ok(geometry.every(x=>x.ok&&[...x.prompt].length===x.glyphs&&[...x.context].length===x.contextGlyphs));
    if(qaDir&&viewport.width===1440){
     await page.screenshot({path:path.join(qaDir,"studio-desktop.png"),fullPage:false});
     const downloadPromise=page.waitForEvent("download",{timeout:120000});
@@ -61,6 +69,7 @@ async function main(){
     assert.ok(Math.abs(Number(media[1])-420*72/25.4)<.001);
     assert.ok(Math.abs(Number(media[2])-297*72/25.4)<.001);
     await fs.writeFile(path.join(qaDir,"A3-50-questions-and-answers.pdf"),buf);
+    await page.locator('#testPages .sheet[data-kind="problems"]').first().screenshot({path:path.join(qaDir,"A3-50-preview.png")});
     assert.equal(await page.locator("#pdfDownloadLink").isVisible(),true);
     await click(page,'[data-preview-output="problems"]');
     assert.equal(await page.locator("#pdfDownloadLink").isVisible(),false);
