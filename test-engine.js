@@ -10,13 +10,23 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
  function normalize(c={}){
   const grades=unique((Array.isArray(c.grades)?c.grades:[3]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=6)).sort((a,b)=>a-b);
   const count=bounded(c.count,1,100,10);
-  return {count,grades:grades.length?grades:[3],scope:enumOf(c.scope,["exact","known"],"known"),kanjiMode:enumOf(c.kanjiMode,["manual","random","quantity"],"random"),kanjiCount:bounded(c.kanjiCount,1,100,10),kanji:unique((Array.isArray(c.kanji)?c.kanji:[]).filter(k=>gradeMap.has(k))),wordMode:enumOf(c.wordMode,["auto","manual"],"auto"),wordIds:unique((Array.isArray(c.wordIds)?c.wordIds:[]).filter(x=>typeof x==="string").slice(0,2000)),length:enumOf(c.length,["any","1","2","3","4+"],"any"),subject:enumOf(c.subject,["all","国語","理科","社会","算数","生活","その他"],"all"),knownOnly:c.knownOnly!==false,format:enumOf(c.format,["read","write","mix","target"],"write"),readCount:bounded(c.readCount,0,count,Math.floor(count/2))};
+  return {count,grades:grades.length?grades:[3],scope:enumOf(c.scope,["exact","known"],"known"),kanjiMode:enumOf(c.kanjiMode,["manual","random","quantity"],"random"),kanjiCount:bounded(c.kanjiCount,1,100,10),kanji:unique((Array.isArray(c.kanji)?c.kanji:[]).filter(k=>gradeMap.has(k))),wordMode:enumOf(c.wordMode,["auto","manual"],"auto"),wordIds:unique((Array.isArray(c.wordIds)?c.wordIds:[]).filter(x=>typeof x==="string").slice(0,2000)),length:enumOf(c.length,["any","1","2","3","4+"],"any"),subject:enumOf(c.subject,["all","国語","理科","社会","算数","生活","その他"],"all"),knownOnly:c.knownOnly!==false,format:enumOf(c.format,["read","write","mix","target","sentence"],"write"),readCount:bounded(c.readCount,0,count,Math.floor(count/2))};
+ }
+ const toHira=s=>s.replace(/[\u30a1-\u30f6]/g,k=>String.fromCharCode(k.charCodeAt(0)-0x60));
+ const toKata=s=>s.replace(/[\u3041-\u3096]/g,k=>String.fromCharCode(k.charCodeAt(0)+0x60));
+ function normalizeSentence(raw,surface,reading){
+  if(!raw||!Array.isArray(raw.parts)||typeof raw.template!=="string"||!chars(surface).every(isKanji))return null;
+  const parts=raw.parts.map(x=>cleanText(x,15)),template=cleanText(raw.template,100);
+  if(parts.length!==chars(surface).length||parts.some(x=>!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(x))||toHira(parts.join(""))!==toHira(reading))return null;
+  if(template.split("{}").length!==2||template.replace("{}","").includes("{")||template.replace("{}","").includes("}")||!/。$/.test(template))return null;
+  return {parts:parts.map(toHira),template};
  }
  function normalizeWord(w){
   if(!w||typeof w!=="object")return null;
   const surface=cleanText(w.w,12),reading=cleanText(w.r,40),meaning=cleanText(w.m,100);
   if(!surface||!chars(surface).some(isKanji)||!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー]+$/u.test(surface)||!reading||!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(reading))return null;
-  return {w:surface,r:reading,m:meaning,subject:cleanText(w.subject,12)||"その他",source:cleanText(w.source,12)||"自作",id:wordId(surface,reading)};
+  const sentence=normalizeSentence(w.sentence,surface,reading);
+  return {w:surface,r:reading,m:meaning,subject:cleanText(w.subject,12)||"その他",source:cleanText(w.source,12)||"自作",id:wordId(surface,reading),...(sentence?{sentence}:{})};
  }
  function targetRange(c){
   const cfg=normalize(c),max=Math.max(...cfg.grades);
@@ -37,9 +47,27 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const hidden=new Set(chars(answer).filter(isKanji));
   return chars(meaning).map(k=>hidden.has(k)?"○":k).join("");
  }
- function makeQuestion(w,type,targets,ambiguous=false,chooseOne=false){
+  // Only explicitly registered readings are used. Never infer kanji-by-kanji readings.
+ function sentenceQuestion(w,targets,chooseOne=false,maxGrade=7){
+  if(!w.sentence)return null;
+  const {template,parts}=w.sentence,[before,after]=template.split("{}");
+  if(gradeOf(before+after)>maxGrade)return null;
+  const context=before+after,characters=chars(w.w);
+  let selected=unique(characters.filter(k=>targets.has(k)));
+  if(chooseOne)selected=selected.filter(k=>!context.includes(k)).slice(0,1);
+  if(!selected.length||selected.some(k=>context.includes(k)))return null;
+  const selectedSet=new Set(selected),runs=[];
+  const add=(value,focus)=>{if(!value)return;const last=runs.at(-1);if(last&&last.focus===focus)last.text+=value;else runs.push({text:value,focus});};
+  add(before,false);
+  characters.forEach((k,i)=>add(selectedSet.has(k)?toKata(parts[i]):k,selectedSet.has(k)));
+  add(after,false);
+  const answer=characters.filter(k=>selectedSet.has(k)).join("");
+  return {type:"sentence",word:w,prompt:runs.map(x=>x.text).join(""),context:"",answer,covered:selected,cells:chars(answer).length,locked:false,runs};
+ }
+ function makeQuestion(w,type,targets,ambiguous=false,chooseOne=false,maxGrade=7){
   const set=targets instanceof Set?targets:new Set(targets),covered=unique(chars(w.w).filter(k=>set.has(k)));
   if(!covered.length)return null;
+  if(type==="sentence")return sentenceQuestion(w,set,chooseOne,maxGrade);
   if(type==="read")return {type,word:w,prompt:w.w,context:ambiguous||chars(w.w).length===1?w.m:"",answer:w.r,covered,cells:0,locked:false};
   // The meaning is required for a writing question; a homophone without context is not a valid automatic question.
   if(!w.m)return null;
@@ -55,7 +83,7 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const eligible=filterWords(c,words,targets),variants=new Map();
   for(const raw of words){const w=normalizeWord(raw);if(!w)continue;if(!variants.has(w.w))variants.set(w.w,new Set());variants.get(w.w).add(w.r);}
   const cfg=normalize(c),types=unique(typeList(cfg)),out=[],set=new Set(targets??targetRange(cfg));
-  for(const w of eligible)for(const t of types){const ambiguous=(variants.get(w.w)?.size||0)>1;if(t==="read"&&(ambiguous||chars(w.w).length===1)&&!w.m)continue;const q=makeQuestion(w,t,set,ambiguous,cfg.kanjiMode==="random");if(q)out.push(q);}
+  for(const w of eligible)for(const t of types){const ambiguous=(variants.get(w.w)?.size||0)>1;if(t==="read"&&(ambiguous||chars(w.w).length===1)&&!w.m)continue;const q=makeQuestion(w,t,set,ambiguous,cfg.kanjiMode==="random",cfg.knownOnly?Math.max(...cfg.grades):7);if(q)out.push(q);}
   return out;
  }
  function selectTargets(c,words,rng=Math.random){
@@ -124,6 +152,19 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   if(q.type==="read"&&old.context===w.m)q.context=w.m;
   q.locked=old.locked===true;return q;
  }
+ // A teacher-defined unit stores only its ordered kanji and their grade range, not the test.
+ function unitConfig(c){
+  const cfg=normalize(c),range=new Set(targetRange(cfg));
+  if(cfg.kanjiMode!=="manual"||!cfg.kanji.length||cfg.kanji.some(k=>!range.has(k)))return null;
+  return {grades:cfg.grades.slice(),scope:cfg.scope,kanjiMode:"manual",kanji:cfg.kanji.slice()};
+ }
+ function applyUnit(current,unit,append=false){
+  const target=unitConfig(unit);if(!target)return null;
+  const cfg=normalize(current);
+  const kanji=unique([...(append&&cfg.kanjiMode==="manual"?cfg.kanji:[]),...target.kanji]);
+  const grades=append?unique([...target.grades,...cfg.grades,...kanji.map(k=>gradeMap.get(k))]).sort((a,b)=>a-b):target.grades;
+  return normalize({...cfg,grades,scope:append?"exact":target.scope,kanjiMode:"manual",kanji,wordMode:"auto",wordIds:[]});
+ }
  function points(n){
   if(!Number.isInteger(n)||n<1||n>100)return [];
   return Array.from({length:n},(_,i)=>Math.floor(100/n)+(i<100%n?1:0));
@@ -158,6 +199,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});

@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#23364c">
 <title>漢字テストメーカー | ことばのたね</title>
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
-<link rel="stylesheet" href="./test-studio.css?v=011">
+<link rel="stylesheet" href="./test-studio.css?v=012">
 <style id="testPageStyle"></style>
 </head>
 <body>
-<header class="mast"><div class="shell mast-inner"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>学んだ漢字を、確かな力に。</p></div><span class="version">漢字テストメーカー v0.11</span></div></header>
+<header class="mast"><div class="shell mast-inner"><div><div class="brand">MANABITANE / KANJI STUDIO</div><h1>ことばのたね</h1><p>学んだ漢字を、確かな力に。</p></div><span class="version">漢字テストメーカー v0.12</span></div></header>
 <main class="shell">
 <nav class="mode-switch no-print" aria-label="教材モード"><a href="./index.html"><b>練習プリント</b><small>漢字・熟語・なぞり書き</small></a><a href="./test.html" aria-current="page"><b>漢字テスト</b><small>10問・50問・再テスト</small></a></nav>
 <section class="quick no-print" aria-label="かんたんテスト作成"><div class="quick-head"><h2>かんたん作成</h2><p>学年と範囲を選んで、すぐにテストをつくる。</p></div><div class="quick-grid"><button data-quick="10"><strong>10<span>問</span></strong><small>今週の小テスト</small></button><button data-quick="50"><strong>50<span>問</span></strong><small>学期のまとめ</small></button><button data-quick="review"><strong>復習</strong><small>既習の漢字から</small></button><button data-action="retry"><strong>再テスト</strong><small>前回の範囲から</small></button></div></section>
@@ -20,17 +20,18 @@
 <div class="field"><span class="label">学年（複数選択可）</span><div class="choices" id="gradeChoices"></div><div class="choices" id="scopeChoices"></div><p class="hint">配当学年による絞り込みです。教科書の指導順とは異なります。</p></div>
 <div class="field"><span class="label">漢字の選び方</span><div class="choices cards" id="kanjiModeChoices"></div><div id="quantityBox" hidden><span class="label">抽出する異なる漢字の数</span><div class="choices" id="quantityChoices"></div><label class="inline-input">自由入力<input type="number" min="1" max="100" id="kanjiQuantity"></label></div>
 <div id="manualKanjiBox" hidden><label class="label" for="kanjiInput">漢字を一括入力／下からタップして追加</label><textarea id="kanjiInput" rows="2" placeholder="海岸湖港波泳"></textarea><p class="hint" id="kanjiHint"></p><div class="row"><input id="kanjiFilter" type="search" placeholder="漢字を検索" aria-label="漢字を検索"><button data-action="clear-kanji">全解除</button></div><div class="kanji-grid" id="kanjiGrid"></div><div class="picked" id="pickedKanji"></div></div></div>
+<details class="options unit-box" id="unitBox"><summary>教科書・単元の漢字セット</summary><p class="hint">教科書の順番に合わせて漢字を任意選択し、単元名を付けて保存します。複数の単元を「追加」でまとめテストの範囲にできます。出版社別の指導順は自動登録していません。</p><div class="row"><input type="text" maxlength="60" id="unitName" placeholder="例：4年 上 第3単元" aria-label="単元名"><button data-action="save-unit" disabled>単元を保存</button></div><div id="unitList" class="unit-list"></div><p class="status" id="unitStatus" role="status"></p><p class="hint">単元は全保存JSONバックアップに含まれます。</p></details>
 </section>
 <section class="panel"><div class="step"><span>02</span><div><h2>熟語を選ぶ</h2><p>自動抽出、または授業で扱った語だけを選択。</p></div></div>
 <div class="field"><div class="choices cards" id="wordModeChoices"></div></div>
 <details class="options" id="wordOptions"><summary>熟語の絞り込み・辞書・自作語彙</summary>
 <div class="field"><span class="label">熟語の文字数</span><div class="choices" id="lengthChoices"></div></div><div class="field"><span class="label">関連教科</span><div class="choices" id="subjectChoices"></div></div><label class="check"><input type="checkbox" id="knownOnly" checked> 選んだ最高学年までの漢字で構成された語に限定</label>
 <div class="row"><button data-action="dictionary">辞書から候補を追加</button><span class="hint" id="dictionaryStatus" role="status"></span></div><p class="hint">辞書候補は未校閲です。読みテストに手動選択して使用できます。書き取りには自作語彙として意味・文脈を登録してください。対象漢字のみ外部APIへ送信します（1回20字まで）。</p>
-<div class="field"><label class="label" for="customWords">自作語彙（1行1語）</label><textarea rows="3" id="customWords" placeholder="海岸,かいがん,海と陸が接するところ,理科"></textarea><p class="hint">熟語,読み,意味,教科（省略可）。書き問題には意味が必要です。</p><button data-action="add-words">追加して選択</button></div>
+<div class="field"><label class="label" for="customWords">自作語彙（1行1語）</label><textarea rows="3" id="customWords" placeholder="海岸,かいがん,海と陸が接するところ,理科"></textarea><p class="hint">熟語,読み,意味,教科（省略可）。書き問題には意味が必要です。文章問題を登録する場合はさらに「漢字ごとの読み（/で区切る）,例文（熟語の位置を{}で指定）」を追加できます。例：海岸,かいがん,海と陸の境目,理科,かい/がん,{}で貝がらをひろう。</p><button data-action="add-words">追加して選択</button></div>
 </details>
 <div id="wordPicker" hidden><div class="row"><input type="search" id="wordSearch" placeholder="熟語・読みで検索" aria-label="熟語検索"><button data-action="select-words">表示中を全選択</button><button data-action="clear-words">解除</button></div><div class="row"><label class="check"><input type="checkbox" id="selectedWordsOnly"> 選択済みのみ</label><span id="wordSelectionCount" class="hint"></span></div><div class="word-list" id="wordList"></div></div><p class="info" id="candidateStatus" aria-live="polite"></p><div class="coverage-box" id="coverageBox" hidden><b>選んだ漢字の出題候補</b><p class="hint" id="coverageSummary" aria-live="polite"></p><div id="coverageGrid" class="coverage-grid"></div><p class="hint">同じ語の読み違いは1語として集計。候補が少ない漢字は条件を広げるか、語彙を追加できます。</p></div>
 </section>
-<section class="panel"><div class="step"><span>03</span><div><h2>出題形式を決める</h2><p>読み・書き・対象漢字だけの問題。</p></div></div><div class="choices cards" id="formatChoices"></div><div id="mixBox" class="field" hidden><label class="label" for="readCount">読みの問題数 <strong id="mixLabel"></strong></label><input type="range" id="readCount" min="0" max="10" value="5"><div class="choices" id="mixChoices"></div></div><p class="hint">書き問題には意味・文脈を添え、正答の漢字が意味に含まれる場合は○で隠します。一文字の読み問題にも意味を添えます。解答は別紙で作成できます。</p><div class="row"><button class="primary generate" data-action="generate">テストを作成する</button><button data-action="reroll">固定以外を再抽選</button></div><p class="status" id="generationStatus" role="status"></p></section>
+<section class="panel"><div class="step"><span>03</span><div><h2>出題形式を決める</h2><p>読み・書き・穴埋め・文章書き取り。</p></div></div><div class="choices cards" id="formatChoices"></div><div id="sentenceInfo" class="sentence-info" hidden><b>文章書き取り</b><p>海だけを選んだ場合：<span class="sentence-focus">カイ</span>岸で貝がらをひろう。</p><p class="hint">下線部分だけを解答欄に書きます。登録済み例文から出題し、既習漢字限定では文章の漢字もチェックします。1文字ずつの読みを登録できない語は対象外です。</p></div><div id="mixBox" class="field" hidden><label class="label" for="readCount">読みの問題数 <strong id="mixLabel"></strong></label><input type="range" id="readCount" min="0" max="10" value="5"><div class="choices" id="mixChoices"></div></div><p class="hint">書き問題には意味・文脈を添え、正答の漢字が意味に含まれる場合は○で隠します。一文字の読み問題にも意味を添えます。解答は別紙で作成できます。</p><div class="row"><button class="primary generate" data-action="generate">テストを作成する</button><button data-action="reroll">固定以外を再抽選</button></div><p class="status" id="generationStatus" role="status"></p></section>
 <section class="panel"><div class="step"><span>04</span><div><h2>用紙・印刷設定</h2><p>用紙の向きと、書く方向は別々に選べます。</p></div></div>
 <label class="label" for="testTitle">タイトル</label><input type="text" id="testTitle" maxlength="60" placeholder="漢字テスト">
 <div class="field"><span class="label">用紙の大きさ</span><div class="choices" id="paperChoices"></div></div><div class="field"><span class="label">用紙の向き</span><div class="choices" id="orientationChoices"></div></div><div class="field"><span class="label">問題の書字方向</span><div class="choices" id="directionChoices"></div></div>
@@ -45,5 +46,5 @@
 </div>
 <footer class="sources no-print"><details><summary>データ・利用上の注意</summary><p>教育漢字1026字：<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1384661.htm">文部科学省</a>。配当学年は語彙の学習時期と異なります。教材語彙は例示です。出題内容は印刷前に必ず確認してください。辞書：<a href="https://kanjiapi.dev/">kanjiapi.dev</a>（JMdict / KANJIDIC, EDRDG, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）。漢字の字体は端末のフォントに依存します。児童の氏名や成績は収集しません。</p></details></footer>
 </main>
-<script src="./kotoba-core.js?v=011"></script><script src="./test-engine.js?v=011"></script><script src="./test-studio.js?v=011"></script>
+<script src="./kotoba-core.js?v=012"></script><script src="./test-engine.js?v=012"></script><script src="./test-studio.js?v=012"></script>
 </body></html>
