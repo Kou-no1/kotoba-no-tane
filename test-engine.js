@@ -108,7 +108,7 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const out=Array(cfg.count).fill(null),used=new Set(),covered=new Set(),missing=[];
   for(let i=0;i<out.length;i++){
    const q=fixed[i];if(!q?.locked||q.type!==types[i]||used.has(q.word?.w))continue;
-   const same=options.find(x=>x.type===q.type&&x.word.id===q.word.id&&x.answer===q.answer&&x.prompt===q.prompt);
+   const same=q.teacherEdited===true?restoreQuestion(cfg,q,target):options.find(x=>x.type===q.type&&x.word.id===q.word.id&&x.answer===q.answer&&x.prompt===q.prompt);
    if(same){out[i]={...same,locked:true};used.add(q.word.w);q.covered.forEach(k=>covered.add(k));}
   }
   // Reserve the less flexible writing slots before reading slots.
@@ -144,6 +144,11 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
  function restoreQuestion(config,old,targets){
   if(!old||!old.word)return null;
   const w=normalizeWord(old.word);if(!w)return null;
+  if(old.teacherEdited===true){
+   const edited=teacherQuestion(config,old.type,old.word,targets,old.focusKanji).question;
+   if(!edited||edited.answer!==old.answer||edited.prompt!==old.prompt)return null;
+   return {...edited,locked:old.locked===true};
+  }
   let q=candidates(config,[w],targets).find(x=>x.type===old.type);
   if(!q&&old.type==="read"&&chars(w.w).length===1&&!w.m&&typeList(config).includes("read")&&filterWords(config,[w],targets).length===1){
    q=makeQuestion(w,"read",targets);if(q)q.legacyUnclear=true;
@@ -164,6 +169,49 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const kanji=unique([...(append&&cfg.kanjiMode==="manual"?cfg.kanji:[]),...target.kanji]);
   const grades=append?unique([...target.grades,...cfg.grades,...kanji.map(k=>gradeMap.get(k))]).sort((a,b)=>a-b):target.grades;
   return normalize({...cfg,grades,scope:append?"exact":target.scope,kanjiMode:"manual",kanji,wordMode:"auto",wordIds:[]});
+ }
+ // Teacher edits are structured: never accept a separate, potentially inconsistent answer.
+ function teacherQuestion(config,type,raw,targets,focus){
+  const cfg=normalize(config);
+  if(!typeList(cfg).includes(type))return {error:"この枠の出題形式と一致しません。"};
+  if(!raw||typeof raw.w!=="string"||typeof raw.r!=="string"||chars(raw.w.trim()).length>12||chars(raw.r.trim()).length>40||chars(String(raw.m??"")).length>100)return {error:"表記12文字・読み40文字・意味100文字以内で入力してください。"};
+  const word=normalizeWord({...raw,source:"自作"});
+  if(!word)return {error:"漢字を含む表記と、かなの読みを入力してください。"};
+  if(raw.sentence&&!word.sentence)return {error:"漢字ごとの読みと例文の{}を確認してください。"};
+  if(!filterWords(cfg,[word],targets).length)return {error:"現在の学年・対象漢字・熟語の条件に合いません。"};
+  const allowed=unique(chars(word.w).filter(k=>targets.includes(k)));
+  if(!allowed.length)return {error:"出題対象の漢字を含む語にしてください。"};
+  const partial=type==="target"||type==="sentence";
+  const focusKanji=partial?unique(Array.isArray(focus)?focus:allowed):allowed;
+  if(!focusKanji.length||focusKanji.some(k=>!allowed.includes(k)))return {error:"出題する漢字を1字以上選んでください。"};
+  if(type==="sentence"&&!word.sentence)return {error:"漢字ごとの読み（/区切り）と例文（{}を1か所）を入力してください。"};
+  if((type==="write"||type==="target"||type==="read"&&chars(word.w).length===1)&&!word.m)return {error:"意味・文脈を入力してください。"};
+  const q=makeQuestion(word,type,new Set(focusKanji),type==="read"&&!!word.m,false,cfg.knownOnly?Math.max(...cfg.grades):7);
+  if(!q)return {error:"文章内に正答漢字または未習漢字がないか、読みの分割が正しいか確認してください。"};
+  return {question:{...q,teacherEdited:true,focusKanji:focusKanji.slice(),locked:true}};
+ }
+ function editQuestion(quiz,index,raw,focus){
+  if(!quiz||!Number.isInteger(index)||index<0||index>=quiz.config.count||!Array.isArray(quiz.targets))return {error:"編集する問題がありません。"};
+  const type=typeList(quiz.config)[index],word=normalizeWord(raw);
+  if(!word)return {error:"漢字を含む表記と、かなの読みを入力してください。"};
+  if(quiz.questions.some((q,i)=>i!==index&&q?.word.w===word.w))return {error:"同じ表記の問題がすでにあります。"};
+  const cfg=normalize(quiz.config);
+  // Manual word selection explicitly incorporates the edited word.
+  if(cfg.wordMode==="manual")cfg.wordIds=unique([...cfg.wordIds,word.id]);
+  const result=teacherQuestion(cfg,type,raw,quiz.targets,focus);
+  if(!result.question)return result;
+  return {...result,config:cfg};
+ }
+ function emptyQuiz(c,words,rng=Math.random){
+  const config=normalize(c),targets=selectTargets(config,words,rng);
+  return {config,targets,questions:Array(config.count).fill(null),available:0,missing:Array.from({length:config.count},(_,i)=>i+1),uncovered:config.kanjiMode==="random"?[]:targets.slice(),targetShortage:config.kanjiMode==="quantity"?Math.max(0,config.kanjiCount-targets.length):0,variant:"A"};
+ }
+ function questionEntry(quiz,index){
+  const q=quiz?.questions?.[index];if(!q)return null;
+  const config=normalize({...quiz.config,count:1,format:q.type,readCount:q.type==="read"?1:0,wordMode:"manual",wordIds:[q.word.id]});
+  const copy=restoreQuestion(config,q,quiz.targets);
+  if(!copy)return null;
+  return {config,targets:quiz.targets.slice(),questions:[{...copy,locked:true}],available:1,missing:[],uncovered:[],targetShortage:0,variant:"A"};
  }
  function points(n){
   if(!Number.isInteger(n)||n<1||n>100)return [];
@@ -199,6 +247,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});
