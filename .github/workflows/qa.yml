@@ -29,5 +29,15 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
-      - name: Browser regression
+      - name: Browser regression and sample exports
+        env:
+          KOTOBA_QA_DIR: artifacts/qa
         run: node tests/browser.test.cjs
+      - name: Upload review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-qa
+          path: artifacts/qa/
+          if-no-files-found: ignore
+          retention-days: 14

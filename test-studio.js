@@ -49,7 +49,7 @@
  const restored=cleanSnapshot(read(DRAFT,null));
  const state=restored||{config:E.normalize({}),layout:normalizeLayout(defaults),quiz:null,custom:[],dictionary:[],saveName:"",review:[]};
  let library=(Array.isArray(read(LIB,[]))?read(LIB,[]):[]).slice(0,200).map(cleanEntry).filter(Boolean);
- let editSession=null,bankSearch="",moveMode=false,moveFrom=-1,pdfBusy=false,pdfUrl="";
+ let editSession=null,bankSearch="",moveMode=false,moveFrom=-1,pdfBusy=false,pdfUrl="",pdfSnapshotKey="";
  let countFree=![10,50].includes(state.config.count),pageIndex=0,previewTotal=0,paperWidth=210,paperHeight=297,layoutOverflow=false,dictionaryBusy=false,visibleWords=[];
  const practiceData=()=>read("kotoba-v1",{});
  function allWords(config=state.config,includeDictionary=config.wordMode==="manual"){
@@ -91,6 +91,13 @@
   $("mixChoices").innerHTML='<button data-mix="half">半分ずつ</button><button data-mix="one">読み少なめ</button><button data-mix="two">読み多め</button>';
  }
  function setInput(id,value){const el=$(id);if(document.activeElement!==el)el.value=value;}
+ function renderWorkState(){
+  const c=state.config,l=state.layout,q=state.quiz,filled=q?q.questions.filter(Boolean).length:0;
+  $("workSummary").textContent=c.grades.join("・")+"年 ｜ "+c.count+"問 ｜ "+formatName[c.format]+" ｜ "+l.paper+(l.orientation==="landscape"?"横":"縦")+"・"+(l.direction==="vertical"?"縦書き":"横書き");
+  const status=!q?"未作成":dirty()?"条件変更・再作成が必要":!E.check(q).complete?"作成済み "+filled+"/"+q.config.count+"問":"作成済み "+filled+"問";
+  $("workState").textContent=status;$("workState").classList.toggle("warn",!!q&&(dirty()||!E.check(q).complete));
+  $("previewOutputChoices").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.previewOutput===l.output)));
+ }
  function renderControls(){
   const c=state.config,l=state.layout;
   for(const [id,[key]] of Object.entries(C)){
@@ -107,6 +114,7 @@
   setInput("testTitle",l.title);setInput("saveName",state.saveName);
   document.querySelectorAll("[data-layout-check]").forEach(b=>b.checked=!!l[b.dataset.layoutCheck]);
   document.querySelector('[data-action="dictionary"]').disabled=dictionaryBusy;
+  renderWorkState();
  }
  function renderKanji(){
   if(state.config.kanjiMode!=="manual")return;
@@ -570,7 +578,18 @@
   }
   return pages;
  }
+ function outputKey(){
+  const q=state.quiz;
+  return JSON.stringify([state.layout,state.config,q&&q.config,q&&q.variant,q&&q.questions.map(x=>x&&[x.type,x.word.source,x.prompt,x.context,x.answer,x.cells,x.runs])]);
+ }
+ function clearPDFLink(){
+  if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl="";}
+  const link=$("pdfDownloadLink");link.hidden=true;link.removeAttribute("href");
+  pdfSnapshotKey="";
+ }
  function renderPreview(){
+  renderWorkState();
+  if(pdfUrl&&pdfSnapshotKey!==outputKey()){clearPDFLink();if(!pdfBusy)setStatus("pdfStatus","設定または問題が変わりました。新しいPDFを作成してください。");}
   const pages=$("testPages"),print=$("printTest"),pdf=$("pdfTest");pages.style.zoom="1";pages.style.visibility="hidden";pages.innerHTML="";layoutOverflow=false;previewTotal=0;
   if(!state.quiz||!state.quiz.questions.some(Boolean)){
    pages.innerHTML='<p class="empty">テストを作成すると<br>ここにプレビューが表示されます。</p>';pages.style.visibility="";$("pageInfo").textContent="未作成";$("pagePosition").textContent="0 / 0";print.disabled=true;pdf.disabled=true;setStatus("printWarning","");navState();return;
@@ -623,9 +642,10 @@
    if($("printTest").disabled||!confirmOutput())return;
    const label=state.layout.title.trim()||"ことばのたね_"+state.quiz.config.count+"問漢字テスト",kind=state.layout.output==="answers"?"_解答":state.layout.output==="problems"?"_問題":"_問題と解答",file=(label+kind).replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")+".pdf";
    const sheets=[...$("testPages").querySelectorAll(".sheet")],w=paperWidth,h=paperHeight;
-   if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl="";}$("pdfDownloadLink").hidden=true;
+   clearPDFLink();const key=outputKey();
    const result=await TestPDF.exportPages(sheets,w,h,(i,total,dpi)=>setStatus("pdfStatus","PDF作成中 "+i+" / "+total+"ページ（"+dpi+" dpi）"));
-   pdfUrl=URL.createObjectURL(result.blob);
+   if(key!==outputKey()){setStatus("pdfStatus","作成中に設定が変わったため、古いPDFの保存を中止しました。再度PDFを作成してください。",true);return;}
+   pdfUrl=URL.createObjectURL(result.blob);pdfSnapshotKey=key;
    const link=$("pdfDownloadLink");link.href=pdfUrl;link.download=file;link.hidden=false;
    setStatus("pdfStatus",result.pages+"ページのPDFを作成しました（"+result.dpi+" dpi）。");
    link.click();
@@ -658,6 +678,7 @@
    if(d.cfg==="count"){countFree=d.value==="free";if(countFree){if([10,50].includes(state.config.count))setConfig("count",20);else renderControls();$("customCount").focus();return;}}
    const v=["count","kanjiCount"].includes(d.cfg)?Number(d.value):d.value;setConfig(d.cfg,v);
   }else if(d.layout){if(d.layout==="cell"||d.layout==="density")state.layout.support=false;setLayout(d.layout,d.layout==="cell"?Number(d.value):d.value);}
+  else if(d.previewOutput){setLayout("output",d.previewOutput);}
   else if(d.grade){const n=Number(d.grade),list=state.config.grades.includes(n)?state.config.grades.filter(x=>x!==n):[...state.config.grades,n];if(list.length)setConfig("grades",list);}
   else if(d.kanji){const k=d.kanji;setConfig("kanji",state.config.kanji.includes(k)?state.config.kanji.filter(x=>x!==k):[...state.config.kanji,k]);}
   else if(d.mix){const ratio=d.mix==="one"?.3:d.mix==="two"?.7:.5;setConfig("readCount",Math.round(state.config.count*ratio));}
@@ -697,7 +718,7 @@
  $("importFile").addEventListener("change",e=>importFile(e.target.files[0]));
  document.querySelectorAll("[data-layout-check]").forEach(b=>b.addEventListener("change",()=>setLayout(b.dataset.layoutCheck,b.checked)));
  window.addEventListener("resize",fit);
- window.addEventListener("pagehide",()=>{if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl="";$("pdfDownloadLink").hidden=true;}});
+ window.addEventListener("pagehide",clearPDFLink);
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(fit).observe($("previewViewport"));
  initControls();renderAll();
  if(document.fonts?.ready)document.fonts.ready.then(()=>{if(state.quiz)renderPreview();});

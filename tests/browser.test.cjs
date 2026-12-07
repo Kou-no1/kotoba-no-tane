@@ -3,7 +3,7 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
-const root=path.join(__dirname,"..");
+const root=path.join(__dirname,".."),qaDir=process.env.KOTOBA_QA_DIR;
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer(async(req,res)=>{
  try{
@@ -16,6 +16,7 @@ const server=http.createServer(async(req,res)=>{
 async function main(){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch({headless:true});
+ if(qaDir)await fs.mkdir(qaDir,{recursive:true});
  const draft=page=>page.evaluate(()=>JSON.parse(localStorage.getItem("kotoba-test-draft-v1")));
  const errors=[];
  const click=(page,selector)=>page.locator(selector).click();
@@ -45,6 +46,28 @@ async function main(){
    const horizontalOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
    assert.equal(horizontalOverflow,false,"page UI overflows at "+viewport.width);
    console.log("A3/50/vertical",viewport.width,"px:",count,"problem pages");
+   assert.equal(await page.locator("#workSummary").textContent(), "3年 ｜ 50問 ｜ 書き取り ｜ A3横・縦書き");
+   assert.equal(await page.locator("#workState").textContent(),"作成済み 50問");
+   if(qaDir&&viewport.width===1440){
+    await page.screenshot({path:path.join(qaDir,"studio-desktop.png"),fullPage:false});
+    const downloadPromise=page.waitForEvent("download",{timeout:120000});
+    const sheetCount=await page.locator("#testPages .sheet").count();
+    await click(page,'[data-action="download-pdf"]');
+    const file=await downloadPromise;
+    const buf=await fs.readFile(await file.path()),pdf=buf.toString("latin1");
+    assert.equal(buf.subarray(0,4).toString(),"%PDF");
+    assert.match(pdf,new RegExp("/Count "+sheetCount+"\\b"));
+    const media=pdf.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+    assert.ok(Math.abs(Number(media[1])-420*72/25.4)<.001);
+    assert.ok(Math.abs(Number(media[2])-297*72/25.4)<.001);
+    await fs.writeFile(path.join(qaDir,"A3-50-questions-and-answers.pdf"),buf);
+    assert.equal(await page.locator("#pdfDownloadLink").isVisible(),true);
+    await click(page,'[data-preview-output="problems"]');
+    assert.equal(await page.locator("#pdfDownloadLink").isVisible(),false);
+    assert.equal(await page.locator('#testPages .sheet[data-kind="answers"]').count(),0);
+    assert.equal(await page.locator('[data-layout="output"][data-value="problems"]').getAttribute("aria-pressed"),"true");
+    await click(page,'[data-preview-output="both"]');
+   }
    await page.locator("#saveName").fill("50問 ブラウザ検証");
    await click(page,'[data-action="save"]');
    await click(page,'[data-review="0"]');
@@ -143,6 +166,11 @@ async function main(){
    assert.equal(kun.answer,"走");
    await page.reload();
    assert.equal((await draft(page)).quiz.questions[0].prompt,kun.prompt);
+   await page.goto(origin+"/guide.html");
+   assert.equal(await page.locator("h1").count(),1);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   assert.ok(await page.locator('a[href="./test.html"]').count()>=1);
+   if(qaDir&&[1440,390].includes(viewport.width))await page.screenshot({path:path.join(qaDir,"guide-"+viewport.width+".png"),fullPage:true});
    await context.close();
   }
   assert.deepEqual(errors,[]);
