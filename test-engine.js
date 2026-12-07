@@ -108,6 +108,30 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const missing=quiz.config.count-qs.length,duplicates=qs.length-seen.size;
   return {complete:missing===0&&duplicates===0,missing,duplicates,uncovered:quiz.config.kanjiMode==="random"?[]:quiz.targets.filter(k=>!covered.has(k))};
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle};
+
+ function reviewKey(q){return q?JSON.stringify([q.type,q.word.id,q.prompt,q.answer]):"";}
+ function reviewQuestions(quiz,keys){
+  const wanted=new Set(Array.isArray(keys)?keys:[]);
+  return (quiz?.questions||[]).filter(q=>q&&wanted.has(reviewKey(q)));
+ }
+ function reviewSubset(quiz,keys){
+  const selected=reviewQuestions(quiz,keys);
+  if(!selected.length)return null;
+  const original=normalize(quiz.config),targets=original.kanjiMode==="random"?quiz.targets.slice():unique(selected.flatMap(q=>q.covered));
+  const format=original.format==="mix"?(selected.every(q=>q.type==="read")?"read":selected.every(q=>q.type==="write")?"write":"mix"):original.format;
+  const config=normalize({...original,count:selected.length,format,readCount:selected.filter(q=>q.type==="read").length,kanjiMode:original.kanjiMode==="random"?"random":"manual",kanji:original.kanjiMode==="random"?original.kanji:targets,wordMode:"manual",wordIds:selected.map(q=>q.word.id)});
+  return {config,targets,questions:selected.map(q=>({...q,word:{...q.word},covered:q.covered.slice(),locked:false})),available:selected.length,targetShortage:0,missing:[],uncovered:[],variant:"A"};
+ }
+
+ // Paper direction and writing direction are independent. Never reduce requested answer-cell size.
+ function printColumnOptions(layout,paperWidth,n){
+  const vertical=layout.direction==="vertical",compact=layout.density==="compact"&&!layout.support,available=Math.max(20,paperWidth-18),cell=Number(layout.cell)||13;
+  const maximum=Math.max(1,Math.min(n,Math.floor((available+1)/(vertical?(compact?cell+2:cell+10):(compact?78:130)))));
+  const conventional=Math.max(1,Math.min(maximum,Math.floor(available/(vertical?cell+(compact?8:15):(compact?91:140)))));
+  const balanced=Math.max(1,Math.min(maximum,Math.ceil(n/Math.ceil(n/maximum))));
+  const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
+  return options.filter(c=>c>0&&c<=n);
+ }
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});
