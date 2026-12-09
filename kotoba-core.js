@@ -3375,3 +3375,21 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.30 final sixth-grade entries.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`砂場|すな/ば|砂を入れて遊べるようにした場所|公園の{}で山を作る。|生活
+座席|ざ/せき|座るために用意された場所|電車の{}を確かめる。|生活
+主将|しゅ/しょう|チームをまとめる代表者|試合の前に{}が仲間に声をかける。|その他
+源泉|げん/せん|水などがわき出る場所や物事のもと|温かい湯がわき出る{}を見学する。|理科
+党員|とう/いん|政党などの一員|新聞で{}の活動について読む。|社会
+糖質|とう/しつ|炭水化物のうち食物せんい以外の部分|食品にふくまれる{}について学ぶ。|理科
+肺呼吸|はい/こ/きゅう|肺を使って酸素を取り入れ二酸化炭素を出す呼吸|クジラは海の中で生活しているが{}を行う。|理科`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
