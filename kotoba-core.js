@@ -2979,3 +2979,16 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.28 final fourth-grade entries.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`重臣|じゅう/しん|国や君主につかえる重要な役目の家来|昔の物語には王の{}が出てくる。|国語
+夕飯|ゆう/はん|夕方や夜に食べる食事|家族と{}を食べる。|生活`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
