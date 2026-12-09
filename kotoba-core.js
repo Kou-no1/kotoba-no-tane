@@ -3179,3 +3179,15 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.29 final fifth-grade entry.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`有罪|ゆう/ざい|法律に反する行いについて罪があると判断されること|物語の中で{}とされた人が出てくる。|国語`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
