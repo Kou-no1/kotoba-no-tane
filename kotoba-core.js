@@ -2118,3 +2118,24 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.21 remaining grade-2 candidates.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`夏空|なつ/ぞら|夏の季節の空|青い{}に白い雲がうかぶ。|理科
+夏の日|なつ/の/ひ|夏の季節の一日|あつい{}に川であそぶ。|生活
+汽車ごっこ|き/しゃ/ご/っ/こ|列車をまねしてあそぶこと|友だちと{}をする。|生活
+汽水|き/すい|海の水と川の水がまじった水|海と川が出会うところでは{}が見られる。|理科
+前日|ぜん/じつ|ある日の一つ前の日|遠足の{}にかばんをそろえる。|国語
+電線|でん/せん|電気を通す線|道の上に{}がある。|理科
+肉まん|にく/ま/ん|肉などを小麦の生地でつつんだ食べ物|あたたかい{}を食べる。|生活
+肉食|にく/しょく|動物の肉を食べること|ライオンは{}のどうぶつだ。|理科
+日曜|にち/よう|週の初めにあたる休みの日|{}に家の人と出かける。|生活
+月曜|げつ/よう|日曜日の次にあたる日|{}は学校で本を読む。|生活`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
