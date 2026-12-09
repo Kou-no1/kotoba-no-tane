@@ -1982,7 +1982,8 @@ async function getDictionaryJSON(path){
 練る|ね/る|こねたりよく考えたりする|パンの生地をよく{}。|生活
 局長|きょく/ちょう|局をまとめる人|放送の仕事をまとめる{}に話を聞く。|社会
 問う|と/う|たずねる|先生がそのわけを{}。|国語
-半球|はん/きゅう|球を二つに分けたうちの一つ|ボールの形を半分にして{}を作る。|算数`;
+半球|はん/きゅう|球を二つに分けたうちの一つ|ボールの形を半分にして{}を作る。|算数
+予習|よ/しゅう|前もって学習すること|明日のために家で{}する。|国語`;
  for(const line of rows.trim().split("\n")){
   const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
   if(existing.has(id))continue;
