@@ -69,4 +69,5 @@ test("縦書きの禁則処理は文字を落とさない",()=>{for(const n of [
 test("6年生文章書き取りの複数候補を拡充",()=>{const cfg={grades:[6],scope:"exact",knownOnly:true,format:"sentence"};const cov=E.coverage(cfg,words,[...grades[5]]);assert.equal(cov.filter(c=>c.count===0).length,0);assert.equal(cov.filter(c=>c.count===1).length,0);});
 
 test("河川の意味ヒントは正答漢字を含まず内容を示す",()=>{const w=words.find(x=>x.w==="河川"&&x.r==="かせん");assert.ok(w);const q=E.candidates({grades:[5],scope:"exact",format:"write",kanjiMode:"manual"},[w],[...grades[4]])[0];assert.equal(q.context,"陸地を流れる水の道");assert.ok(!q.context.includes("河")&&!q.context.includes("川"));});
+test("6年生191字を1字ずつ指定し異なる文章2問を生成できる",()=>{for(const k of grades[5]){const cfg={grades:[6],scope:"exact",format:"sentence",kanjiMode:"manual",kanji:[k],count:2,knownOnly:true};const q=E.generate(cfg,words);assert.ok(E.check(q).complete,k);assert.equal(new Set(q.questions.map(x=>x.word.w)).size,2,k);assert.ok(q.questions.every(x=>x.covered.includes(k)&&!x.prompt.includes(k)&&gradeOf(x.prompt)<=6),k);}});
 console.log(checks+" checks passed");
