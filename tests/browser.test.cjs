@@ -82,6 +82,10 @@ async function main(){
    await click(page,'[data-review="0"]');
    await click(page,'[data-review="2"]');
    const old=await draft(page),wanted=[old.quiz.questions[0],old.quiz.questions[2]].map(q=>q.answer);
+   const studyHref=await page.locator("#review-study").getAttribute("href");
+   assert.ok(await page.locator("#review-study").isVisible());
+   assert.equal(new URL(studyHref,origin).searchParams.get("kanji"),[...new Set([old.quiz.questions[0],old.quiz.questions[2]].flatMap(q=>q.covered))].join(""));
+   assert.equal(await page.locator("#review-study").getAttribute("target"),"_blank");
    await page.reload();
    assert.equal((await draft(page)).review.length,2);
    assert.equal(await page.locator('[data-review][aria-pressed="true"]').count(),2);

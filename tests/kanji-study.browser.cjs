@@ -46,6 +46,23 @@ async function main(){
    assert.deepEqual(errors,[]);
    await page.close();
   }
+  if(full){
+   const page=await browser.newPage();
+   await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({path:path.join(root,"data/kanjivg/strokes.json"),contentType:"application/json"}));
+   await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("慣"));
+   await page.locator('[data-kanji="慣"]').click();
+   assert.equal(await page.locator("#strokeUnavailable").isVisible(),true);
+   await page.locator("#dataOptions summary").click();
+   await page.locator("#fullData").setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from("{}")});
+   await page.waitForFunction(()=>document.getElementById("importStatus").textContent.startsWith("読込失敗"));
+   assert.equal(await page.locator("#strokeUnavailable").isVisible(),true);
+   await page.locator("#fullData").setInputFiles(full);
+   await page.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+   assert.equal(await page.locator("#strokeCount").textContent(),"14画");
+   assert.equal(await page.locator("#strokeUnavailable").isVisible(),false);
+   assert.equal(await page.evaluate(()=>localStorage.length),0);
+   await page.close();
+  }
   console.log("Kanji study browser checks passed ("+mode+", 4 viewport widths)");
  }finally{await browser.close();}
 }
