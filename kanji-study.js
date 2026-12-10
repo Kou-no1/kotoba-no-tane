@@ -3,6 +3,7 @@
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
+ let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set();
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -23,11 +24,24 @@
   $("wordPanel").hidden=false;
   const g=wordScope==="known"?curriculum.get(selected):7,words=C.examples(builtins,selected,g,gradeOf);
   $("knownWords").setAttribute("aria-pressed",String(wordScope==="known"));$("allWords").setAttribute("aria-pressed",String(wordScope==="all"));
+  for(const [id,mode] of [["wordStudy","study"],["wordRecallReading","reading"],["wordRecallMeaning","meaning"]])$(id).setAttribute("aria-pressed",String(wordMode===mode));
+  $("wordModeHint").textContent=wordMode==="reading"?"ことばを声に出して読み、答えを開いて確かめよう。":wordMode==="meaning"?"ことばの意味を考えてから、説明を開いて確かめよう。":"読み・意味・例文を見て、ことばの使い方を確かめよう。";
   $("wordCount").textContent=words.length+"語（"+Math.min(words.length,wordLimit)+"語表示）";
   $("wordList").replaceChildren(...words.slice(0,wordLimit).map(w=>{
    const card=node("article","","word-card");
-   card.append(node("p",w.subject,"subject"),node("h3",w.word),node("p",w.reading,"reading"),node("p",w.meaning));
-   if(w.example)card.append(node("p",w.example,"example"));
+   card.append(node("p",w.subject,"subject"),node("h3",w.word));
+   if(wordMode==="meaning")card.append(node("p",w.reading,"reading"));
+   const answer=node("div","","word-answer");
+   if(wordMode!=="meaning")answer.append(node("p",w.reading,"reading"));
+   answer.append(node("p",w.meaning,"word-meaning"));
+   if(w.example)answer.append(node("p",w.example,"example"));
+   if(wordMode!=="study"){
+    const button=node("button","","answer-toggle");button.type="button";
+    const key=w.id??w.word+"/"+w.reading;
+    const sync=()=>{const open=revealedWords.has(key);answer.hidden=!open;button.textContent=open?"答えをかくす":"答えを見る";button.setAttribute("aria-expanded",String(open));button.setAttribute("aria-label",w.word+"の"+(open?"答えをかくす":"答えを見る"));};
+    button.addEventListener("click",()=>{if(revealedWords.has(key))revealedWords.delete(key);else revealedWords.add(key);sync();});sync();card.append(button);
+   }
+   card.append(answer);
    return card;
   }));
   if(!words.length)$("wordList").append(node("p","この条件の教材語彙はありません。"));
@@ -46,7 +60,7 @@
    for(const k of g.kanji){
     const r=data?.characters[k],card=node("div","","compare-card"),button=node("button",k);
     button.type="button";button.dataset.compare=k;button.setAttribute("aria-label",k+"の図鑑を開く");
-    button.addEventListener("click",()=>{radicalFilter="";$("query").value=k;setGrade(0);});
+    button.addEventListener("click",()=>{setSearchMode("kanji",false);radicalFilter="";$("query").value=k;setGrade(0);});
     card.append(button,node("p","小学"+curriculum.get(k)+"年"+(r?"・"+r.strokeCount+"画":"・筆順未読込"),"note"));
     if(r)card.append(diagram(r,r.strokeCount,"compare-diagram"));
     cards.append(card);
@@ -140,7 +154,7 @@
  }
  function choose(k){
   if(!curriculum.has(k))return;
-  stop();selected=k;position=0;wordLimit=WORD_PAGE;wordScope="known";const r=record();
+  stop();selected=k;position=0;wordLimit=WORD_PAGE;wordScope="known";revealedWords.clear();const r=record();
   $("study").hidden=false;$("selectedKanji").textContent=k;$("gradeLabel").textContent="小学"+curriculum.get(k)+"年の配当漢字";
   $("strokePanel").hidden=!r;$("strokeUnavailable").hidden=!!r;$("strokeCount").textContent=r?r.strokeCount+"画":"画数：データ未読込";
   const radicals=r?[...new Set(r.radicals.filter(x=>x.kind==="general"||x.kind.includes("tradit")).map(x=>x.original&&x.original!==x.element?x.element+"（"+x.original+"）":x.element))]:[];
@@ -150,10 +164,25 @@
   updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
-  render();renderWords();renderCompare();
+  updateStudyNav();render();renderWords();renderCompare();
  }
- function choices(){
-  stop();renderRadicals();const keys=C.catalogue(curriculum,grade,$("query").value).filter(k=>!radicalFilter||C.radicalKeys(data?.characters[k]).includes(radicalFilter)),last=Math.max(0,Math.ceil(keys.length/PAGE)-1);
+ function updateStudyNav(){
+  const index=currentKeys.indexOf(selected);$("studyIndex").textContent=index<0?"":(index+1)+" / "+currentKeys.length+"字";
+  $("previousKanji").disabled=index<=0;$("nextKanji").disabled=index<0||index===currentKeys.length-1;
+ }
+ function moveKanji(delta){const index=currentKeys.indexOf(selected)+delta,k=currentKeys[index];if(!k)return;page=Math.floor(index/PAGE);choices(k);}
+ function setSearchMode(mode,refresh=true){
+  searchMode=mode;$("searchKanji").setAttribute("aria-pressed",String(mode==="kanji"));$("searchWords").setAttribute("aria-pressed",String(mode==="word"));
+  $("queryLabel").textContent=mode==="word"?"ことば・読みをさがす":"漢字をさがす";$("query").placeholder=mode==="word"?"例：うみ、かいがん":"例：海";
+  if(refresh){page=0;choices();}
+ }
+ function choices(preferred=""){
+  stop();renderRadicals();const q=$("query").value,lookup=searchMode==="word"&&q.trim()?C.wordLookup(builtins,q,curriculum):null;
+  const keys=C.catalogue(curriculum,grade,searchMode==="kanji"?q:"").filter(k=>(!lookup||lookup.keys.has(k))&&(!radicalFilter||C.radicalKeys(data?.characters[k]).includes(radicalFilter))),last=Math.max(0,Math.ceil(keys.length/PAGE)-1);
+  currentKeys=keys;$("wordSearchResults").hidden=searchMode!=="word";
+  const eligible=lookup?lookup.matches.filter(w=>Array.from(w.w).some(k=>keys.includes(k))):[];
+  $("lookupHint").textContent=lookup?"該当する教材語："+eligible.length+"語。この言葉に含まれる漢字を表示します（一字の音訓ではありません）。":"ことば全体の読みから探します。ひらがな・カタカナで入力できます。";
+  $("lookupExamples").replaceChildren(...eligible.slice(0,6).map(w=>node("span",w.w+"（"+w.r+"）")));
   page=Math.min(Math.max(0,page),last);
   const shown=keys.slice(page*PAGE,(page+1)*PAGE);
   $("kanjiList").replaceChildren(...shown.map(k=>{const b=document.createElement("button");b.type="button";b.textContent=k;b.dataset.kanji=k;b.dataset.ready=String(!!data?.characters[k]);b.setAttribute("aria-pressed",String(k===selected));b.setAttribute("aria-label",k+(data?.characters[k]?"、筆順あり":"、筆順未読込"));b.addEventListener("click",()=>choose(k));return b;}));
@@ -162,7 +191,7 @@
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
   if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;return;}
-  choose(shown.includes(selected)?selected:shown[0]);
+  choose(shown.includes(preferred)?preferred:shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
   grade=g;page=0;radicalFilter="";
@@ -178,8 +207,10 @@
   const b=document.createElement("button");b.type="button";b.textContent=g?g+"年":"すべて";b.dataset.grade=String(g);b.setAttribute("aria-pressed",String(g===grade));
   b.addEventListener("click",()=>setGrade(g));$("grades").append(b);
  }
+ $("searchKanji").addEventListener("click",()=>setSearchMode("kanji"));$("searchWords").addEventListener("click",()=>setSearchMode("word"));
+ $("previousKanji").addEventListener("click",()=>moveKanji(-1));$("nextKanji").addEventListener("click",()=>moveKanji(1));
  $("query").addEventListener("input",()=>{page=0;choices();});
- $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
+ $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;setSearchMode("kanji",false);$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
  const setPrintMode=v=>{printMode=v;$("practiceStudent").setAttribute("aria-pressed",String(v==="student"));$("practiceBoth").setAttribute("aria-pressed",String(v==="both"));};
  const setPrintTone=v=>{printTone=v;$("practiceColor").setAttribute("aria-pressed",String(v==="color"));$("practiceMono").setAttribute("aria-pressed",String(v==="mono"));};
  function updatePrintSize(){
@@ -193,8 +224,9 @@
  $("printPractice").addEventListener("click",practicePrint);
  window.addEventListener("afterprint",()=>{$("practicePrint").hidden=true;});
  $("pagePrev").addEventListener("click",()=>{page--;choices();});$("pageNext").addEventListener("click",()=>{page++;choices();});
- $("knownWords").addEventListener("click",()=>{wordScope="known";wordLimit=WORD_PAGE;renderWords();});
- $("allWords").addEventListener("click",()=>{wordScope="all";wordLimit=WORD_PAGE;renderWords();});
+ $("knownWords").addEventListener("click",()=>{wordScope="known";wordLimit=WORD_PAGE;revealedWords.clear();renderWords();});
+ $("allWords").addEventListener("click",()=>{wordScope="all";wordLimit=WORD_PAGE;revealedWords.clear();renderWords();});
+ for(const [id,mode] of [["wordStudy","study"],["wordRecallReading","reading"],["wordRecallMeaning","meaning"]])$(id).addEventListener("click",()=>{wordMode=mode;revealedWords.clear();renderWords();});
  $("moreWords").addEventListener("click",()=>{wordLimit+=WORD_PAGE;renderWords();});
  const change=delta=>{const r=record();if(!r)return;stop();position=C.step(r,position,delta);render();};
  $("prev").addEventListener("click",()=>change(-1));$("next").addEventListener("click",()=>change(1));$("reset").addEventListener("click",()=>change(-100));$("all").addEventListener("click",()=>change(100));
