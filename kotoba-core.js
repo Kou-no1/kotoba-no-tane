@@ -5346,3 +5346,16 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.36 final sixth-grade entries.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`臓器移植|ぞう/き/い/しょく|病気などの臓器を別の臓器で置き換える医療|人体の本で{}について学ぶ。|理科
+閉館|へい/かん|図書館などの利用を終えること|図書館の{}時刻を確かめる。|生活`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
