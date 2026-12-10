@@ -1,5 +1,5 @@
-# One-purpose promotion workflow. It cannot run on main or a pull request.
-name: Full kanji bundle promotion (development only)
+# Read-only full bundle QA. It cannot run on main or a pull request.
+name: Full kanji bundle QA (development only)
 on:
   push:
     branches: ['feature/full-kanji-bundle-prep']
@@ -59,7 +59,7 @@ jobs:
             pdftoppm -r 150 -gray -png "$f" "${f%.pdf}-gray"
           done
           python3 scripts/check-worksheet-pdf.py artifacts/worksheet-qa
-      - name: Stage only verified dataset and notice
+      - name: Archive verified dataset and notice
         run: |
           mkdir -p artifacts/bundle
           cp data/kanjivg/strokes.json data/kanjivg/NOTICE.md artifacts/bundle/
@@ -76,39 +76,3 @@ jobs:
           path: artifacts/worksheet-qa/
           if-no-files-found: ignore
           retention-days: 14
-  promote:
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/full-kanji-bundle-prep'
-    permissions:
-      contents: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: verified-kanji-bundle
-          path: ${{ runner.temp }}/verified-kanji-bundle
-      - name: Commit only pinned JSON on the dedicated branch
-        env:
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          branch='refs/heads/feature/full-kanji-bundle-prep'
-          test "$GITHUB_REF" = "$branch"
-          test "$(git ls-remote origin "$branch" | cut -f1)" = "$SOURCE_SHA"
-          test -z "$(git status --porcelain)"
-          file="$RUNNER_TEMP/verified-kanji-bundle/strokes.json"
-          echo "8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  $file" | sha256sum -c -
-          cmp "$RUNNER_TEMP/verified-kanji-bundle/NOTICE.md" data/kanjivg/NOTICE.md
-          if cmp -s "$file" data/kanjivg/strokes.json; then
-            echo 'Already bundled; no change.'
-            exit 0
-          fi
-          cp "$file" data/kanjivg/strokes.json
-          git add -- data/kanjivg/strokes.json
-          test "$(git diff --cached --name-only)" = 'data/kanjivg/strokes.json'
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle verified 1026-character KanjiVG dataset (development only)'
-          git push origin "HEAD:$branch"
