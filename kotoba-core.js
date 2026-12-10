@@ -4954,3 +4954,17 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.35 final fifth-grade entries.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`興ざめ|きょう/ざ/め|楽しい気分や興味がなくなること|話がうそだと分かり{}した。|国語
+形勢|けい/せい|物事の成り行きや有利不利のようす|試合の{}が変わる。|国語
+則る|のっと/る|きまりや手本に従うこと|定めたきまりに{}ことが大切だ。|国語`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
