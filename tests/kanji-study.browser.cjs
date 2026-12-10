@@ -1,7 +1,8 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
 const root=path.resolve(__dirname,".."),full=process.env.KOTOBA_STUDY_FULL_JSON,mode=full?"full":"pilot",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
-const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=await fs.readFile(full&&pathname==="/data/kanjivg/strokes.json"?full:p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
+const pilotData=require("../scripts/import-kanjivg.cjs").makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js"),true);
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=pathname==="/data/kanjivg/strokes.json"?(full?await fs.readFile(full):Buffer.from(JSON.stringify(pilotData))):await fs.readFile(p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
 async function main(){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const browser=await chromium.launch({headless:true}),origin="http://127.0.0.1:"+server.address().port;
@@ -92,6 +93,16 @@ async function main(){
    await page.close();
   }
   if(full){
+   require("./kanji-study-full.test.cjs").audit(full);
+   const allPage=await browser.newPage({viewport:{width:1440,height:900}}),allErrors=[];
+   allPage.on("pageerror",e=>allErrors.push(e.message));
+   await allPage.goto(origin+"/kanji-study.html");
+   await allPage.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("（全件）"));
+   const audit=await allPage.evaluate(require("./kanji-study-all.browser.cjs"));
+   console.log("Full browser audit:",JSON.stringify(audit));
+   assert.deepEqual(allErrors,[]);assert.deepEqual(audit.failures,[]);
+   assert.equal(audit.characters,1026);assert.equal(audit.strokes,9662);assert.equal(audit.steps,9662);assert.equal(audit.playbackSteps,9662);
+   await allPage.close();
    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
    if(qa){
     const data=JSON.parse(await fs.readFile(full,"utf8")),max=Object.entries(data.characters).sort((a,b)=>b[1].strokeCount-a[1].strokeCount)[0],p=await browser.newPage({viewport:{width:1440,height:900}});
@@ -102,7 +113,7 @@ async function main(){
     await fs.writeFile(path.join(qa,"max-strokes-mono.pdf"),await p.pdf({preferCSSPageSize:true,printBackground:true}));await p.close();
    }
    const page=await browser.newPage();
-   await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({path:path.join(root,"data/kanjivg/strokes.json"),contentType:"application/json"}));
+   await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({body:JSON.stringify(pilotData),contentType:"application/json"}));
    await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("慣"));
    await page.locator('[data-kanji="慣"]').click();
    assert.equal(await page.locator("#strokeUnavailable").isVisible(),true);
