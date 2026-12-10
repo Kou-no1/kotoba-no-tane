@@ -89,6 +89,63 @@ function inventory({words,gradeOf},report) {
  });
 }
 
+// Same-reading groups are review candidates, not automatically distinct meanings or wrong answers.
+const contrastNotes={
+  "せいさく": "製作と制作には重なる用法がある。機械・部品と芸術・映像の代表的な文脈を対比するが、一般に片方だけを誤りと断定しない。政策とは意味が異なる。",
+  "じてん": "辞典・字典・事典には収録範囲が重なる場合がある。言葉の意味、文字の情報、事物の説明という代表用途を比較する。",
+  "しりょう": "資料は広い意味で、史料は歴史研究に用いる資料。文脈によって両方が成り立つ。飼料とは区別。",
+  "はかる": "測る・計る・量るは代表的な測定対象で対比。用法の重なりを認める。",
+  "きょうそう": "競走は走る競争の一種。競争が不正解になるとは限らない。",
+  "きょうどう": "共同・協同には重なる用法がある。固定的に正誤を決めない。",
+  "め": "目・眼は意味が重なる。芽とは異なる。表記の違いと語義の違いを分ける。",
+  "まち": "町・街は文脈により両方使用される。",
+  "きてん": "起点と基点は用途の重なる場合がある。開始点と基準点の代表例を比較。",
+  "かしだし": "貸出と貸し出しは送り仮名の表記差に注意。",
+  "こうてい": "校庭と校ていは交ぜ書きの表記差。工程とは異なる。",
+  "こうしゃ": "校舎と校しゃは交ぜ書きの表記差。",
+  "ともだち": "友達と友だちは表記差。",
+  "いりぐち": "入口と入り口は送り仮名の表記差。",
+  "しゃどう": "車道と車どうは交ぜ書きの表記差。",
+  "ひとり": "一人と独りは文脈によって重なる。",
+  "おうさま": "王様と王さまは表記差。",
+  "きんいろ": "金色と金いろは交ぜ書きの表記差。",
+  "かいもの": "買い物と買いものは表記差。",
+  "かかり": "係と係りは表記・用法差に注意。",
+  "みぎがわ": "右側と右がわは交ぜ書きの表記差。",
+  "ひだりがわ": "左側と左がわは交ぜ書きの表記差。",
+  "ゆうやけ": "夕焼けと夕やけは交ぜ書きの表記差。",
+  "くら": "蔵と倉には重なる用法がある。",
+  "ながい": "長いと永いには時間に関する重なる用法がある。",
+  "つくる": "作ると造るは使い分けの目安があるが重なる文脈もある。",
+  "おさめる": "納める、収める、治めるは代表的な意味を対比する。文脈によって重なる場合に注意。",
+  "うつす": "移す、映す、写すは移動、投影、書き写しという代表例で対比。"
+};
+const readingKey=s=>String(s??"").normalize("NFC").replace(/[\u30a1-\u30f6]/g,k=>String.fromCharCode(k.charCodeAt(0)-0x60));
+function homophoneInventory({words,gradeOf}){
+ const byReading=new Map();
+ for(const w of words){
+  const reading=readingKey(w.r);
+  if(!reading||!w.w)continue;
+  if(!byReading.has(reading))byReading.set(reading,new Map());
+  byReading.get(reading).set(w.w,w);
+ }
+ const rows=[];let groupCount=0;
+ for(const [reading,byWord] of [...byReading].sort(([a],[b])=>a.localeCompare(b,"ja"))){
+  const group=[...byWord.values()];if(group.length<2)continue;
+  groupCount++;
+  for(const w of group){
+   const peers=group.filter(x=>x.w!==w.w);
+   const clue=x=>{const hidden=new Set(Array.from(x.w).filter(k=>/\p{Script=Han}/u.test(k)&&k!=="々"));return Array.from(x.m??"").map(k=>hidden.has(k)?"○":k).join("");};
+   // Identical clues and full-sentence templates are a screening signal across grades,
+   // not evidence that both can actually be generated in the same configured test.
+   const sameClue=peers.filter(x=>clue(w)&&clue(x)===clue(w)&&Array.from(x.w).length===Array.from(w.w).length).map(x=>x.w);
+   const sameTemplate=peers.filter(x=>w.sentence?.template&&x.sentence?.template===w.sentence.template).map(x=>x.w);
+   rows.push({reading,groupSize:group.length,id:w.id,word:w.w,grade:gradeOf(w.w),meaning:w.m??"",maskedClue:clue(w),template:w.sentence?.template??"",others:peers.map(x=>x.w).join(" / "),sameClue:sameClue.join(" / "),sameTemplate:sameTemplate.join(" / "),guidance:contrastNotes[reading]??"語義・表記差・文脈の自然さを個別確認",status:"校閲候補"});
+  }
+ }
+ return {groupCount,wordCount:rows.length,identicalClueRows:rows.filter(r=>r.sameClue).length,identicalTemplateRows:rows.filter(r=>r.sameTemplate).length,rows};
+}
+
 function csvCell(value) {
  let s=String(value??"");
  // Avoid spreadsheet formula interpretation; the apostrophe is only added to text values.
@@ -117,6 +174,14 @@ function selfTest(assert) {
  assert.equal(report.byCode.EMPTY_MASKED_CLUE,1);
  assert.equal(csvCell('a"b'),'"a""b"');
  assert.equal(csvCell("=1+1"),`"'=1+1"`);
+ const h=homophoneInventory({gradeOf:()=>2,words:[{id:"one",w:"公園",r:"こうえん",m:"人が集まる場所",sentence:{template:"{}に行く。"}},{id:"two",w:"講演",r:"コウエン",m:"人が集まる場所",sentence:{template:"{}に行く。"}},{id:"three",w:"雨",r:"あめ",m:"空からふる水"}]});
+ assert.equal(h.groupCount,1);
+ assert.equal(h.wordCount,2);
+ assert.equal(h.identicalClueRows,2);
+ assert.equal(h.identicalTemplateRows,2);
+ assert.equal(h.rows[0].reading,"こうえん");
+ assert.equal(h.rows[0].others,"講演");
+ assert.equal(h.rows[0].status,"校閲候補");
  const repeatedWord={id:"x",w:"海岸",r:"かいがん",m:"海の近く",sentence:{parts:["かい","がん"],template:"海の近くの{}を歩く。"}};
  const repeatedReport=audit({E:{normalizeWord:w=>w,coverage:()=>[],candidates:()=>[]},words:[repeatedWord],grades:[],gradeOf:()=>3});
  assert.equal(repeatedReport.byCode.CONTEXT_REPEATED_KANJI,1);
@@ -136,6 +201,8 @@ if(require.main===module){
   const source=name=>fs.readFileSync(path.join(root,name),"utf8");
   const input=vm.runInNewContext(source("kotoba-core.js")+"\n"+source("test-engine.js")+"\n({E:TestEngine,words:builtins,grades:GRADES,gradeOf})",{}, {timeout:10000});
   const report=audit(input);
+  const contrast=homophoneInventory(input),{rows:contrastRows,...contrastSummary}=contrast;
+  console.log("Same-reading review:",JSON.stringify(contrastSummary));
   console.log(JSON.stringify({wordCount:report.wordCount,sentenceCount:report.sentenceCount,kanjiCount:report.kanjiCount,counts:report.counts,byCode:report.byCode,byGrade:report.byGrade},null,2));
   if(index>=0){
    const out=path.resolve(args[index+1]);
@@ -145,10 +212,13 @@ if(require.main===module){
    fs.writeFileSync(path.join(out,"kanji-coverage.csv"),"\uFEFF"+[columns.map(csvCell).join(","),...report.coverage.map(row=>columns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
    const reviewColumns=["level","code","grade","format","mode","kanji","id","word","reading","prompt","context","answer","answers","template","wordGrade","contextGrade","wordIds","leaked","repeated"];
    fs.writeFileSync(path.join(out,"content-review.csv"),"\uFEFF"+[reviewColumns.map(csvCell).join(","),...report.issues.map(row=>reviewColumns.map(c=>csvCell(Array.isArray(row[c])?row[c].join(" / "):row[c])).join(","))].join("\r\n")+"\r\n");
+   const contrastColumns=["reading","groupSize","id","word","grade","meaning","maskedClue","template","others","sameClue","sameTemplate","guidance","status"];
+   fs.writeFileSync(path.join(out,"same-reading-review.csv"),"\uFEFF"+[contrastColumns.map(csvCell).join(","),...contrastRows.map(row=>contrastColumns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
+   fs.writeFileSync(path.join(out,"same-reading-summary.json"),JSON.stringify(contrastSummary,null,2)+"\n");
    const inventoryColumns=["id","word","reading","meaning","subject","grade","parts","template","contextGrade","reviewCodes","status"];
    fs.writeFileSync(path.join(out,"content-inventory.csv"),"\uFEFF"+[inventoryColumns.map(csvCell).join(","),...inventory(input,report).map(row=>inventoryColumns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
   }
   if(args.includes("--strict")&&report.counts.error)process.exitCode=1;
  }
 }
-module.exports={audit,inventory,csvCell,selfTest};
+module.exports={audit,inventory,homophoneInventory,csvCell,selfTest};
