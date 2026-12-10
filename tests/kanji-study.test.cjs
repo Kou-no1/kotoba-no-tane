@@ -1,10 +1,13 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");
 const {makeDataset,parseKanjiSVG}=require("../scripts/import-kanjivg.cjs"),C=require("../kanji-study-core.js");
-const data=JSON.parse(fs.readFileSync(path.join(root,"data/kanjivg/strokes.json"),"utf8"));
+const bundled=JSON.parse(fs.readFileSync(path.join(root,"data/kanjivg/strokes.json"),"utf8"));
 const rebuilt=makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js"),true);
-assert.deepEqual(rebuilt.source,data.source);
-assert.deepEqual(rebuilt.characters,data.characters);
+// Always test the regenerated pilot independently of the production bundle.
+const data=rebuilt;
+assert.deepEqual(rebuilt.source,bundled.source);
+if(bundled.complete){require("./kanji-study-full.test.cjs").audit(path.join(root,"data/kanjivg/strokes.json"));for(const [k,r] of Object.entries(rebuilt.characters))assert.deepEqual(bundled.characters[k],r,k+" pilot provenance");}
+else assert.deepEqual(rebuilt.characters,bundled.characters);
 assert.equal(Object.keys(data.characters).length,12);
 assert.equal(data.complete,false);
 assert.equal(C.validate(data),data);
