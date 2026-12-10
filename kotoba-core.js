@@ -8501,3 +8501,74 @@ async function getDictionaryJSON(path){
   word.m=edit.m;
  }
 }
+
+// v0.40: second contextual review pass.
+{
+ const edits=[
+  {
+    "id": "計る\u0001はかる",
+    "old": "時間を{}。",
+    "template": "ストップウォッチで走った時間を{}。",
+    "oldMeaning": "長さや時間などを調べる",
+    "m": "かかった時間などを調べる"
+  },
+  {
+    "id": "感心\u0001かんしん",
+    "old": "弟のよい考えに{}した。",
+    "template": "弟が自分で考えたやり方に{}した。",
+    "oldMeaning": "すばらしいと思うこと",
+    "m": "人の行いや考えなどをすばらしいと思うこと"
+  },
+  {
+    "id": "工業\u0001こうぎょう",
+    "old": "{}では品物を作る。",
+    "template": "金ぞくなどから品物を作る{}について学ぶ。",
+    "oldMeaning": "原料を加工して製品を作る産業",
+    "m": "原料を加工して製品を作る産業"
+  },
+  {
+    "id": "興行\u0001こうぎょう",
+    "old": "昔の見せ物の{}について本で読む。",
+    "template": "お客を集めてげきを見せる{}について本で読む。",
+    "oldMeaning": "観客を集めて演劇などを行うこと",
+    "m": "観客を集めて演劇などを行うこと"
+  },
+  {
+    "id": "医師\u0001いし",
+    "old": "病院で{}の仕事を知る。",
+    "template": "病院でしんさつを行う{}の仕事を知る。",
+    "oldMeaning": "病気をしんさつして治りょうする資格を持つ人",
+    "m": "病気をしんさつし治りょうする資格を持つ人"
+  },
+  {
+    "id": "異動\u0001いどう",
+    "old": "父は勤務先の部署を変わる{}が決まった。",
+    "template": "父は別の部署への{}が決まった。",
+    "oldMeaning": "勤務先や担当する仕事などが変わること",
+    "m": "勤務先や担当する仕事などが変わること"
+  },
+  {
+    "id": "関心\u0001かんしん",
+    "old": "星のことをもっと知りたくて{}を持つ。",
+    "template": "星の成り立ちに{}を持つ。",
+    "oldMeaning": "物事に興味を持ち、注意を向けること",
+    "m": "物事に興味を持ち、注意を向けること"
+  },
+  {
+    "id": "起点\u0001きてん",
+    "old": "道路が始まる{}を地図で見る。",
+    "template": "その道路の{}を地図でたしかめる。",
+    "oldMeaning": "道や物事が始まる点",
+    "m": "道や物事が始まる点"
+  }
+];
+ const byId=new Map(builtins.map(w=>[w.id,w]));
+ for(const edit of edits){
+  const word=byId.get(edit.id);
+  if(!word||word.sentence?.template!==edit.old||word.m!==edit.oldMeaning)throw new Error("Unexpected contrast review: "+edit.id);
+  const context=edit.template.replace("{}","");
+  if(edit.template.split("{}").length!==2||gradeOf(context)>Math.max(1,gradeOf(word.w))||Array.from(word.w).some(k=>isKanji(k)&&context.includes(k)))throw new Error("Invalid contrast context: "+edit.id);
+  word.sentence={...word.sentence,template:edit.template};
+  word.m=edit.m;
+ }
+}
