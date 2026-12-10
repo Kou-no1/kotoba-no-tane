@@ -23,6 +23,8 @@ function audit({E,words,grades,gradeOf}) {
   if(w.sentence){
    const context=w.sentence.template.replace("{}", "");
    if(gradeOf(context)>Math.max(1,gradeOf(w.w)))add("review","CONTEXT_HIGHER_GRADE",{...identity(raw),wordGrade:gradeOf(w.w),contextGrade:gradeOf(context),template:w.sentence.template});
+   const repeated=[...new Set(Array.from(w.w).filter(k=>/\p{Script=Han}/u.test(k)&&k!=="々"&&context.includes(k)))];
+   if(repeated.length)add("review","CONTEXT_REPEATED_KANJI",{...identity(raw),wordGrade:gradeOf(w.w),contextGrade:gradeOf(context),template:w.sentence.template,repeated:repeated.join("")});
   }
  }
  const formats=["read","write","target","sentence"];
@@ -72,7 +74,19 @@ function audit({E,words,grades,gradeOf}) {
  }
  const counts={error:issues.filter(x=>x.level==="error").length,review:issues.filter(x=>x.level==="review").length};
  const byCode={};for(const item of issues)byCode[item.code]=(byCode[item.code]??0)+1;
- return {schemaVersion:1,scope:"教育漢字・内蔵語彙のみ（外部辞書・保存済み教材は対象外）",wordCount:words.length,sentenceCount:words.filter(w=>!!w.sentence).length,kanjiCount:coverage.length,counts,byCode,byGrade,coverage,issues};
+ return {schemaVersion:2,scope:"教育漢字・内蔵語彙のみ（外部辞書・保存済み教材は対象外）",wordCount:words.length,sentenceCount:words.filter(w=>!!w.sentence).length,kanjiCount:coverage.length,counts,byCode,byGrade,coverage,issues};
+}
+
+function inventory({words,gradeOf},report) {
+ const issues=new Map();
+ for(const issue of report.issues){
+  const ids=issue.id?[issue.id]:issue.wordIds??[];
+  for(const id of ids){if(!issues.has(id))issues.set(id,new Set());issues.get(id).add(issue.code);}
+ }
+ return words.map(w=>{
+  const grade=gradeOf(w.w),codes=[...(issues.get(w.id)??[])].sort();
+  return {id:w.id,word:w.w,reading:w.r,meaning:w.m,subject:w.subject,grade,parts:w.sentence?.parts.join(" / ")??"",template:w.sentence?.template??"",contextGrade:w.sentence?gradeOf(w.sentence.template.replace("{}","")):"",reviewCodes:codes.join(" / "),status:!w.sentence?"文章形式なし・読み分割要検討":"内容校閲対象"};
+ });
 }
 
 function csvCell(value) {
@@ -103,6 +117,11 @@ function selfTest(assert) {
  assert.equal(report.byCode.EMPTY_MASKED_CLUE,1);
  assert.equal(csvCell('a"b'),'"a""b"');
  assert.equal(csvCell("=1+1"),`"'=1+1"`);
+ const repeatedWord={id:"x",w:"海岸",r:"かいがん",m:"海の近く",sentence:{parts:["かい","がん"],template:"海の近くの{}を歩く。"}};
+ const repeatedReport=audit({E:{normalizeWord:w=>w,coverage:()=>[],candidates:()=>[]},words:[repeatedWord],grades:[],gradeOf:()=>3});
+ assert.equal(repeatedReport.byCode.CONTEXT_REPEATED_KANJI,1);
+ assert.equal(repeatedReport.issues[0].repeated,"海");
+ assert.equal(inventory({words:[repeatedWord],gradeOf:()=>3},repeatedReport)[0].reviewCodes,"CONTEXT_REPEATED_KANJI");
 }
 
 if(require.main===module){
@@ -124,10 +143,12 @@ if(require.main===module){
    fs.writeFileSync(path.join(out,"content-audit.json"),JSON.stringify(report,null,2)+"\n");
    const columns=["grade","kanji","read","write","target","sentence"];
    fs.writeFileSync(path.join(out,"kanji-coverage.csv"),"\uFEFF"+[columns.map(csvCell).join(","),...report.coverage.map(row=>columns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
-   const reviewColumns=["level","code","grade","format","mode","kanji","id","word","reading","prompt","context","answer","answers","template","wordGrade","contextGrade","wordIds","leaked"];
+   const reviewColumns=["level","code","grade","format","mode","kanji","id","word","reading","prompt","context","answer","answers","template","wordGrade","contextGrade","wordIds","leaked","repeated"];
    fs.writeFileSync(path.join(out,"content-review.csv"),"\uFEFF"+[reviewColumns.map(csvCell).join(","),...report.issues.map(row=>reviewColumns.map(c=>csvCell(Array.isArray(row[c])?row[c].join(" / "):row[c])).join(","))].join("\r\n")+"\r\n");
+   const inventoryColumns=["id","word","reading","meaning","subject","grade","parts","template","contextGrade","reviewCodes","status"];
+   fs.writeFileSync(path.join(out,"content-inventory.csv"),"\uFEFF"+[inventoryColumns.map(csvCell).join(","),...inventory(input,report).map(row=>inventoryColumns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
   }
   if(args.includes("--strict")&&report.counts.error)process.exitCode=1;
  }
 }
-module.exports={audit,csvCell,selfTest};
+module.exports={audit,inventory,csvCell,selfTest};
