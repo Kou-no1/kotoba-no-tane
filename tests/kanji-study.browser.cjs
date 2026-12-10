@@ -23,8 +23,10 @@ async function main(){
     await page.emulateMedia({media:"print"});
     assert.ok(await page.locator("#practicePrint").isVisible());
     assert.equal(await page.locator(".worksheet-page").count(),1);
+    // Chromium emits afterprint during page.pdf(); measure while the print DOM is still visible.
+    const cellMm=await page.locator(".print-cell").first().evaluate(e=>e.getBoundingClientRect().height*25.4/96);
+    assert.ok(Math.abs(cellMm-21)<.5,"expected 21mm before PDF: "+cellMm);
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
-    assert.equal(await page.locator(".print-cell").first().evaluate(e=>Math.round(e.getBoundingClientRect().height*25.4/96)),21);
     await page.emulateMedia({media:"screen"});
     await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
     const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
@@ -34,6 +36,13 @@ async function main(){
      assert.equal(await page.locator(".worksheet-page").count(),2);
      assert.equal(await page.locator('.worksheet-page[data-kind="student"] .worksheet-response div').count(),2);
      assert.equal(await page.locator('.worksheet-page[data-kind="answer"] .worksheet-word-answer').count()>0,true);
+     assert.equal(await page.locator('[data-task="trace"]').count(),2);
+     assert.equal(await page.locator('[data-task="independent"]').count(),6);
+     assert.equal(await page.locator("#practicePrint").getAttribute("data-tone"),tone.toLowerCase());
+     const strokes=await page.locator('.print-step').first().locator('path').evaluateAll(paths=>paths.map(p=>({color:p.getAttribute("stroke"),width:p.getAttribute("stroke-width")})));
+     assert.equal(strokes[0].width,"5");
+     assert.equal(strokes[0].color,tone==="Mono"?"#111111":"#b64b23");
+     assert.ok(strokes.slice(1).every(s=>s.width==="2.8"&&s.color==="#d0d0d0"));
      const result=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(result.subarray(0,4).toString(),"%PDF");
      if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"sea-"+tone.toLowerCase()+".pdf"),result);}
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));

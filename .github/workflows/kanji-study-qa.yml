@@ -9,6 +9,7 @@ on:
       - 'scripts/import-kanjivg.cjs'
       - 'data/kanjivg/**'
       - 'tests/kanji-study*.cjs'
+      - 'scripts/check-worksheet-pdf.py'
       - 'tests/fixtures/kanjivg-06163.svg'
       - '.github/workflows/kanji-study-qa.yml'
   workflow_dispatch:
@@ -60,12 +61,11 @@ jobs:
           set -eu
           for f in artifacts/worksheet-qa/*.pdf; do
             pdfinfo "$f" | tee "${f%.pdf}.info.txt"
-            test "$(pdfinfo "$f" | awk '/^Pages:/ {print $2}')" = 2
             pdftotext "$f" "${f%.pdf}.txt"
             pdftoppm -r 150 -png "$f" "${f%.pdf}"
             pdftoppm -r 150 -gray -png "$f" "${f%.pdf}-gray"
           done
-          test "$(find artifacts/worksheet-qa -name '*.pdf' | wc -l)" = 3
+          python3 scripts/check-worksheet-pdf.py artifacts/worksheet-qa
       - name: Assemble complete static preview (no deployment)
         run: |
           mkdir -p artifacts/full-preview/data/kanjivg
