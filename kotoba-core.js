@@ -8572,3 +8572,27 @@ async function getDictionaryJSON(path){
   word.m=edit.m;
  }
 }
+
+// v0.40: separate a pair whose sentence templates were identical across grades.
+{
+ const edits=[
+  {
+    "id": "交じる\u0001まじる",
+    "old": "白い石に黒い石が{}。",
+    "template": "上の学年の子たちに{}。"
+  },
+  {
+    "id": "混じる\u0001まじる",
+    "old": "白い石に黒い石が{}。",
+    "template": "水に少しの土が{}。"
+  }
+];
+ const byId=new Map(builtins.map(w=>[w.id,w]));
+ for(const edit of edits){
+  const word=byId.get(edit.id);
+  if(!word||word.sentence?.template!==edit.old)throw new Error("Unexpected cross-grade contrast: "+edit.id);
+  const context=edit.template.replace("{}","");
+  if(edit.template.split("{}").length!==2||gradeOf(context)>Math.max(1,gradeOf(word.w))||Array.from(word.w).some(k=>isKanji(k)&&context.includes(k)))throw new Error("Invalid cross-grade contrast: "+edit.id);
+  word.sentence={...word.sentence,template:edit.template};
+ }
+}

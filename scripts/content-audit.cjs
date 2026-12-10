@@ -91,6 +91,8 @@ function inventory({words,gradeOf},report) {
 
 // Same-reading groups are review candidates, not automatically distinct meanings or wrong answers.
 const contrastNotes={
+  "まじる": "交じるは集団に加わる場面、混じるは物が入り交じる場面を代表例とする。意味が重なる文脈では片方だけを不正解としない。",
+  "みまもる": "見守ると見まもるは同じ語の表記差。学年配当に合わせて扱う。",
   "せいさく": "製作と制作には重なる用法がある。機械・部品と芸術・映像の代表的な文脈を対比するが、一般に片方だけを誤りと断定しない。政策とは意味が異なる。",
   "じてん": "辞典・字典・事典には収録範囲が重なる場合がある。言葉の意味、文字の情報、事物の説明という代表用途を比較する。",
   "しりょう": "資料は広い意味で、史料は歴史研究に用いる資料。文脈によって両方が成り立つ。飼料とは区別。",
@@ -146,6 +148,32 @@ function homophoneInventory({words,gradeOf}){
  return {groupCount,wordCount:rows.length,identicalClueRows:rows.filter(r=>r.sameClue).length,identicalTemplateRows:rows.filter(r=>r.sameTemplate).length,rows};
 }
 
+// Combined known-grade ranges can expose collisions that a single exact grade does not.
+function combinedGradeCollisions({E,words,grades}){
+ const collisions=[];
+ for(let grade=1;grade<=grades.length;grade++){
+  const targets=Array.from(grades.slice(0,grade).join(""));
+  for(const format of ["read","write","target","sentence"]){
+   for(const mode of (format==="target"||format==="sentence"?["manual","random"]:["manual"])){
+    const groups=new Map();
+    const cfg={grades:[grade],scope:"known",knownOnly:true,subject:"all",length:"any",format,kanjiMode:mode,count:50};
+    for(const q of E.candidates(cfg,words,targets)){
+     const key=JSON.stringify([q.prompt,q.context??"",q.cells??0,q.runs??null]);
+     if(!groups.has(key))groups.set(key,new Map());
+     const answers=groups.get(key);
+     if(!answers.has(q.answer))answers.set(q.answer,new Set());
+     answers.get(q.answer).add(q.word.id);
+    }
+    for(const [signature,answers] of groups)if(answers.size>1){
+     const [prompt,context,cells,runs]=JSON.parse(signature);
+     collisions.push({grade,format,mode,prompt,context,cells,runs,answers:[...answers.keys()].sort(),wordIds:[...new Set([...answers.values()].flatMap(ids=>[...ids]))].sort()});
+    }
+   }
+  }
+ }
+ return collisions;
+}
+
 function csvCell(value) {
  let s=String(value??"");
  // Avoid spreadsheet formula interpretation; the apostrophe is only added to text values.
@@ -182,6 +210,10 @@ function selfTest(assert) {
  assert.equal(h.rows[0].reading,"こうえん");
  assert.equal(h.rows[0].others,"講演");
  assert.equal(h.rows[0].status,"校閲候補");
+ const collisions=combinedGradeCollisions({grades:["交","混"],words:[],E:{candidates:(cfg,_words,targets)=>cfg.format==="sentence"&&targets.includes("混")?[{word:{id:"a"},prompt:"マジる。",context:"",cells:1,runs:[{text:"マジ",focus:true},{text:"る。",focus:false}],answer:"交"},{word:{id:"b"},prompt:"マジる。",context:"",cells:1,runs:[{text:"マジ",focus:true},{text:"る。",focus:false}],answer:"混"}]:[]}});
+ assert.equal(collisions.length,2);
+ assert.equal(collisions[0].grade,2);
+ assert.deepEqual(collisions[0].answers,["交","混"].sort());
  const repeatedWord={id:"x",w:"海岸",r:"かいがん",m:"海の近く",sentence:{parts:["かい","がん"],template:"海の近くの{}を歩く。"}};
  const repeatedReport=audit({E:{normalizeWord:w=>w,coverage:()=>[],candidates:()=>[]},words:[repeatedWord],grades:[],gradeOf:()=>3});
  assert.equal(repeatedReport.byCode.CONTEXT_REPEATED_KANJI,1);
@@ -203,6 +235,8 @@ if(require.main===module){
   const report=audit(input);
   const contrast=homophoneInventory(input),{rows:contrastRows,...contrastSummary}=contrast;
   console.log("Same-reading review:",JSON.stringify(contrastSummary));
+  const combinedCollisions=combinedGradeCollisions(input);
+  console.log("Combined known-grade visible collisions:",combinedCollisions.length);
   console.log(JSON.stringify({wordCount:report.wordCount,sentenceCount:report.sentenceCount,kanjiCount:report.kanjiCount,counts:report.counts,byCode:report.byCode,byGrade:report.byGrade},null,2));
   if(index>=0){
    const out=path.resolve(args[index+1]);
@@ -215,10 +249,11 @@ if(require.main===module){
    const contrastColumns=["reading","groupSize","id","word","grade","meaning","maskedClue","template","others","sameClue","sameTemplate","guidance","status"];
    fs.writeFileSync(path.join(out,"same-reading-review.csv"),"\uFEFF"+[contrastColumns.map(csvCell).join(","),...contrastRows.map(row=>contrastColumns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
    fs.writeFileSync(path.join(out,"same-reading-summary.json"),JSON.stringify(contrastSummary,null,2)+"\n");
+   fs.writeFileSync(path.join(out,"combined-grade-collisions.json"),JSON.stringify({count:combinedCollisions.length,collisions:combinedCollisions},null,2)+"\n");
    const inventoryColumns=["id","word","reading","meaning","subject","grade","parts","template","contextGrade","reviewCodes","status"];
    fs.writeFileSync(path.join(out,"content-inventory.csv"),"\uFEFF"+[inventoryColumns.map(csvCell).join(","),...inventory(input,report).map(row=>inventoryColumns.map(c=>csvCell(row[c])).join(","))].join("\r\n")+"\r\n");
   }
   if(args.includes("--strict")&&report.counts.error)process.exitCode=1;
  }
 }
-module.exports={audit,inventory,homophoneInventory,csvCell,selfTest};
+module.exports={audit,inventory,homophoneInventory,combinedGradeCollisions,csvCell,selfTest};
