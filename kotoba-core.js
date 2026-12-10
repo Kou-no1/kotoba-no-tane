@@ -8156,3 +8156,47 @@ async function getDictionaryJSON(path){
   word.sentence={...word.sentence,template:edit.template};
  }
 }
+
+// v0.38: remaining contexts and safety/mathematical clarity follow-up.
+{
+ const edits=[
+  {
+    "id": "原石\u0001げんせき",
+    "old": "石の{}を見る。",
+    "template": "まだみがいていない{}を手にする。"
+  },
+  {
+    "id": "黄土色\u0001おうどいろ",
+    "old": "{}のクレヨンで土をかく。",
+    "template": "絵の地めんを{}のクレヨンでぬる。"
+  },
+  {
+    "id": "消火\u0001しょうか",
+    "old": "もえている物に水をかけて{}する。",
+    "template": "しょうぼう車が来て{}が始まる。"
+  },
+  {
+    "id": "平行四辺形\u0001へいこうしへんけい",
+    "old": "向かい合う二組の線が交わらない{}をかく。",
+    "template": "向かい合う二組の線をそれぞれどこまでものばしても交わらない{}をかく。"
+  },
+  {
+    "id": "半球\u0001はんきゅう",
+    "old": "ボールを二つに切ってできる一つは{}の形だ。",
+    "template": "中心を通るようにボールを二つに切ると、一つは{}の形だ。"
+  },
+  {
+    "id": "閉会\u0001へいかい",
+    "old": "式の{}を告げる。",
+    "template": "式の最後に{}を告げる。"
+  }
+];
+ const byId=new Map(builtins.map(w=>[w.id,w]));
+ for(const edit of edits){
+  const word=byId.get(edit.id);
+  if(!word||word.sentence?.template!==edit.old)throw new Error("Unexpected context review: "+edit.id);
+  const context=edit.template.replace("{}", "");
+  if(edit.template.split("{}").length!==2||gradeOf(context)>Math.max(1,gradeOf(word.w))||Array.from(word.w).some(k=>isKanji(k)&&context.includes(k)))throw new Error("Invalid reviewed context: "+edit.id);
+  word.sentence={...word.sentence,template:edit.template};
+ }
+}
