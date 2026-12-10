@@ -31,3 +31,11 @@
  .worksheet-tip{border:1px solid #888;padding:2mm;font-size:10pt}
  #practicePrint .print-credit{font-size:7.5pt;line-height:1.3;margin-top:2mm}
 }
+
+@media print{
+ .worksheet-page[data-size="large"] .print-grid{grid-template-columns:repeat(4,28mm);gap:2.5mm}
+ .worksheet-page[data-size="large"] .print-cell{height:28mm}
+ .worksheet-page[data-size="large"] .worksheet-response div{height:9mm}
+ .worksheet-page[data-kind="answer"] .worksheet-glyph{width:36mm}
+ .worksheet-page[data-kind="answer"] .worksheet-glyph p{white-space:nowrap}
+}

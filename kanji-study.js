@@ -2,7 +2,7 @@
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
- let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color";
+ let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -67,6 +67,7 @@
  function practicePrint(){
   const r=record();if(!r)return;
   stop();
+  const size=printSize==="large"||printSize==="auto"&&r.grade<=2?"large":"standard";
   const sheet=$("practicePrint"),id="B48-STROKE-"+selected.codePointAt(0).toString(16).padStart(5,"0").toUpperCase(),credit="筆順図：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0 / https://kanjivg.tagaini.net/（抽出・再構成）";
   const words=C.examples(builtins,selected,r.grade,gradeOf).slice(0,3);
   const comparison=C.comparisonFor(selected,curriculum).find(g=>g.kanji.every(k=>data?.characters[k]));
@@ -89,6 +90,7 @@
    el.append(head);if(desc)el.append(node("p",desc,"worksheet-instruction"));return el;
   }
   const student=sheetPage("漢字の形・書き順ワーク","student");
+  student.dataset.size=size;
   const observe=section("1","書き順をたしかめよう","太い線が、いま書く画です。番号の順に見て、指でなぞろう。");
   const sequence=node("div","","print-sequence");
   for(let i=1;i<=r.strokeCount;i++){
@@ -120,7 +122,7 @@
    for(const [n,label] of [[1,"最初の画"],[r.strokeCount,"最後の画"]]){
     const item=node("div","","worksheet-glyph"),svg=diagram(r,n,"worksheet-full");
     for(const [j,p] of Array.from(svg.querySelectorAll("path")).entries()){p.setAttribute("stroke",j===n-1?(printTone==="mono"?"#111111":"#b64b23"):j<n-1?"#555555":"#d0d0d0");p.setAttribute("stroke-width",j===n-1?"5":"2.8");}
-    item.append(svg,node("p",label+"（"+n+"画目）"));pair.append(item);
+    item.append(svg,node("p",n+"画目（"+(label==="最初の画"?"最初":"最後")+"）"));pair.append(item);
    }
    check.append(pair,node("p","部首（参考）："+(C.radicalKeys(r).join("・")||"資料上の分類なし")));teacher.append(check);
    const feedback=section("2","書き方を確かめる視点","なぞり書きと自力で書いた字を別々に見ます。画の交わり、長さ、中心からの位置を見本と比べます。できない理由は一つに決めつけません。");
@@ -145,6 +147,7 @@
   $("radical").textContent=radicals.length?"部首（参考）："+radicals.join("・"):"部首情報：データ未読込";
   $("sourceLink").hidden=!r;
   $("practiceOptions").hidden=!r;$("sameRadical").hidden=!C.radicalKeys(r).length;
+  updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
   render();renderWords();renderCompare();
@@ -179,6 +182,12 @@
  $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
  const setPrintMode=v=>{printMode=v;$("practiceStudent").setAttribute("aria-pressed",String(v==="student"));$("practiceBoth").setAttribute("aria-pressed",String(v==="both"));};
  const setPrintTone=v=>{printTone=v;$("practiceColor").setAttribute("aria-pressed",String(v==="color"));$("practiceMono").setAttribute("aria-pressed",String(v==="mono"));};
+ function updatePrintSize(){
+  for(const [id,v] of [["practiceAutoSize","auto"],["practiceLarge","large"],["practiceStandard","standard"]])$(id).setAttribute("aria-pressed",String(printSize===v));
+  const r=record(),large=printSize==="large"||printSize==="auto"&&r?.grade<=2;
+  $("practiceSizeInfo").textContent=large?"28mmのマスを2段に配置します。":"21mmのマスを1段に配置します。";
+ }
+ for(const [id,v] of [["practiceAutoSize","auto"],["practiceLarge","large"],["practiceStandard","standard"]])$(id).addEventListener("click",()=>{printSize=v;updatePrintSize();});
  $("practiceStudent").addEventListener("click",()=>setPrintMode("student"));$("practiceBoth").addEventListener("click",()=>setPrintMode("both"));
  $("practiceColor").addEventListener("click",()=>setPrintTone("color"));$("practiceMono").addEventListener("click",()=>setPrintTone("mono"));
  $("printPractice").addEventListener("click",practicePrint);

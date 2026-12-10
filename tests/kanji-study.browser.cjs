@@ -25,7 +25,7 @@ async function main(){
     assert.equal(await page.locator(".worksheet-page").count(),1);
     // Chromium emits afterprint during page.pdf(); measure while the print DOM is still visible.
     const cellMm=await page.locator(".print-cell").first().evaluate(e=>e.getBoundingClientRect().height*25.4/96);
-    assert.ok(Math.abs(cellMm-21)<.5,"expected 21mm before PDF: "+cellMm);
+    assert.ok(Math.abs(cellMm-28)<.5,"expected 28mm for grade 2 before PDF: "+cellMm);
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
     await page.emulateMedia({media:"screen"});
     await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
@@ -39,6 +39,8 @@ async function main(){
      assert.equal(await page.locator('[data-task="trace"]').count(),2);
      assert.equal(await page.locator('[data-task="independent"]').count(),6);
      assert.equal(await page.locator("#practicePrint").getAttribute("data-tone"),tone.toLowerCase());
+     assert.equal(await page.locator('.worksheet-page[data-kind="student"]').getAttribute("data-size"),"large");
+     assert.ok(Math.abs(await page.locator(".print-cell").first().evaluate(e=>e.getBoundingClientRect().height*25.4/96)-28)<.5);
      const strokes=await page.locator('.print-step').first().locator('path').evaluateAll(paths=>paths.map(p=>({color:p.getAttribute("stroke"),width:p.getAttribute("stroke-width")})));
      assert.equal(strokes[0].width,"5");
      assert.equal(strokes[0].color,tone==="Mono"?"#111111":"#b64b23");
@@ -47,7 +49,10 @@ async function main(){
      if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"sea-"+tone.toLowerCase()+".pdf"),result);}
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
     }
-    await page.locator("#practiceStudent").click();await page.locator("#practiceColor").click();
+    await page.locator("#practiceStandard").click();await page.locator("#printPractice").click();await page.emulateMedia({media:"print"});
+    assert.ok(Math.abs(await page.locator(".print-cell").first().evaluate(e=>e.getBoundingClientRect().height*25.4/96)-21)<.5);
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    await page.locator("#practiceAutoSize").click();await page.locator("#practiceStudent").click();await page.locator("#practiceColor").click();
    }
    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    assert.ok(await page.locator(".word-card").count()>0);
@@ -93,6 +98,7 @@ async function main(){
     await p.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent(max[0]));await p.locator('[data-kanji="'+max[0]+'"]').click();
     await p.evaluate(()=>{window.print=()=>{};});await p.locator("#practiceBoth").click();await p.locator("#practiceMono").click();await p.locator("#printPractice").click();
     await p.emulateMedia({media:"print"});assert.equal(await p.locator(".print-step").count(),max[1].strokeCount);
+    assert.ok(Math.abs(await p.locator(".print-cell").first().evaluate(e=>e.getBoundingClientRect().height*25.4/96)-21)<.5);
     await fs.writeFile(path.join(qa,"max-strokes-mono.pdf"),await p.pdf({preferCSSPageSize:true,printBackground:true}));await p.close();
    }
    const page=await browser.newPage();

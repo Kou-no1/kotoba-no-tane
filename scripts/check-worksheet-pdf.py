@@ -30,11 +30,28 @@ for pdf in sorted(folder.glob("*.pdf")):
         words = page.findall(".//{*}word")
         if len(words) < 12:
             raise SystemExit(f"{pdf.name} page {i+1}: blank or missing content")
-        # 12 mm margins = 34 pt; allow small browser rounding, not edge clipping.
+        # PDF text bounds include font ascent/descent rather than just visible ink.
+        # Check gross text overflow, then independently inspect the rendered ink margin.
         for word in words:
             x0, y0, x1, y1 = (float(word.attrib[k]) for k in ("xMin", "yMin", "xMax", "yMax"))
-            if x0 < 28 or y0 < 28 or x1 > w - 28 or y1 > h - 28:
+            if x0 < 18 or y0 < 18 or x1 > w - 18 or y1 > h - 18:
                 raise SystemExit(f"{pdf.name} page {i+1}: text outside safe area ({x0}, {y0}, {x1}, {y1})")
+        # Render actual pixels in portable graymap (no image library dependency).
+        pgm = subprocess.check_output(["pdftoppm", "-f", str(i+1), "-l", str(i+1), "-singlefile", "-r", "150", "-gray", str(pdf)])
+        header = re.match(rb"P5\s+(\d+)\s+(\d+)\s+255\n", pgm)
+        if not header:
+            raise SystemExit(f"{pdf.name} page {i+1}: unexpected PGM header")
+        pw, ph = (int(v) for v in header.groups())
+        pixels = pgm[header.end():]
+        if len(pixels) != pw * ph:
+            raise SystemExit(f"{pdf.name} page {i+1}: incomplete raster")
+        margin = int(11 * 150 / 25.4)
+        # Accept small printer/raster rounding; all dark content must be inside 11 mm.
+        for y in range(ph):
+            row = pixels[y*pw:(y+1)*pw]
+            border = row if y < margin or y >= ph-margin else row[:margin] + row[-margin:]
+            if min(border, default=255) < 220:
+                raise SystemExit(f"{pdf.name} page {i+1}: rendered ink outside 11 mm margin")
         text = "".join("".join(word.itertext()) for word in words)
         if "KanjiVG" not in text or "B48-STROKE-" not in text:
             raise SystemExit(f"{pdf.name} page {i+1}: missing source or worksheet ID")
