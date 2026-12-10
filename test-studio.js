@@ -155,8 +155,10 @@
   const quiz=state.quiz,qs=E.reviewQuestions(quiz,state.review);
   state.review=qs.map(E.reviewKey);
   const disabled=!quiz||dirty()||!E.check(quiz).complete;
-  $("reviewStatus").textContent=qs.length+"問を復習対象に選択中";
-  for(const action of ["review-test","review-practice","review-clear"])document.querySelector('[data-action="'+action+'"]').disabled=disabled||!qs.length;
+  const targets=new Set(qs.flatMap(q=>q.covered.map(k=>JSON.stringify([q.type,k]))));
+  $("reviewStatus").textContent=qs.length+"問を復習対象に選択中"+(targets.size?" ｜ 類題 "+targets.size+"問":"");
+  if(!qs.length||disabled)$("relatedStatus").textContent="";
+  for(const action of ["review-test","review-related","review-practice","review-clear"])document.querySelector('[data-action="'+action+'"]').disabled=disabled||!qs.length;
   document.querySelector('[data-action="review-all"]').disabled=disabled||qs.length===quiz?.questions.length;
  }
  function renderMove(){
@@ -478,6 +480,22 @@
   state.layout=normalizeLayout({...state.layout,title:oldTitle?text(oldTitle+"（復習）"):"漢字 復習テスト",output:"both"});
   renderAll();setStatus("generationStatus",q.config.count+"問の復習テストを作成しました。");document.querySelector(".preview").scrollIntoView({block:"start",behavior:"smooth"});
  }
+ function reviewRelated(){
+  if(dirty()||!E.check(state.quiz).complete)return;
+  const result=E.reviewRelated(state.quiz,state.review,allWords({...state.quiz.config,wordMode:"auto"},false));
+  if(!result.quiz){
+   const details=result.missing?.map(r=>r.kanji+"（"+formatName[r.type]+"）").join("、");
+   setStatus("relatedStatus",result.error+(details?" 対象："+details+"。":"")+" 元のテストはそのままです。条件を変更するか、同じ問題で復習してください。",true);
+   return;
+  }
+  const q=result.quiz;
+  if(!confirm("選んだ問題の漢字から別の熟語で "+q.config.count+" 問の類題を作成します。元のテストを残すには先に保存してください。続けますか？"))return;
+  const oldTitle=state.layout.title.trim();
+  closeEditor();moveMode=false;moveFrom=-1;state.quiz=q;state.config=jsonCopy(q.config);state.review=[];state.saveName="";countFree=![10,50].includes(q.config.count);pageIndex=0;
+  state.layout=normalizeLayout({...state.layout,title:oldTitle?text(oldTitle+"（類題）"):"漢字 類題復習テスト",output:"both"});
+  renderAll();setStatus("generationStatus",q.config.count+"問の類題を作成しました。前回と異なる語を使い、選んだ出題漢字をすべて復習します。");
+  document.querySelector(".preview").scrollIntoView({block:"start",behavior:"smooth"});
+ }
  function practice(onlyReview=false){
   const q=state.quiz;if(!q||dirty()||!E.check(q).complete)return;
   const selected=onlyReview?E.reviewQuestions(q,state.review):q.questions;
@@ -672,7 +690,7 @@
  }
  const actions={
   generate:()=>generate(),"empty-test":startEmpty,"edit-close":closeEditor,"edit-apply":()=>applyEdit(false),"edit-apply-bank":()=>applyEdit(true),"open-bank":()=>{$("bankBox").open=true;$("bankBox").scrollIntoView({block:"nearest",behavior:"smooth"});$("bankSearch").focus({preventScroll:true});},reroll:()=>generate({reroll:true}),retry,variant,practice:()=>practice(false),dictionary,"add-words":addWords,
-  "review-test":reviewTest,"review-practice":()=>practice(true),
+  "review-test":reviewTest,"review-related":reviewRelated,"review-practice":()=>practice(true),
   "review-clear":()=>{state.review=[];renderQuiz();persist();},
   "review-all":()=>{if(!dirty()&&E.check(state.quiz).complete){state.review=state.quiz.questions.map(E.reviewKey);renderQuiz();persist();}},
   "clear-kanji":()=>setConfig("kanji",[]),"select-words":()=>setConfig("wordIds",unique([...state.config.wordIds,...visibleWords.slice(0,1000).map(w=>w.id)])),"clear-words":()=>setConfig("wordIds",[]),

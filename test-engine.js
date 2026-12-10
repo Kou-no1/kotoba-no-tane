@@ -278,6 +278,49 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   return {config,targets,questions:selected.map(q=>({...q,word:{...q.word},covered:q.covered.slice(),locked:false})),available:selected.length,targetShortage:0,missing:[],uncovered:[],variant:"A"};
  }
 
+ // Build a new test from selected questions, covering each selected kanji in its
+ // original question type. Never silently widen the range or reuse an old surface.
+ function reviewRelated(quiz,keys,words,rng=Math.random){
+  const selected=reviewQuestions(quiz,keys);
+  if(!selected.length)return {error:"復習する問題を選んでください。"};
+  const original=normalize(quiz.config),range=new Set(targetRange(original));
+  const requirements=[],seen=new Set();
+  for(const q of selected)for(const k of q.covered){
+   const key=JSON.stringify([q.type,k]);
+   if(range.has(k)&&!seen.has(key)){seen.add(key);requirements.push({type:q.type,kanji:k});}
+  }
+  if(!requirements.length)return {error:"復習する漢字がありません。"};
+  if(requirements.length>100)return {error:"類題が100問を超えます。復習する問題を減らしてください。",required:requirements.length};
+  // Mixed tests keep reading slots first, just like the existing generator.
+  requirements.sort((a,b)=>Number(b.type==="read")-Number(a.type==="read"));
+  const targets=unique(requirements.map(x=>x.kanji)),types=unique(requirements.map(x=>x.type));
+  const config=normalize({...original,format:types.length===1?types[0]:"mix",count:requirements.length,readCount:requirements.filter(x=>x.type==="read").length,kanjiMode:"manual",kanji:targets,wordMode:"auto",wordIds:[]});
+  const previous=new Set(quiz.questions.filter(Boolean).map(q=>q.word.w));
+  const options=shuffle(candidates(config,words,targets).filter(q=>!previous.has(q.word.w)&&q.word.source!=="辞書候補"),rng);
+  const pools=requirements.map(r=>options.filter(q=>q.type===r.type&&q.covered.includes(r.kanji)));
+  // Maximum bipartite matching: one distinct new surface per target/type.
+  // A flexible slot can yield its word to a more constrained slot.
+  const owners=new Map(),assigned=Array(requirements.length).fill(null);
+  function assign(i,visited){
+   for(const q of pools[i]){
+    const surface=q.word.w;
+    if(visited.has(surface))continue;
+    visited.add(surface);
+    const old=owners.get(surface);
+    if(old===undefined||assign(old,visited)){
+     owners.set(surface,i);assigned[i]=q;return true;
+    }
+   }
+   return false;
+  }
+  const order=requirements.map((_,i)=>i).sort((a,b)=>pools[a].length-pools[b].length);
+  for(const i of order)assign(i,new Set());
+  const missing=requirements.filter((_,i)=>!assigned[i]);
+  if(missing.length)return {error:"別の熟語だけでは "+missing.length+" 問不足しています。",required:requirements.length,missing};
+  const result={config,targets,questions:assigned,available:unique(options.map(q=>q.word.w)).length,targetShortage:0,missing:[],uncovered:[],variant:"A"};
+  return {quiz:result,required:requirements.length};
+ }
+
  // Paper direction and writing direction are independent. Never reduce requested answer-cell size.
  function printColumnOptions(layout,paperWidth,n){
   const vertical=layout.direction==="vertical",compact=layout.density==="compact"&&!layout.support,available=Math.max(20,paperWidth-18),cell=Number(layout.cell)||13;
@@ -287,6 +330,6 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const options=compact?unique([balanced,maximum,Math.max(1,maximum-1),conventional,Math.max(1,Math.floor(conventional/2)),1]):unique([conventional,maximum,Math.max(1,conventional-1),Math.max(1,Math.floor(conventional/2)),1]);
   return options.filter(c=>c>0&&c<=n);
  }
- return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry,moveQuestion,verticalLines};
+ return {normalize,normalizeWord,targetRange,filterWords,typeList,candidates,selectTargets,generate,replace,points,check,shuffle,reviewKey,reviewQuestions,reviewSubset,reviewRelated,printColumnOptions,coverage,writingClue,restoreQuestion,normalizeSentence,unitConfig,applyUnit,teacherQuestion,editQuestion,emptyQuiz,questionEntry,moveQuestion,verticalLines};
 }
 const TestEngine=createTestEngine({gradeMap,gradeOf,isKanji,wordId});

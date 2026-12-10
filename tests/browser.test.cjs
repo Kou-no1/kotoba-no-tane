@@ -175,6 +175,19 @@ async function main(){
    assert.equal(kun.answer,"走");
    await page.reload();
    assert.equal((await draft(page)).quiz.questions[0].prompt,kun.prompt);
+   // Related-word review preserves the target and format, not the old surface.
+   await click(page,'[data-review="0"]');
+   assert.equal(await page.locator('[data-action="review-related"]').isDisabled(),false);
+   await click(page,'[data-action="review-related"]');
+   const related=(await draft(page)).quiz;
+   assert.equal(related.config.count,1);
+   assert.equal(related.config.format,"sentence");
+   assert.equal(related.targets.join(""),"走");
+   assert.equal(related.questions[0].answer,"走");
+   assert.notEqual(related.questions[0].word.w,"走る");
+   assert.equal(await page.locator("#printTest").isDisabled(),false);
+   await page.reload();
+   assert.deepEqual((await draft(page)).quiz.questions[0],related.questions[0]);
    // Whole-word reading: explicit mode, two answer cells, save and reopen.
    await page.locator("#kanjiInput").fill("明日");
    await click(page,'[data-action="empty-test"]');
