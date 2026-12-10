@@ -85,7 +85,7 @@ function inventory({words,gradeOf},report) {
  }
  return words.map(w=>{
   const grade=gradeOf(w.w),codes=[...(issues.get(w.id)??[])].sort();
-  return {id:w.id,word:w.w,reading:w.r,meaning:w.m,subject:w.subject,grade,parts:w.sentence?.parts.join(" / ")??"",template:w.sentence?.template??"",contextGrade:w.sentence?gradeOf(w.sentence.template.replace("{}","")):"",reviewCodes:codes.join(" / "),status:!w.sentence?"文章形式なし・読み分割要検討":"内容校閲対象"};
+  return {id:w.id,word:w.w,reading:w.r,meaning:w.m,subject:w.subject,grade,parts:w.sentence?.mode==="whole"?"語全体（分割なし）":w.sentence?.parts.join(" / ")??"",template:w.sentence?.template??"",contextGrade:w.sentence?gradeOf(w.sentence.template.replace("{}","")):"",reviewCodes:codes.join(" / "),status:!w.sentence?"文章形式なし・読み分割要検討":"内容校閲対象"};
  });
 }
 

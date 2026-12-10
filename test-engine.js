@@ -16,7 +16,15 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
  const toKata=s=>s.replace(/[\u3041-\u3096]/g,k=>String.fromCharCode(k.charCodeAt(0)+0x60));
  function normalizeSentence(raw,surface,reading){
   if(!raw||!Array.isArray(raw.parts)||typeof raw.template!=="string"||!chars(surface).every(k=>isKanji(k)||/^[\p{Script=Hiragana}\p{Script=Katakana}ー]$/u.test(k)))return null;
-  const parts=raw.parts.map(x=>cleanText(x,15)),template=cleanText(raw.template,100);
+  const template=cleanText(raw.template,100);
+  if(template.split("{}").length!==2||template.replace("{}","").includes("{")||template.replace("{}","").includes("}")||!/。$/.test(template))return null;
+  // An explicitly registered whole-word reading cannot be split into per-character readings.
+  if(raw.mode==="whole"){
+   if(raw.parts.length!==0||chars(surface).length<2||!chars(surface).every(isKanji))return null;
+   return {mode:"whole",parts:[],template};
+  }
+  if(raw.mode!==undefined)return null;
+  const parts=raw.parts.map(x=>cleanText(x,15));
   if(parts.length!==chars(surface).length||parts.some(x=>!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(x))||toHira(parts.join(""))!==toHira(reading))return null;
   if(chars(surface).some((k,i)=>!isKanji(k)&&toHira(k)!==toHira(parts[i])))return null;
   if(template.split("{}").length!==2||template.replace("{}","").includes("{")||template.replace("{}","").includes("}")||!/。$/.test(template))return null;
@@ -54,6 +62,13 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   const {template,parts}=w.sentence,[before,after]=template.split("{}");
   if(gradeOf(before+after)>maxGrade)return null;
   const context=before+after,characters=chars(w.w);
+  if(w.sentence.mode==="whole"){
+   // No implicit widening: all characters must belong to the selected test range.
+   const selected=unique(characters);
+   if(selected.some(k=>!targets.has(k)||context.includes(k)))return null;
+   const runs=[{text:before,focus:false},{text:toKata(w.r),focus:true},{text:after,focus:false}].filter(x=>x.text);
+   return {type:"sentence",word:w,prompt:runs.map(x=>x.text).join(""),context:"",answer:w.w,covered:selected,cells:characters.length,locked:false,runs};
+  }
   let selected=unique(characters.filter(k=>targets.has(k)));
   if(chooseOne)selected=selected.filter(k=>!context.includes(k)).slice(0,1);
   if(!selected.length||selected.some(k=>context.includes(k)))return null;
@@ -178,14 +193,15 @@ function createTestEngine({gradeMap,gradeOf,isKanji,wordId}){
   if(!raw||typeof raw.w!=="string"||typeof raw.r!=="string"||chars(raw.w.trim()).length>12||chars(raw.r.trim()).length>40||chars(String(raw.m??"")).length>100)return {error:"表記12文字・読み40文字・意味100文字以内で入力してください。"};
   const word=normalizeWord({...raw,source:"自作"});
   if(!word)return {error:"漢字を含む表記と、かなの読みを入力してください。"};
-  if(raw.sentence&&!word.sentence)return {error:"漢字ごとの読みと例文の{}を確認してください。"};
+  if(raw.sentence&&!word.sentence)return {error:"漢字ごとの読み（または一括）と例文の{}を確認してください。"};
   if(!filterWords(cfg,[word],targets).length)return {error:"現在の学年・対象漢字・熟語の条件に合いません。"};
   const allowed=unique(chars(word.w).filter(k=>targets.includes(k)));
   if(!allowed.length)return {error:"出題対象の漢字を含む語にしてください。"};
   const partial=type==="target"||type==="sentence";
   const focusKanji=partial?unique(Array.isArray(focus)?focus:allowed):allowed;
   if(!focusKanji.length||focusKanji.some(k=>!allowed.includes(k)))return {error:"出題する漢字を1字以上選んでください。"};
-  if(type==="sentence"&&!word.sentence)return {error:"漢字ごとの読み（/区切り）と例文（{}を1か所）を入力してください。"};
+  if(type==="sentence"&&!word.sentence)return {error:"漢字ごとの読み（/区切り）または一括と、例文（{}を1か所）を入力してください。"};
+  if(type==="sentence"&&word.sentence.mode==="whole"&&chars(word.w).some(k=>!focusKanji.includes(k)))return {error:"語全体の出題には、すべての漢字を出題範囲に含めてください。"};
   if((type==="write"||type==="target"||type==="read"&&chars(word.w).length===1)&&!word.m)return {error:"意味・文脈を入力してください。"};
   const q=makeQuestion(word,type,new Set(focusKanji),type==="read"&&!!word.m,false,cfg.knownOnly?Math.max(...cfg.grades):7);
   if(!q)return {error:"文章内に正答漢字または未習漢字がないか、読みの分割が正しいか確認してください。"};

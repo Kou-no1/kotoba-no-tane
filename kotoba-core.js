@@ -8200,3 +8200,72 @@ async function getDictionaryJSON(path){
   word.sentence={...word.sentence,template:edit.template};
  }
 }
+
+// v0.39: whole-word readings; never assign a guessed reading to individual kanji.
+{
+ const rows=[
+  [
+    "海原",
+    "うなばら",
+    "広い{}に船がうかぶ。"
+  ],
+  [
+    "明日",
+    "あした",
+    "きょうは雨だが、{}ははれるといいな。"
+  ],
+  [
+    "明後日",
+    "あさって",
+    "きょうが月ようびなら、{}は水ようびだ。"
+  ],
+  [
+    "七夕",
+    "たなばた",
+    "たんざくにねがいをかく{}がたのしみだ。"
+  ],
+  [
+    "大人",
+    "おとな",
+    "子どもも{}もたのしめる。"
+  ],
+  [
+    "二人",
+    "ふたり",
+    "ともだちと{}であそぶ。"
+  ],
+  [
+    "一人",
+    "ひとり",
+    "きょうは{}で本をよむ。"
+  ],
+  [
+    "昨日",
+    "きのう",
+    "きょうは晴れたが、{}は雨だった。"
+  ],
+  [
+    "博士",
+    "はかせ",
+    "科学の{}が研究について話す。"
+  ],
+  [
+    "刷毛",
+    "はけ",
+    "ペンキをぬるときに{}を使う。"
+  ],
+  [
+    "梅雨",
+    "つゆ",
+    "じめじめした{}の時期が始まる。"
+  ]
+];
+ const byId=new Map(builtins.map(w=>[w.id,w]));
+ for(const [surface,reading,template] of rows){
+  const word=byId.get(wordId(surface,reading));
+  if(!word||word.sentence)throw new Error("Unexpected whole-word reading: "+surface);
+  const context=template.replace("{}","");
+  if(template.split("{}").length!==2||gradeOf(context)>gradeOf(surface)||Array.from(surface).some(k=>context.includes(k)))throw new Error("Invalid whole-word context: "+surface);
+  word.sentence={mode:"whole",parts:[],template};
+ }
+}

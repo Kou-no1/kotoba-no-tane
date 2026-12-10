@@ -175,6 +175,25 @@ async function main(){
    assert.equal(kun.answer,"走");
    await page.reload();
    assert.equal((await draft(page)).quiz.questions[0].prompt,kun.prompt);
+   // Whole-word reading: explicit mode, two answer cells, save and reopen.
+   await page.locator("#kanjiInput").fill("明日");
+   await click(page,'[data-action="empty-test"]');
+   await page.locator("#editWord").fill("明日");
+   await page.locator("#editReading").fill("あした");
+   await page.locator("#editMeaning").fill("今日の次の日");
+   await click(page,"#editWholeWord");
+   await page.locator("#editSentence").fill("{}ははれるといいな。");
+   assert.equal(await page.locator("#editParts").inputValue(),"一括");
+   assert.equal(await page.locator('[data-edit-focus="明"]').isDisabled(),true);
+   await click(page,'[data-action="edit-apply-bank"]');
+   const whole=(await draft(page)).quiz.questions[0];
+   assert.equal(whole.prompt,"アシタははれるといいな。");
+   assert.equal(whole.answer,"明日");
+   assert.equal(whole.cells,2);
+   assert.equal(whole.word.sentence.mode,"whole");
+   assert.equal(await page.locator("#printTest").isDisabled(),false);
+   await page.reload();
+   assert.deepEqual((await draft(page)).quiz.questions[0],whole);
    await page.goto(origin+"/guide.html");
    assert.equal(await page.locator("h1").count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);

@@ -246,7 +246,7 @@
  function fillEditor(q){
   const word=q?.word||{};
   $("editWord").value=word.w||"";$("editReading").value=word.r||"";$("editMeaning").value=word.m||"";
-  $("editParts").value=word.sentence?.parts.join("/")||"";$("editSentence").value=word.sentence?.template||"";
+  $("editParts").value=word.sentence?.mode==="whole"?"一括":word.sentence?.parts.join("/")||"";$("editSentence").value=word.sentence?.template||"";
   const subject=state.config.subject==="all"?(word.subject||"国語"):state.config.subject;
   editSession.subject=["国語","理科","社会","算数","生活","その他"].includes(subject)?subject:"その他";
   editSession.focus=q?.focusKanji?.slice()||q?.covered?.slice()||[];
@@ -271,14 +271,17 @@
  function editorWord(){
   const w=$("editWord").value.trim(),r=$("editReading").value.trim(),m=$("editMeaning").value.trim(),parts=$("editParts").value.trim(),template=$("editSentence").value.trim();
   const keepSentence=editSession.type==="sentence"||w===editSession.initialWord&&r===editSession.initialReading&&!!parts&&!!template;
-  return {w,r,m,subject:editSession.subject,source:"自作",...(keepSentence&&(parts||template)?{sentence:{parts:parts.split("/").map(x=>x.trim()),template}}:{})};
+  return {w,r,m,subject:editSession.subject,source:"自作",...(keepSentence&&(parts||template)?{sentence:parts==="一括"?{mode:"whole",parts:[],template}:{parts:parts.split("/").map(x=>x.trim()),template}}:{})};
  }
  function updateEditor(resetFocus=false){
   if(!editSession)return;
   const e=editSession,raw=editorWord(),available=unique(chars(raw.w).filter(k=>e.quiz.targets.includes(k)));
-  if(resetFocus){const selected=e.focus.filter(k=>available.includes(k));e.focus=selected.length?selected:available.slice(0,1);}
+  const whole=e.type==="sentence"&&raw.sentence?.mode==="whole";
+  $("editWholeWord").setAttribute("aria-pressed",String(whole));
+  if(whole)e.focus=available.slice();
+  else if(resetFocus){const selected=e.focus.filter(k=>available.includes(k));e.focus=selected.length?selected:available.slice(0,1);}
   else e.focus=e.focus.filter(k=>available.includes(k));
-  $("editFocusChoices").innerHTML=available.map(k=>'<button data-edit-focus="'+esc(k)+'" aria-pressed="'+e.focus.includes(k)+'">'+esc(k)+'</button>').join("")||'<span class="hint">範囲内の漢字を含む語を入力してください。</span>';
+  $("editFocusChoices").innerHTML=available.map(k=>'<button data-edit-focus="'+esc(k)+'" aria-pressed="'+e.focus.includes(k)+'" '+(whole?'disabled':'')+'>'+esc(k)+'</button>').join("")||'<span class="hint">範囲内の漢字を含む語を入力してください。</span>';
   $("editSubjectChoices").innerHTML=["国語","理科","社会","算数","生活","その他"].map(v=>'<button data-edit-subject="'+esc(v)+'" aria-pressed="'+(e.subject===v)+'" '+(state.config.subject!=="all"&&v!==state.config.subject?"disabled":"")+'>'+esc(v)+'</button>').join("");
   const result=E.editQuestion(e.quiz,e.index,raw,e.focus);
   const q=result.question;
@@ -393,7 +396,7 @@
  function addWords(){
   const rows=$("customWords").value.split(/\r?\n/).filter(s=>s.trim()),added=[],bad=[];
   for(let i=0;i<rows.length;i++){
-   const [w,r,m="",subject="その他",parts="",template=""]=rows[i].split(/[,，\t]/).map(x=>x.trim()),word=E.normalizeWord({w,r,m,subject,source:"自作",...(parts&&template?{sentence:{parts:parts.split("/"),template}}:{})});
+   const [w,r,m="",subject="その他",parts="",template=""]=rows[i].split(/[,，\t]/).map(x=>x.trim()),word=E.normalizeWord({w,r,m,subject,source:"自作",...(parts&&template?{sentence:parts==="一括"?{mode:"whole",parts:[],template}:{parts:parts.split("/"),template}}:{})});
    if(!word||((parts||template)&&!word.sentence)){bad.push(i+1);continue;}added.push(word);
   }
   if(!added.length){setStatus("dictionaryStatus","追加できる語がありません。熟語・読みを確認してください。",true);return;}
@@ -712,6 +715,7 @@
   else if(d.action&&actions[d.action])actions[d.action]();
  });
  $("editWord").addEventListener("input",()=>updateEditor(true));
+ $("editWholeWord").addEventListener("click",()=>{if(!editSession)return;const field=$("editParts");field.value=field.value==="一括"?"":"一括";updateEditor(true);if(!field.value)field.focus();});
  for(const id of ["editReading","editMeaning","editParts","editSentence"])$(id).addEventListener("input",()=>updateEditor());
  $("bankSearch").addEventListener("input",e=>{bankSearch=e.target.value;renderBank();});
  $("customCount").addEventListener("change",e=>{setConfig("count",e.target.value===""?state.config.count:Number(e.target.value));e.target.value=state.config.count;});
