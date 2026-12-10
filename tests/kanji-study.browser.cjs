@@ -13,6 +13,14 @@ async function main(){
    await page.locator('[data-kanji="海"]').click();
    assert.equal(await page.locator("#strokeCount").textContent(),"9画");
    assert.match(await page.locator("#radical").textContent(),/氵/);
+   assert.ok(await page.locator("#comparePanel").isVisible());
+   assert.ok(await page.locator('[data-compare="毎"]').isVisible());
+   await page.evaluate(()=>{window.print=()=>{};});
+   await page.locator("#printPractice").click();
+   assert.equal(await page.locator("#practicePrint .print-step").count(),9);
+   assert.equal(await page.locator("#practicePrint .print-cell").count(),8);
+   if(width===1440){await page.emulateMedia({media:"print"});assert.ok(await page.locator("#practicePrint").isVisible());const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");await page.emulateMedia({media:"screen"});}
+   await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    assert.ok(await page.locator(".word-card").count()>0);
    const before=await page.locator("#wordCount").textContent();
    await page.locator("#allWords").click();
@@ -29,6 +37,9 @@ async function main(){
    await page.locator("#play").click();
    await page.waitForFunction(()=>document.querySelectorAll("#diagram path").length>9);
    await page.locator("#play").click();
+   await page.locator("#sameRadical").click();
+   assert.equal(await page.locator('[data-radical="水"]').getAttribute("aria-pressed"),"true");
+   assert.ok(await page.locator('[data-kanji="海"]').isVisible());
    await page.locator("#query").fill("");
    await page.locator('[data-grade="6"]').click();
    assert.match(await page.locator("#listCount").textContent(),/^191字/);
@@ -56,8 +67,14 @@ async function main(){
    await page.locator("#fullData").setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from("{}")});
    await page.waitForFunction(()=>document.getElementById("importStatus").textContent.startsWith("読込失敗"));
    assert.equal(await page.locator("#strokeUnavailable").isVisible(),true);
-   await page.locator("#fullData").setInputFiles(full);
-   await page.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+   await page.locator("#fullData").waitFor({state:"visible"});
+   await page.waitForFunction(()=>!document.getElementById("fullData").disabled);
+   const bytes=await fs.readFile(full);
+   assert.equal(require("node:crypto").createHash("sha256").update(bytes).digest("hex"),"8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6");
+   await page.locator("#fullData").setInputFiles({name:"strokes.json",mimeType:"application/json",buffer:bytes});
+   await page.waitForFunction(()=>["success","error"].includes(document.getElementById("importStatus").dataset.state));
+   assert.equal(await page.locator("#importStatus").getAttribute("data-state"),"success",await page.locator("#importStatus").textContent());
+   assert.match(await page.locator("#dataStatus").textContent(),/1,026 \/ 1,026字/);
    assert.equal(await page.locator("#strokeCount").textContent(),"14画");
    assert.equal(await page.locator("#strokeUnavailable").isVisible(),false);
    assert.equal(await page.evaluate(()=>localStorage.length),0);

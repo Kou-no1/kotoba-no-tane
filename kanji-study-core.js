@@ -25,9 +25,40 @@ const KanjiStudyCore=(()=>{
   return words.filter(w=>typeof w.w==="string"&&w.w.includes(kanji)&&gradeOf(w.w)<=maxGrade)
    .map(w=>({id:w.id,word:w.w,reading:w.r,meaning:w.m,subject:w.subject,example:w.sentence&&gradeOf(w.sentence.template.replace("{}",""))<=maxGrade?w.sentence.template.replace("{}",w.w):""}));
  }
+ // Use the source's general or traditional classification, not arbitrary visible components.
+ function radicalKeys(record){
+  return [...new Set((record?.radicals??[]).filter(r=>r.kind==="general"||r.kind==="tradit").map(r=>r.original||r.element).filter(Boolean))];
+ }
+ function radicalGroups(data,curriculum,grade=0){
+  const groups=new Map();
+  for(const [k,g] of curriculum){
+   if(grade&&g!==grade)continue;
+   for(const key of radicalKeys(data?.characters[k])){
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(k);
+   }
+  }
+  return [...groups].map(([radical,kanji])=>({radical,kanji})).sort((a,b)=>b.kanji.length-a.kanji.length||a.radical.localeCompare(b.radical,"ja"));
+ }
+ // Original observation prompts, not claims about etymology or interchangeable meanings.
+ const comparisons=[
+  {kanji:["土","士"],hint:"上下の横画の長さを比べよう。土は下、士は上が長い。"},
+  {kanji:["未","末"],hint:"上の二本の横画の長さを比べよう。未は二本目、末は一本目が長い。"},
+  {kanji:["日","目"],hint:"四角の内側の横画を数えよう。"},
+  {kanji:["人","入"],hint:"二本の画がどこから始まり、どのように交わるか見よう。"},
+  {kanji:["木","本"],hint:"本には木の下の方に短い横画がある。"},
+  {kanji:["大","犬","太"],hint:"点があるか、ある場合はどこにあるか比べよう。"},
+  {kanji:["白","百"],hint:"百のいちばん上の横画に注目しよう。"},
+  {kanji:["王","玉"],hint:"玉の右下の点に注目しよう。"},
+  {kanji:["千","干"],hint:"最初の画の向きと長さを比べよう。"},
+  {kanji:["晴","清","情"],hint:"右側に青がある。左側の部品を見分けよう。"},
+  {kanji:["海","毎"],hint:"海の左側にある三つの画と、右側の形を比べよう。"},
+  {kanji:["問","間","聞"],hint:"門の内側にある部品を比べよう。"}
+ ];
+ function comparisonFor(k,curriculum){return comparisons.filter(x=>x.kanji.includes(k)).map(x=>({hint:x.hint,kanji:x.kanji.filter(v=>curriculum.has(v))})).filter(x=>x.kanji.length>=2);}
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,step};
+ return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;
