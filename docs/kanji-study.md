@@ -39,3 +39,28 @@ KanjiVG r20250816（安定版を選択。最新プレリリースに自動追従
 
 ## v0.46 印刷回帰試験
 PDF生成で発火するafterprint後に寸法を測定していた試験を修正。紙面のサイズは変更しない。実寸、ページ構成、色・線幅、書字欄、文字の安全領域を機械検査し、描画された全ページの目視確認は別工程とする。
+
+
+## 全字正式同梱の準備（2026-12-10）
+
+- 開発用ブランチ feature/full-kanji-bundle-prep。mainや既存学習記録は変更しない。
+- CI成果物から取得した r20250816 の strokes.json（1,701,630 bytes）は固定 SHA-256 と一致。全1,026字、9,662画。学年配当・出典ファイル名・部首・配当学年までの教材語彙の欠落0件。前進と後退それぞれ9,662回のロジック試験と端点試験に合格（取得済み確認版上のNode.js検証）。
+- scripts/prepare-full-kanji.cjs は置換前の確認、--applyによる1ファイル置換、再実行時の同一データ保持、改変データ拒否をローカルの12字試験コピーで確認済み。
+- 12字の回帰試験は原本から再生成した独立fixtureを使用する。全字版に置換後も試作の読込・失敗時維持を試験できる。
+- tests/kanji-study-full.test.cjs は全字の構造と操作ロジック、語彙・部首・配当・出典を検証する。tests/kanji-study-all.browser.cjs は全1,026字についてブラウザの手動・自動再生の各9,662ステップ、表示パス、操作状態、データ保存なしを検証するよう、既存のfull QAに接続した。
+- ブラウザ試験は新規追加分未実行（ローカルChromiumのアクセス制限）。CIと実機で確認する。字形・筆順の教育上の正確性を証明するものではない。
+- 全字JSONのGitHubへの直接同梱・本番反映はまだ行っていない。
+
+### 同梱手順（開発ブランチのみ）
+
+CIの kanji-study-full-data ZIP を展開し、リポジトリルートから次を実行する。
+
+```sh
+node scripts/prepare-full-kanji.cjs /path/to/strokes.json
+node scripts/prepare-full-kanji.cjs /path/to/strokes.json --apply
+node tests/kanji-study.test.cjs
+node tests/kanji-study-full.test.cjs
+git diff --stat
+```
+
+変更対象は data/kanjivg/strokes.json のみとする。NOTICE.md を保持し、全件CI・4幅表示・紙面検証・教育的レビューの結果を確認するまでmainへは反映しない。
