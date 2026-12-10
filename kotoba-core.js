@@ -4585,3 +4585,15 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.34 final fourth-grade entry.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`右大臣|う/だい/じん|昔の朝ていで政治を行う高い役目の一つ|昔の都で{}という役目があった。|社会`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
