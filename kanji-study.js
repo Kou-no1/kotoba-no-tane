@@ -2,7 +2,7 @@
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
- let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
+ let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto",pack=[],visibleKeys=[];
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -64,18 +64,17 @@
   });
   $("radicalFilters").replaceChildren(...buttons);
  }
- function practicePrint(){
-  const r=record();if(!r)return;
-  stop();
+ function worksheetPages(k){
+  const r=data.characters[k];
   const size=printSize==="large"||printSize==="auto"&&r.grade<=2?"large":"standard";
-  const sheet=$("practicePrint"),id="B48-STROKE-"+selected.codePointAt(0).toString(16).padStart(5,"0").toUpperCase(),credit="筆順図：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0 / https://kanjivg.tagaini.net/（抽出・再構成）";
-  const words=C.examples(builtins,selected,r.grade,gradeOf).slice(0,3);
-  const comparison=C.comparisonFor(selected,curriculum).find(g=>g.kanji.every(k=>data?.characters[k]));
+  const id="B48-STROKE-"+k.codePointAt(0).toString(16).padStart(5,"0").toUpperCase(),credit="筆順図：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0 / https://kanjivg.tagaini.net/（抽出・再構成）";
+  const words=C.examples(builtins,k,r.grade,gradeOf).slice(0,3);
+  const comparison=C.comparisonFor(k,curriculum).find(g=>g.kanji.every(v=>data?.characters[v]));
   function sheetPage(title,kind){
    const p=node("article","","worksheet-page");
-   p.dataset.kind=kind;p.dataset.worksheetId=id;
+   p.dataset.kind=kind;p.dataset.worksheetId=id;p.dataset.kanji=k;
    const hd=node("div","","worksheet-head");
-   hd.append(node("p","ことばのたね　｜　漢字ミニ図鑑　｜　"+id,"worksheet-brand"),node("h1",title),node("p","小学"+r.grade+"年　"+selected+"　"+r.strokeCount+"画"+(kind==="student"?"　　名前：________________":"　　指導・確認用"),"worksheet-meta"));
+   hd.append(node("p","ことばのたね　｜　漢字ミニ図鑑　｜　"+id,"worksheet-brand"),node("h1",title),node("p","小学"+r.grade+"年　"+k+"　"+r.strokeCount+"画"+(kind==="student"?"　　名前：________________":"　　指導・確認用"),"worksheet-meta"));
    p.append(hd);
    return p;
   }
@@ -135,8 +134,35 @@
    if(!words.length)language.append(node("p","教材語彙は未登録です。辞書や教科書で確認してください。"));
    teacher.append(language,node("p",credit,"print-credit"));pages.push(teacher);
   }
+  return pages;
+ }
+ function printWorksheets(keys){
+  const plan=C.practicePlan(data,curriculum,keys);
+  if(plan.error){$("packStatus").textContent=plan.error;return;}
+  stop();
+  const pages=plan.keys.flatMap(worksheetPages),sheet=$("practicePrint");
+  // Keep the pupil's packet separate from the answer key when printing a group.
+  pages.sort((a,b)=>Number(a.dataset.kind==="answer")-Number(b.dataset.kind==="answer"));
   sheet.dataset.tone=printTone;sheet.replaceChildren(...pages);
   sheet.hidden=false;window.print();
+ }
+ function practicePrint(){if(record())printWorksheets([selected]);}
+ function renderPack(){
+  $("packList").replaceChildren(...pack.map(k=>{
+   const b=node("button",k+" ×","pack-chip");b.type="button";b.dataset.packRemove=k;b.setAttribute("aria-label",k+"を練習から外す");
+   b.addEventListener("click",()=>{pack=pack.filter(v=>v!==k);renderPack();$("packStatus").textContent=k+"を外しました。";});return b;
+  }));
+  if(!pack.length)$("packList").append(node("span","まだ選んでいません。","note"));
+  $("packClear").disabled=!pack.length;$("packPrint").disabled=!pack.length||!!C.practicePlan(data,curriculum,pack).error;
+  $("packAddCurrent").disabled=!record()||pack.includes(selected)||pack.length>=6;
+  $("packAddCurrent").textContent=pack.includes(selected)?"追加済み":"まとめ練習に追加";
+  $("packAddVisible").disabled=!visibleKeys.length;
+  $("packSettings").textContent=pack.length+" / 6字　｜　予定 "+pack.length*(printMode==="both"?2:1)+"ページ　｜　"+(printMode==="both"?"児童用＋解説":"児童用のみ")+"　｜　"+(printTone==="mono"?"白黒":"カラー")+"　｜　"+(printSize==="large"?"28mm":printSize==="standard"?"21mm":"学年に合わせる");
+ }
+ function addPack(keys){
+  const next=[...new Set([...pack,...keys])],plan=C.practicePlan(data,curriculum,next);
+  if(plan.error){$("packStatus").textContent=plan.error+"。現在の選択はそのままです。";return;}
+  pack=plan.keys;renderPack();$("packStatus").textContent=pack.length+"字を選びました。";
  }
  function choose(k){
   if(!curriculum.has(k))return;
@@ -147,7 +173,7 @@
   $("radical").textContent=radicals.length?"部首（参考）："+radicals.join("・"):"部首情報：データ未読込";
   $("sourceLink").hidden=!r;
   $("practiceOptions").hidden=!r;$("sameRadical").hidden=!C.radicalKeys(r).length;
-  updatePrintSize();
+  updatePrintSize();renderPack();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
   render();renderWords();renderCompare();
@@ -155,13 +181,14 @@
  function choices(){
   stop();renderRadicals();const keys=C.catalogue(curriculum,grade,$("query").value).filter(k=>!radicalFilter||C.radicalKeys(data?.characters[k]).includes(radicalFilter)),last=Math.max(0,Math.ceil(keys.length/PAGE)-1);
   page=Math.min(Math.max(0,page),last);
+  visibleKeys=keys;
   const shown=keys.slice(page*PAGE,(page+1)*PAGE);
   $("kanjiList").replaceChildren(...shown.map(k=>{const b=document.createElement("button");b.type="button";b.textContent=k;b.dataset.kanji=k;b.dataset.ready=String(!!data?.characters[k]);b.setAttribute("aria-pressed",String(k===selected));b.setAttribute("aria-label",k+(data?.characters[k]?"、筆順あり":"、筆順未読込"));b.addEventListener("click",()=>choose(k));return b;}));
   $("empty").hidden=keys.length!==0;
   $("listCount").textContent=keys.length+"字（点線は筆順データ未読込）";
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
-  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;return;}
+  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;renderPack();return;}
   choose(shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
@@ -180,17 +207,21 @@
  }
  $("query").addEventListener("input",()=>{page=0;choices();});
  $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
- const setPrintMode=v=>{printMode=v;$("practiceStudent").setAttribute("aria-pressed",String(v==="student"));$("practiceBoth").setAttribute("aria-pressed",String(v==="both"));};
- const setPrintTone=v=>{printTone=v;$("practiceColor").setAttribute("aria-pressed",String(v==="color"));$("practiceMono").setAttribute("aria-pressed",String(v==="mono"));};
+ const setPrintMode=v=>{printMode=v;$("practiceStudent").setAttribute("aria-pressed",String(v==="student"));$("practiceBoth").setAttribute("aria-pressed",String(v==="both"));renderPack();};
+ const setPrintTone=v=>{printTone=v;$("practiceColor").setAttribute("aria-pressed",String(v==="color"));$("practiceMono").setAttribute("aria-pressed",String(v==="mono"));renderPack();};
  function updatePrintSize(){
   for(const [id,v] of [["practiceAutoSize","auto"],["practiceLarge","large"],["practiceStandard","standard"]])$(id).setAttribute("aria-pressed",String(printSize===v));
   const r=record(),large=printSize==="large"||printSize==="auto"&&r?.grade<=2;
   $("practiceSizeInfo").textContent=large?"28mmのマスを2段に配置します。":"21mmのマスを1段に配置します。";
  }
- for(const [id,v] of [["practiceAutoSize","auto"],["practiceLarge","large"],["practiceStandard","standard"]])$(id).addEventListener("click",()=>{printSize=v;updatePrintSize();});
+ for(const [id,v] of [["practiceAutoSize","auto"],["practiceLarge","large"],["practiceStandard","standard"]])$(id).addEventListener("click",()=>{printSize=v;updatePrintSize();renderPack();});
  $("practiceStudent").addEventListener("click",()=>setPrintMode("student"));$("practiceBoth").addEventListener("click",()=>setPrintMode("both"));
  $("practiceColor").addEventListener("click",()=>setPrintTone("color"));$("practiceMono").addEventListener("click",()=>setPrintTone("mono"));
  $("printPractice").addEventListener("click",practicePrint);
+ $("packAddCurrent").addEventListener("click",()=>addPack([selected]));
+ $("packAddVisible").addEventListener("click",()=>addPack(visibleKeys));
+ $("packClear").addEventListener("click",()=>{pack=[];renderPack();$("packStatus").textContent="選択を解除しました。";});
+ $("packPrint").addEventListener("click",()=>printWorksheets(pack));
  window.addEventListener("afterprint",()=>{$("practicePrint").hidden=true;});
  $("pagePrev").addEventListener("click",()=>{page--;choices();});$("pageNext").addEventListener("click",()=>{page++;choices();});
  $("knownWords").addEventListener("click",()=>{wordScope="known";wordLimit=WORD_PAGE;renderWords();});

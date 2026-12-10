@@ -55,6 +55,31 @@ async function main(){
     await page.locator("#practiceAutoSize").click();await page.locator("#practiceStudent").click();await page.locator("#practiceColor").click();
    }
    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   // Batch from a review deep link: add, remove, select across grades, keep pupil and key separate.
+   if(width===1440){
+    await page.locator("#query").fill("海木");
+    await page.locator("#packAddVisible").click();
+    assert.equal(await page.locator("[data-pack-remove]").count(),2);
+    await page.locator('[data-pack-remove="木"]').click();
+    assert.equal(await page.locator("[data-pack-remove]").count(),1);
+    await page.locator('[data-kanji="木"]').click();
+    await page.locator("#packAddCurrent").click();
+    await page.locator("#practiceBoth").click();await page.locator("#practiceMono").click();
+    await page.locator("#packPrint").click();await page.emulateMedia({media:"print"});
+    const sheets=await page.locator(".worksheet-page").evaluateAll(xs=>xs.map(x=>[x.dataset.kind,x.dataset.kanji]));
+    const order=await page.locator("[data-pack-remove]").evaluateAll(xs=>xs.map(x=>x.dataset.packRemove));
+    assert.deepEqual(sheets,[...order.map(k=>["student",k]),...order.map(k=>["answer",k])]);
+    const result=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(result.subarray(0,4).toString(),"%PDF");
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"batch-mono.pdf"),result);}
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    await page.locator("#query").fill("一二三十川山口日");
+    await page.locator("#packAddVisible").click();
+    assert.equal(await page.locator("[data-pack-remove]").count(),2);
+    assert.match(await page.locator("#packStatus").textContent(),/6字まで/);
+    await page.locator("#packClear").click();assert.equal(await page.locator("#packPrint").isDisabled(),true);
+    await page.locator("#practiceStudent").click();await page.locator("#practiceColor").click();
+    await page.locator("#query").fill("海");await page.locator('[data-kanji="海"]').click();
+   }
    assert.ok(await page.locator(".word-card").count()>0);
    const before=await page.locator("#wordCount").textContent();
    await page.locator("#allWords").click();

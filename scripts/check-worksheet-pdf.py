@@ -9,19 +9,20 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
 for pdf in sorted(folder.glob("*.pdf")):
     info = subprocess.check_output(["pdfinfo", str(pdf)], text=True)
     (pdf.with_suffix(".info.txt")).write_text(info, encoding="utf-8")
-    if not re.search(r"^Pages:\s+2\s*$", info, re.M):
-        raise SystemExit(f"{pdf.name}: expected two pages")
+    page_count = 4 if pdf.name == "batch-mono.pdf" else 2
+    if not re.search(r"^Pages:\s+" + str(page_count) + r"\s*$", info, re.M):
+        raise SystemExit(f"{pdf.name}: expected {page_count} pages")
     bounds = subprocess.check_output(["pdftotext", "-bbox-layout", str(pdf), "-"])
     root = ET.fromstring(bounds)
     pages = root.findall(".//{*}page")
-    if len(pages) != 2:
+    if len(pages) != page_count:
         raise SystemExit(f"{pdf.name}: wrong rendered page count")
     for i, page in enumerate(pages):
         w, h = float(page.attrib["width"]), float(page.attrib["height"])
@@ -55,7 +56,7 @@ for pdf in sorted(folder.glob("*.pdf")):
         text = "".join("".join(word.itertext()) for word in words)
         if "KanjiVG" not in text or "B48-STROKE-" not in text:
             raise SystemExit(f"{pdf.name} page {i+1}: missing source or worksheet ID")
-        for cue in (("書き順", "なぞ", "自分") if i == 0 else ("解説", "確認", "言葉")):
+        for cue in (("書き順", "なぞ", "自分") if i < page_count // 2 else ("解説", "確認", "言葉")):
             if cue not in text:
                 raise SystemExit(f"{pdf.name} page {i+1}: missing {cue}")
-    print(f"{pdf.name}: 2 A4 pages, required text and safe-area checks passed")
+    print(f"{pdf.name}: {page_count} A4 pages, required text and safe-area checks passed")

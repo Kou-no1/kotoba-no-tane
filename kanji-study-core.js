@@ -56,9 +56,19 @@ const KanjiStudyCore=(()=>{
   {kanji:["問","間","聞"],hint:"門の内側にある部品を比べよう。"}
  ];
  function comparisonFor(k,curriculum){return comparisons.filter(x=>x.kanji.includes(k)).map(x=>({hint:x.hint,kanji:x.kanji.filter(v=>curriculum.has(v))})).filter(x=>x.kanji.length>=2);}
+ // Validate the complete request before generating any pages. Never silently skip a character.
+ function practicePlan(data,curriculum,requested,limit=6){
+  const keys=[...new Set(Array.isArray(requested)?requested:[])];
+  if(!keys.length)return {error:"練習する漢字を選んでください。"};
+  if(keys.length>limit)return {error:"一度に選べる漢字は"+limit+"字までです。"};
+  if(keys.some(k=>!curriculum.has(k)))return {error:"教育漢字の範囲を確認してください。"};
+  const missing=keys.filter(k=>!data?.characters[k]);
+  if(missing.length)return {error:"筆順データ未読込："+missing.join("、"),missing};
+  return {keys};
+ }
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,step};
+ return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,practicePlan,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;

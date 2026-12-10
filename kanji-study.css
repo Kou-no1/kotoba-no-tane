@@ -39,3 +39,5 @@
  .worksheet-page[data-kind="answer"] .worksheet-glyph{width:36mm}
  .worksheet-page[data-kind="answer"] .worksheet-glyph p{white-space:nowrap}
 }
+
+#practicePack{border-left:5px solid #23364c}.pack-chip{min-width:64px;font-size:20px}#packSettings{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#packStatus{overflow-wrap:anywhere}.print-options .choices button{max-width:100%}

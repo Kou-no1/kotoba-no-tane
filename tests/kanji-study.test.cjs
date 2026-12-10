@@ -43,3 +43,11 @@ assert.ok(C.radicalGroups(data,ctx.gradeMap,2).every(g=>g.kanji.every(k=>ctx.gra
 assert.deepEqual(C.comparisonFor("未",ctx.gradeMap)[0].kanji,["未","末"]);
 assert.equal(C.comparisonFor("海",ctx.gradeMap)[0].kanji.includes("毎"),true);
 console.log("Kanji study catalogue, radical grouping and comparison checks passed");
+
+// A batch must either preserve the exact requested characters or report the reason.
+assert.equal(C.practicePlan(data,ctx.gradeMap,["海","海","木"]).keys.join(""),"海木");
+assert.ok(C.practicePlan(data,ctx.gradeMap,[]).error);
+assert.ok(C.practicePlan(data,ctx.gradeMap,["A"]).error);
+assert.ok(C.practicePlan(data,ctx.gradeMap,Array.from(ctx.gradeMap.keys()).slice(0,7)).error);
+assert.equal(C.practicePlan(data,ctx.gradeMap,["慣"]).missing.join(""),"慣");
+console.log("Batch worksheet selection checks passed");
