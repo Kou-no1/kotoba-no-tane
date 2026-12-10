@@ -1,8 +1,8 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
-const root=path.resolve(__dirname,".."),full=process.env.KOTOBA_STUDY_FULL_JSON,mode=full?"full":"pilot",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
+const root=path.resolve(__dirname,".."),bundled=process.env.KOTOBA_STUDY_BUNDLED==="1",full=bundled?path.join(root,"data/kanjivg/strokes.json"):process.env.KOTOBA_STUDY_FULL_JSON,mode=bundled?"bundled":full?"full":"pilot",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
 const pilotData=require("../scripts/import-kanjivg.cjs").makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js"),true);
-const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=pathname==="/data/kanjivg/strokes.json"?(full?await fs.readFile(full):Buffer.from(JSON.stringify(pilotData))):await fs.readFile(p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=!bundled&&pathname==="/data/kanjivg/strokes.json"?(full?await fs.readFile(full):Buffer.from(JSON.stringify(pilotData))):await fs.readFile(p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
 async function main(){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const browser=await chromium.launch({headless:true}),origin="http://127.0.0.1:"+server.address().port;
