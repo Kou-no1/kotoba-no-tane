@@ -158,6 +158,9 @@
   const targets=new Set(qs.flatMap(q=>q.covered.map(k=>JSON.stringify([q.type,k]))));
   $("reviewStatus").textContent=qs.length+"問を復習対象に選択中"+(targets.size?" ｜ 類題 "+targets.size+"問":"");
   if(!qs.length||disabled)$("relatedStatus").textContent="";
+  const studyLink=$("review-study"),studyKanji=[...new Set(qs.flatMap(q=>q.covered))];
+  studyLink.hidden=disabled||!studyKanji.length;
+  studyLink.href="./kanji-study.html?kanji="+encodeURIComponent(studyKanji.join(""));
   for(const action of ["review-test","review-related","review-practice","review-clear"])document.querySelector('[data-action="'+action+'"]').disabled=disabled||!qs.length;
   document.querySelector('[data-action="review-all"]').disabled=disabled||qs.length===quiz?.questions.length;
  }

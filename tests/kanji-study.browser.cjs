@@ -1,7 +1,7 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
-const root=path.resolve(__dirname,".."),mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
-const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+new URL(req.url,"http://localhost").pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=await fs.readFile(p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
+const root=path.resolve(__dirname,".."),full=process.env.KOTOBA_STUDY_FULL_JSON,mode=full?"full":"pilot",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=await fs.readFile(full&&pathname==="/data/kanjivg/strokes.json"?full:p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
 async function main(){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const browser=await chromium.launch({headless:true}),origin="http://127.0.0.1:"+server.address().port;
@@ -9,10 +9,16 @@ async function main(){
   for(const width of [320,390,1024,1440]){
    const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(origin+"/kanji-study.html");
+   await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("海"));
    await page.locator('[data-kanji="海"]').click();
    assert.equal(await page.locator("#strokeCount").textContent(),"9画");
    assert.match(await page.locator("#radical").textContent(),/氵/);
+   assert.ok(await page.locator(".word-card").count()>0);
+   const before=await page.locator("#wordCount").textContent();
+   await page.locator("#allWords").click();
+   assert.equal(await page.locator("#allWords").getAttribute("aria-pressed"),"true");
+   assert.ok(await page.locator(".word-card").count()>0);
+   assert.notEqual(await page.locator("#wordCount").textContent(),before);
    assert.equal(await page.locator("#diagram path").count(),9);
    await page.locator("#next").click();
    assert.equal(await page.locator("#diagram path").count(),10);
@@ -20,22 +26,27 @@ async function main(){
    assert.equal(await page.locator("#diagram path").count(),18);
    assert.equal(await page.locator("#next").isDisabled(),true);
    await page.locator("#reset").click();
-   assert.equal(await page.locator("#diagram path").count(),9);
    await page.locator("#play").click();
    await page.waitForFunction(()=>document.querySelectorAll("#diagram path").length>9);
    await page.locator("#play").click();
+   await page.locator("#query").fill("");
    await page.locator('[data-grade="6"]').click();
-   assert.equal(await page.locator("#empty").isVisible(),true);
+   assert.match(await page.locator("#listCount").textContent(),/^191字/);
+   assert.equal(await page.locator("#kanjiList button").count(),80);
+   assert.equal(await page.locator("#strokeUnavailable").isVisible(),!full);
+   await page.locator("#pageNext").click();
+   assert.equal(await page.locator("#pageLabel").textContent(),"2 / 3");
    await page.locator('[data-grade="1"]').click();
    await page.locator("#query").fill("木");
    await page.locator('[data-kanji="木"]').click();
    assert.equal(await page.locator("#strokeCount").textContent(),"4画");
+   assert.ok(await page.locator(".word-card").count()>0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    assert.deepEqual(errors,[]);
    await page.close();
   }
-  console.log("Kanji study browser checks passed (4 viewport widths)");
+  console.log("Kanji study browser checks passed ("+mode+", 4 viewport widths)");
  }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

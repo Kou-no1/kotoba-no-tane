@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'kanji-study*'
+      - 'kotoba-core.js'
+      - 'test.html'
+      - 'test-studio.js'
       - 'scripts/import-kanjivg.cjs'
       - 'data/kanjivg/**'
       - 'tests/kanji-study*.cjs'
@@ -45,8 +48,26 @@ jobs:
           node scripts/import-kanjivg.cjs /tmp/kanjivg-source artifacts/kanji-study/strokes.json
           node -e "const d=require('./artifacts/kanji-study/strokes.json');require('./kanji-study-core.js').validate(d);if(!d.complete||Object.keys(d.characters).length!==1026)process.exit(1);console.log('All 1026 entries structurally validated')"
           cp data/kanjivg/NOTICE.md artifacts/kanji-study/
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  artifacts/kanji-study/strokes.json' | sha256sum -c -
+      - name: Test complete catalogue and stroke data
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          KOTOBA_STUDY_FULL_JSON="$PWD/artifacts/kanji-study/strokes.json" node tests/kanji-study.browser.cjs
+      - name: Assemble complete static preview (no deployment)
+        run: |
+          mkdir -p artifacts/full-preview/data/kanjivg
+          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/full-preview/; done
+          cp artifacts/kanji-study/strokes.json data/kanjivg/NOTICE.md artifacts/full-preview/data/kanjivg/
+          cp README.md artifacts/full-preview/
+          printf 'Local preview: run python -m http.server 8000 from this folder, then open http://localhost:8000/kanji-study.html\n' > artifacts/full-preview/START.txt
       - uses: actions/upload-artifact@v4
         with:
           name: kanji-study-full-data
           path: artifacts/kanji-study/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-full-kanji-preview
+          path: artifacts/full-preview/
           retention-days: 14
