@@ -4186,3 +4186,16 @@ async function getDictionaryJSON(path){
   existing.add(id);
  }
 }
+
+// v0.33 final two entries.
+{
+ const existing=new Set(builtins.map(w=>w.id));
+ const rows=String.raw`昔ながら|むかし/な/が/ら|昔と同じようすや方法であること|この店は{}の作り方を大切にする。|社会
+追い上げる|お/い/あ/げ/る|後ろから差をちぢめること|かけ足で前の人を{}。|生活`;
+ for(const line of rows.trim().split("\n")){
+  const [w,p,m,template,subject]=line.split("|"),parts=p.split("/"),r=parts.join(""),id=wordId(w,r);
+  if(existing.has(id))continue;
+  builtins.push({w,r,m,subject,source:"教材例",id,sentence:{parts,template}});
+  existing.add(id);
+ }
+}
