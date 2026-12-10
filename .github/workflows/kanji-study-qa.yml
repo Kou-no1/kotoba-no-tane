@@ -1,0 +1,46 @@
+name: Kanji study QA
+on:
+  pull_request:
+    paths:
+      - 'kanji-study*'
+      - 'scripts/import-kanjivg.cjs'
+      - 'data/kanjivg/**'
+      - 'tests/kanji-study.test.cjs'
+      - '.github/workflows/kanji-study-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check kanji-study.js
+          node tests/kanji-study.test.cjs
+  full-import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned upstream archive and import all education kanji
+        run: |
+          mkdir -p /tmp/kanjivg-source artifacts/kanji-study
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/KanjiVG/kanjivg/releases/download/r20250816/kanjivg-20250816-main.zip' -o /tmp/kanjivg.zip
+          echo '69a2944ec1183086fdee5ba9c1f48bc306b867480a95b2f337f3203bf50689a3  /tmp/kanjivg.zip' | sha256sum -c -
+          unzip -q /tmp/kanjivg.zip -d /tmp/kanjivg-source
+          node scripts/import-kanjivg.cjs /tmp/kanjivg-source artifacts/kanji-study/strokes.json
+          node -e "const d=require('./artifacts/kanji-study/strokes.json');require('./kanji-study-core.js').validate(d);if(!d.complete||Object.keys(d.characters).length!==1026)process.exit(1);console.log('All 1026 entries structurally validated')"
+          cp data/kanjivg/NOTICE.md artifacts/kanji-study/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kanji-study-full-data
+          path: artifacts/kanji-study/
+          retention-days: 14
