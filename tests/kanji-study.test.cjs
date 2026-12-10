@@ -45,4 +45,14 @@ assert.ok(C.radicalGroups(data,ctx.gradeMap,1).find(g=>g.radical==="水").kanji.
 assert.ok(C.radicalGroups(data,ctx.gradeMap,2).every(g=>g.kanji.every(k=>ctx.gradeMap.get(k)===2)));
 assert.deepEqual(C.comparisonFor("未",ctx.gradeMap)[0].kanji,["未","末"]);
 assert.equal(C.comparisonFor("海",ctx.gradeMap)[0].kanji.includes("毎"),true);
-console.log("Kanji study catalogue, radical grouping and comparison checks passed");
+for(const q of ["うみ","ウミ","ｳﾐ"]){
+ const result=C.wordLookup(ctx.builtins,q,ctx.gradeMap);
+ assert.ok(result.keys.has("海"));
+ assert.ok(result.matches.some(w=>w.w==="海"&&w.r==="うみ"));
+}
+const coastal=C.wordLookup(ctx.builtins,"かいがん",ctx.gradeMap);
+assert.ok(coastal.keys.has("海")&&coastal.keys.has("岸"));
+assert.ok([...coastal.keys].every(k=>ctx.gradeMap.has(k)));
+assert.equal(C.wordLookup(ctx.builtins,"",ctx.gradeMap).matches.length,0);
+assert.equal(C.wordLookup(ctx.builtins,"zzzzzz",ctx.gradeMap).matches.length,0);
+console.log("Kanji study catalogue, radical grouping, comparison and vocabulary lookup checks passed");
