@@ -5,7 +5,8 @@ on:
       - 'kanji-study*'
       - 'scripts/import-kanjivg.cjs'
       - 'data/kanjivg/**'
-      - 'tests/kanji-study.test.cjs'
+      - 'tests/kanji-study*.cjs'
+      - 'tests/fixtures/kanjivg-06163.svg'
       - '.github/workflows/kanji-study-qa.yml'
   workflow_dispatch:
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +23,11 @@ jobs:
       - run: |
           node --check kanji-study.js
           node tests/kanji-study.test.cjs
+      - name: Browser smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tests/kanji-study.browser.cjs
   full-import:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

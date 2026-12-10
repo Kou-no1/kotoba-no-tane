@@ -13,7 +13,7 @@ function parseKanjiSVG(xml,kanji,grade){
  const strokes=[];
  for(const match of svg.matchAll(/<path\b[^>]*>/g)){
   const tag=match[0],n=strokes.length+1,d=attr(tag,"d"),kind=attr(tag,"kvg:type");
-  if(attr(tag,"id")!=="kvg:"+hex+"-s"+n||!/^M\s*[-+.\d]/.test(d)||!/^[MmLlHhVvCcSsQqTtAaZz0-9+\-.,eE\s]+$/.test(d)||d.length>3000)throw Error("Unexpected stroke "+kanji+" "+n);
+  if(attr(tag,"id")!=="kvg:"+hex+"-s"+n||!/^[Mm]\s*[-+.\d]/.test(d)||!/^[MmLlHhVvCcSsQqTtAaZz0-9+\-.,eE\s]+$/.test(d)||d.length>3000)throw Error("Unexpected stroke "+kanji+" "+n);
   strokes.push({d,kind});
  }
  if(strokes.length<1||strokes.length>40)throw Error("Bad stroke count "+kanji);

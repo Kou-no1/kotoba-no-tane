@@ -19,4 +19,9 @@ const xml=fs.readFileSync(path.join(root,"data/kanjivg/pilot-source/04e00.svg"),
 assert.throws(()=>parseKanjiSVG(xml,"二",1));
 assert.throws(()=>parseKanjiSVG(xml.replace("kvg:04e00-s1","kvg:04e00-s2"),"一",1));
 assert.throws(()=>makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js")));
-console.log("Kanji study pilot checks passed (12 source SVGs, grade and stroke validation)");
+const relative=fs.readFileSync(path.join(root,"tests/fixtures/kanjivg-06163.svg"),"utf8"),record=parseKanjiSVG(relative,"慣",5);
+assert.equal(record.strokeCount,14);
+assert.ok(record.strokes[3].d.startsWith("m"));
+assert.ok(C.validate({...data,characters:{...data.characters,"慣":record}}));
+assert.throws(()=>parseKanjiSVG(relative.replace('d="m51.6','d="x51.6'),"慣",5));
+console.log("Kanji study pilot checks passed (12 source SVGs and relative moveto regression)");
