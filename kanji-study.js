@@ -2,7 +2,7 @@
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
- let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false;
+ let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color";
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -66,19 +66,74 @@
  }
  function practicePrint(){
   const r=record();if(!r)return;
-  stop();const sheet=$("practicePrint"),heading=node("h1","漢字の書き順・練習"),meta=node("p","小学"+r.grade+"年　"+selected+"　"+r.strokeCount+"画　　名前：________________");
+  stop();
+  const sheet=$("practicePrint"),id="B48-STROKE-"+selected.codePointAt(0).toString(16).padStart(5,"0").toUpperCase(),credit="筆順図：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0 / https://kanjivg.tagaini.net/（抽出・再構成）";
+  const words=C.examples(builtins,selected,r.grade,gradeOf).slice(0,3);
+  const comparison=C.comparisonFor(selected,curriculum).find(g=>g.kanji.every(k=>data?.characters[k]));
+  function sheetPage(title,kind){
+   const p=node("article","","worksheet-page");
+   p.dataset.kind=kind;p.dataset.worksheetId=id;
+   const hd=node("div","","worksheet-head");
+   hd.append(node("p","ことばのたね　｜　漢字ミニ図鑑　｜　"+id,"worksheet-brand"),node("h1",title),node("p","小学"+r.grade+"年　"+selected+"　"+r.strokeCount+"画"+(kind==="student"?"　　名前：________________":"　　指導・確認用"),"worksheet-meta"));
+   p.append(hd);
+   return p;
+  }
+  function fullDiagram(k){
+   const v=data.characters[k],box=node("div","","worksheet-glyph");
+   const svg=diagram(v,v.strokeCount,"worksheet-full");
+   for(const p of svg.querySelectorAll("path")){p.setAttribute("stroke","#222222");p.setAttribute("stroke-width","3.2");}
+   box.append(svg,node("p",k));return box;
+  }
+  function section(n,title,desc){
+   const el=node("section","","worksheet-section"),head=node("h2",n+"　"+title);
+   el.append(head);if(desc)el.append(node("p",desc,"worksheet-instruction"));return el;
+  }
+  const student=sheetPage("漢字の形・書き順ワーク","student");
+  const observe=section("1","書き順をたしかめよう","太い線が、いま書く画です。番号の順に見て、指でなぞろう。");
   const sequence=node("div","","print-sequence");
   for(let i=1;i<=r.strokeCount;i++){
-   const cell=node("div","","print-step");cell.append(diagram(r,i,"print-diagram"),node("span",i+"画目"));sequence.append(cell);
+   const cell=node("div","","print-step"),svg=diagram(r,i,"print-diagram");
+   for(const [j,p] of Array.from(svg.querySelectorAll("path")).entries()){
+    p.setAttribute("stroke",j===i-1?(printTone==="mono"?"#111111":"#b64b23"):j<i-1?"#555555":"#d0d0d0");
+    p.setAttribute("stroke-width",j===i-1?"5":"2.8");
+   }
+   cell.append(svg,node("span",i+"画目"));sequence.append(cell);
   }
+  observe.append(sequence);student.append(observe);
+  const write=section("2","なぞって、自分で書こう","最初の2マスはなぞり書き。あとの6マスは自分で書こう。");
   const grid=node("div","","print-grid");
   for(let i=0;i<8;i++){
    const cell=node("div","","print-cell");
-   if(i<2){const svg=diagram(r,r.strokeCount,"trace-diagram");for(const p of svg.querySelectorAll("path"))p.setAttribute("stroke","#adb5bd");cell.append(svg);}
-   grid.append(cell);
+   if(i<2){const svg=diagram(r,r.strokeCount,"trace-diagram");for(const p of svg.querySelectorAll("path")){p.setAttribute("stroke","#999999");p.setAttribute("stroke-width","3.2");}cell.append(svg);}
+   cell.dataset.task=i<2?"trace":"independent";grid.append(cell);
   }
-  const words=C.examples(builtins,selected,r.grade,gradeOf).slice(0,3);
-  sheet.replaceChildren(heading,meta,node("h2","書き順をたしかめよう"),sequence,node("h2","なぞってから、自分で書こう"),grid,node("p",words.map(w=>w.word+"（"+w.reading+"）").join("　")),node("p","筆順図：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0 / https://kanjivg.tagaini.net/（抽出・再構成）","print-credit"));
+  write.append(grid);student.append(write);
+  const think=section("3","形のちがい・気づきを書こう",comparison?"見本を見比べて、違う部分に丸をつけよう。違いを一つ書こう。":"自分の字と見本を比べよう。次に書くとき気をつけたいところを一つ書こう。");
+  if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k));think.append(row);}
+  const lines=node("div","","worksheet-response");lines.append(node("div",""),node("div",""));think.append(lines);student.append(think);
+  student.append(node("p",words.length?"ことば： "+words.map(w=>w.word+"（"+w.reading+"）").join("　"):"ことば： この字を使う言葉を考えよう。","worksheet-words"),node("p",credit,"print-credit"));
+  const pages=[student];
+  if(printMode==="both"){
+   const teacher=sheetPage("漢字の形・書き順　解説","answer");
+   const check=section("1","形と筆順の確認","画数は "+r.strokeCount+" 画。最初と最後の画を照らし合わせ、順序・向き・位置を確認します。");
+   const pair=node("div","","worksheet-comparison");
+   for(const [n,label] of [[1,"最初の画"],[r.strokeCount,"最後の画"]]){
+    const item=node("div","","worksheet-glyph"),svg=diagram(r,n,"worksheet-full");
+    for(const [j,p] of Array.from(svg.querySelectorAll("path")).entries()){p.setAttribute("stroke",j===n-1?(printTone==="mono"?"#111111":"#b64b23"):j<n-1?"#555555":"#d0d0d0");p.setAttribute("stroke-width",j===n-1?"5":"2.8");}
+    item.append(svg,node("p",label+"（"+n+"画目）"));pair.append(item);
+   }
+   check.append(pair,node("p","部首（参考）："+(C.radicalKeys(r).join("・")||"資料上の分類なし")));teacher.append(check);
+   const feedback=section("2","書き方を確かめる視点","なぞり書きと自力で書いた字を別々に見ます。画の交わり、長さ、中心からの位置を見本と比べます。できない理由は一つに決めつけません。");
+   feedback.append(node("p","支援例：一画ずつ見本を指でなぞる → 手本を見ながら書く → 手本を隠して書く。","worksheet-tip"));teacher.append(feedback);
+   const contrast=section("3","観察の答え・解説",comparison?comparison.hint:"記述例：横画の長さや、画が交わる場所を見本と比べる。自分の字をもとにした妥当な気づきを認めます。");
+   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k));contrast.append(row);}
+   teacher.append(contrast);
+   const language=section("4","別の言葉で使う","熟語全体の読みと意味を確認し、別の例文でも使えるか確かめましょう。");
+   for(const w of words){const item=node("div","","worksheet-word-answer");item.append(node("strong",w.word+"（"+w.reading+"）"),node("p",w.meaning));if(w.example)item.append(node("p",w.example));language.append(item);}
+   if(!words.length)language.append(node("p","教材語彙は未登録です。辞書や教科書で確認してください。"));
+   teacher.append(language,node("p",credit,"print-credit"));pages.push(teacher);
+  }
+  sheet.dataset.tone=printTone;sheet.replaceChildren(...pages);
   sheet.hidden=false;window.print();
  }
  function choose(k){
@@ -89,7 +144,7 @@
   const radicals=r?[...new Set(r.radicals.filter(x=>x.kind==="general"||x.kind.includes("tradit")).map(x=>x.original&&x.original!==x.element?x.element+"（"+x.original+"）":x.element))]:[];
   $("radical").textContent=radicals.length?"部首（参考）："+radicals.join("・"):"部首情報：データ未読込";
   $("sourceLink").hidden=!r;
-  $("printPractice").hidden=!r;$("sameRadical").hidden=!C.radicalKeys(r).length;
+  $("practiceOptions").hidden=!r;$("sameRadical").hidden=!C.radicalKeys(r).length;
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
   render();renderWords();renderCompare();
@@ -113,7 +168,7 @@
  }
  function status(){
   const count=Object.keys(data?.characters??{}).length;
-  $("dataStatus").textContent="教育漢字 1,026字 ｜ 筆順 "+count+" / 1,026字"+(data?.complete?"（全件）":"（一部データ）");
+  $("dataStatus").textContent="教育漢字 1,026字 ｜ 筆順 "+count.toLocaleString("ja-JP")+" / 1,026字"+(data?.complete?"（全件）":"（一部データ）");
   $("dataOptions").hidden=!!data?.complete;
  }
  for(let g=0;g<=6;g++){
@@ -122,6 +177,10 @@
  }
  $("query").addEventListener("input",()=>{page=0;choices();});
  $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
+ const setPrintMode=v=>{printMode=v;$("practiceStudent").setAttribute("aria-pressed",String(v==="student"));$("practiceBoth").setAttribute("aria-pressed",String(v==="both"));};
+ const setPrintTone=v=>{printTone=v;$("practiceColor").setAttribute("aria-pressed",String(v==="color"));$("practiceMono").setAttribute("aria-pressed",String(v==="mono"));};
+ $("practiceStudent").addEventListener("click",()=>setPrintMode("student"));$("practiceBoth").addEventListener("click",()=>setPrintMode("both"));
+ $("practiceColor").addEventListener("click",()=>setPrintTone("color"));$("practiceMono").addEventListener("click",()=>setPrintTone("mono"));
  $("printPractice").addEventListener("click",practicePrint);
  window.addEventListener("afterprint",()=>{$("practicePrint").hidden=true;});
  $("pagePrev").addEventListener("click",()=>{page--;choices();});$("pageNext").addEventListener("click",()=>{page++;choices();});

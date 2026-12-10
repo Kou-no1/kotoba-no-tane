@@ -19,7 +19,27 @@ async function main(){
    await page.locator("#printPractice").click();
    assert.equal(await page.locator("#practicePrint .print-step").count(),9);
    assert.equal(await page.locator("#practicePrint .print-cell").count(),8);
-   if(width===1440){await page.emulateMedia({media:"print"});assert.ok(await page.locator("#practicePrint").isVisible());const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");await page.emulateMedia({media:"screen"});}
+   if(width===1440){
+    await page.emulateMedia({media:"print"});
+    assert.ok(await page.locator("#practicePrint").isVisible());
+    assert.equal(await page.locator(".worksheet-page").count(),1);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
+    assert.equal(await page.locator(".print-cell").first().evaluate(e=>Math.round(e.getBoundingClientRect().height*25.4/96)),21);
+    await page.emulateMedia({media:"screen"});
+    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
+    for(const tone of ["Color","Mono"]){
+     await page.locator("#practiceBoth").click();await page.locator("#practice"+tone).click();await page.locator("#printPractice").click();
+     await page.emulateMedia({media:"print"});
+     assert.equal(await page.locator(".worksheet-page").count(),2);
+     assert.equal(await page.locator('.worksheet-page[data-kind="student"] .worksheet-response div').count(),2);
+     assert.equal(await page.locator('.worksheet-page[data-kind="answer"] .worksheet-word-answer').count()>0,true);
+     const result=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(result.subarray(0,4).toString(),"%PDF");
+     if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"sea-"+tone.toLowerCase()+".pdf"),result);}
+     await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    }
+    await page.locator("#practiceStudent").click();await page.locator("#practiceColor").click();
+   }
    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    assert.ok(await page.locator(".word-card").count()>0);
    const before=await page.locator("#wordCount").textContent();
@@ -58,6 +78,14 @@ async function main(){
    await page.close();
   }
   if(full){
+   const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
+   if(qa){
+    const data=JSON.parse(await fs.readFile(full,"utf8")),max=Object.entries(data.characters).sort((a,b)=>b[1].strokeCount-a[1].strokeCount)[0],p=await browser.newPage({viewport:{width:1440,height:900}});
+    await p.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent(max[0]));await p.locator('[data-kanji="'+max[0]+'"]').click();
+    await p.evaluate(()=>{window.print=()=>{};});await p.locator("#practiceBoth").click();await p.locator("#practiceMono").click();await p.locator("#printPractice").click();
+    await p.emulateMedia({media:"print"});assert.equal(await p.locator(".print-step").count(),max[1].strokeCount);
+    await fs.writeFile(path.join(qa,"max-strokes-mono.pdf"),await p.pdf({preferCSSPageSize:true,printBackground:true}));await p.close();
+   }
    const page=await browser.newPage();
    await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({path:path.join(root,"data/kanjivg/strokes.json"),contentType:"application/json"}));
    await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("慣"));
