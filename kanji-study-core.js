@@ -25,6 +25,14 @@ const KanjiStudyCore=(()=>{
   return words.filter(w=>typeof w.w==="string"&&w.w.includes(kanji)&&gradeOf(w.w)<=maxGrade)
    .map(w=>({id:w.id,word:w.w,reading:w.r,meaning:w.m,subject:w.subject,example:w.sentence&&gradeOf(w.sentence.template.replace("{}",""))<=maxGrade?w.sentence.template.replace("{}",w.w):""}));
  }
+ // Search whole vocabulary entries, never infer a single character's reading.
+ function normalizeReading(value){return String(value??'').normalize('NFKC').trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
+ function wordLookup(words,query,curriculum){
+  const q=normalizeReading(query).slice(0,80);if(!q)return {matches:[],keys:new Set()};
+  const matches=words.filter(w=>normalizeReading(w.w).includes(q)||normalizeReading(w.r).includes(q));
+  const keys=new Set(matches.flatMap(w=>Array.from(w.w).filter(k=>curriculum.has(k))));
+  return {matches,keys};
+ }
  // Use the source's general or traditional classification, not arbitrary visible components.
  function radicalKeys(record){
   return [...new Set((record?.radicals??[]).filter(r=>r.kind==="general"||r.kind==="tradit").map(r=>r.original||r.element).filter(Boolean))];
@@ -59,6 +67,6 @@ const KanjiStudyCore=(()=>{
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,step};
+ return {validate,list,catalogue,examples,wordLookup,radicalKeys,radicalGroups,comparisonFor,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;
