@@ -1,18 +1,33 @@
 "use strict";
 (()=>{
- const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf);
- let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[];
+ const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf),V=KanjiContrastVisuals;
+ V.validate(groups,gradeOf);
+ let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true;
  const node=(tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,click,attrs={})=>{const b=node("button",text);b.type="button";for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener("click",click);return b;};
- function comparison(g){
+ function comparison(g,withVisuals=true){
   const cards=node("div","","comparison");
-  for(const e of g.entries){const c=node("article","","meaning-card");c.append(node("h3",e.word),node("p",e.cue,"meaning"),node("p",e.example,"example"));cards.append(c);}
+  for(const e of g.entries){
+   const c=node("article","","meaning-card");c.append(node("h3",e.word),node("p",e.cue,"meaning"));
+   const fig=withVisuals?V.figure(document,g.id,e.word):null;if(fig)c.append(fig);
+   c.append(node("p",e.example,"example"));cards.append(c);
+  }
   return cards;
  }
+ function renderComparison(){
+  if(!group)return;
+  $("comparison").replaceChildren(...comparison(group,showVisuals).children);
+  const ready=group.entries.every(e=>V.get(group.id,e.word));
+  $("visualCoverage").textContent=ready?"図は意味を説明するための模式図です。":"この組の場面図は準備中です。例文と意味で学べます。";
+  $("showVisuals").disabled=!ready;$("hideVisuals").disabled=!ready;
+  $("showVisuals").setAttribute("aria-pressed",String(showVisuals));$("hideVisuals").setAttribute("aria-pressed",String(!showVisuals));
+ }
+ $("showVisuals").addEventListener("click",()=>{showVisuals=true;renderComparison();});
+ $("hideVisuals").addEventListener("click",()=>{showVisuals=false;renderComparison();});
  function choose(g){
   group=g;qs=[];index=0;answered=false;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
   $("sharedReading").textContent="「"+g.reading+"」";
-  $("comparison").replaceChildren(...comparison(g).children);
+  renderComparison();
   for(const b of $("groups").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===g.id));
   renderPack();
  }
@@ -48,12 +63,13 @@
  $("clearPack").addEventListener("click",()=>{pack=[];renderPack();$("packStatus").textContent="選択を解除しました。";});
  function renderQuestion(){
   const q=qs[index];answered=false;$("progress").textContent=(index+1)+" / "+qs.length+"問";
-  $("questionReading").textContent="読み：「"+q.reading+"」";$("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").className="feedback";$("nextQuestion").hidden=true;$("retry").hidden=true;
+  $("questionReading").textContent="読み：「"+q.reading+"」";$("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").className="feedback";$("feedbackVisual").replaceChildren();$("nextQuestion").hidden=true;$("retry").hidden=true;
   $("answers").replaceChildren(...q.choices.map(choice=>button(choice,()=>{
    if(answered)return;answered=true;const result=C.judge(q,choice);
    for(const b of $("answers").children){b.disabled=true;if(b.dataset.choice===q.answer)b.dataset.result="correct";else if(b.dataset.choice===choice)b.dataset.result="wrong";}
    $("feedback").className="feedback "+(result.correct?"correct":"wrong");
    $("feedback").textContent=(result.correct?"正解！　":"もう一度意味を確認しよう。　答え："+result.answer+"。　")+result.reason;
+   if(showVisuals){const fig=V.figure(document,q.groupId,q.answer);if(fig)$("feedbackVisual").append(fig);}
    if(index+1<qs.length)$("nextQuestion").hidden=false;else $("retry").hidden=false;
   },{"data-choice":choice})));
  }
@@ -85,7 +101,7 @@
     page.append(item);
    }
    if(answer)page.append(node("p","理由は例です。文の手がかりと意味を結び付けた妥当な説明を認めましょう。","print-note"));
-   page.append(node("p","出典：ことばのたね内蔵教材・独自の比較場面　｜　配当学年は文部科学省の教育漢字","print-credit"));pages.push(page);
+   page.append(node("p","出典：ことばのたね内蔵教材・独自の比較場面・模式図　｜　配当学年は文部科学省の教育漢字","print-credit"));pages.push(page);
   }
   }
   pages.sort((a,b)=>Number(a.dataset.kind==="answer")-Number(b.dataset.kind==="answer"));

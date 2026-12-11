@@ -14,3 +14,12 @@
  #contrastPrint[data-tone=mono] .paper-answer{color:#111}#contrastPrint[data-tone=mono] .meaning-card{border-color:#333}
 }
 .pack-panel{border-left:5px solid #23364c}#packGroups button{font-size:18px}#packSummary,#packStatus{overflow-wrap:anywhere}button:disabled{opacity:.55}#questionReading{font-size:18px;text-align:left;background:transparent;border:0;padding:0}
+.meaning-visual{margin:8px 0;padding:8px 6px;border:1px solid #c5d1d8;border-radius:8px;background:#f9fbfc;color:#253a4b}.meaning-visual svg{width:100%;height:auto;display:block;overflow:visible}.meaning-visual figcaption{font-size:13px;font-weight:650;text-align:center;margin-top:3px}.visual-accent{fill:#c0dce3;stroke:#244d61}.visual-accent-stroke{stroke:#a34d28}#feedbackVisual{max-width:330px}#feedbackVisual:empty{display:none}.visual-switch{justify-content:flex-end}
+@media print{
+ .meaning-visual{margin:1mm 0;padding:1mm;border:0.6pt solid #aaa;border-radius:0;background:#fff;break-inside:avoid}
+ .meaning-visual svg{height:24mm;width:100%;max-width:100%;overflow:visible}
+ .meaning-visual figcaption{font-size:9pt;line-height:1.2;margin-top:1mm}
+ #contrastPrint[data-tone=mono] .visual-accent{fill:#d0d0d0;stroke:#222}
+ #contrastPrint[data-tone=mono] .visual-accent-stroke{stroke:#111}
+ #contrastPrint .meaning-card{color:#111}
+}
