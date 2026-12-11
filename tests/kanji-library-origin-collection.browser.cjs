@@ -38,6 +38,38 @@ async function main(){
    assert.equal(signSeen.size,5);assert.match(await p.locator("#signStatus").textContent(),/5もん ぜんぶ/);
    if(out&&width===390){await p.locator('[data-sign-example="上"]').click();await p.locator("#signReveal").click();await p.locator("#originSigns").screenshot({path:path.join(out,"collection03-signs-mobile.png")});}
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   // Build characters by tapping parts; an incorrect part must not fill a slot.
+   assert.ok(await p.locator("#originCompounds").isVisible());
+   const builders={"林":["木","木"],"森":["木","木","木"],"休":["亻","木"],"岩":["山","石"],"畑":["火","田"]};
+   const clueToKanji=new Map();
+   for(const [kanji,parts] of Object.entries(builders)){
+    await p.locator('[data-compound-example="'+kanji+'"]').click();
+    clueToKanji.set(await p.locator("#compoundClue").textContent(),kanji);
+    assert.equal(await p.locator("#compoundBoard .compound-slot").count(),parts.length);
+    assert.ok(await p.locator("#compoundAnswer").isHidden());
+    const wrong=["木","亻","山","石","火","田"].find(x=>x!==parts[0]);
+    await p.locator('[data-compound-part="'+wrong+'"]').click();assert.equal(await p.locator("#compoundBoard").getAttribute("data-filled"),"0");
+    assert.match(await p.locator("#compoundStatus").textContent(),/もういちど/);
+    for(const part of parts)await p.locator('[data-compound-part="'+part+'"]').click();
+    assert.equal(await p.locator("#compoundAnswer").textContent(),kanji);
+    assert.match(await p.locator("#compoundSource").getAttribute("href"),/^https:\/\/www\.kanjipedia\.jp\/kanji\//);
+    await p.locator("#compoundReset").click();assert.equal(await p.locator("#compoundBoard").getAttribute("data-filled"),"0");assert.ok(await p.locator("#compoundAnswer").isHidden());
+   }
+   await p.locator("#compoundQuizStart").click();const built=new Set();
+   for(let i=0;i<5;i++){
+    const clue=(await p.locator("#compoundClue").textContent()).replace(/^\d+ \/ 5 もん　/,""),k=clueToKanji.get(clue);
+    assert.ok(k&&!built.has(k));built.add(k);
+    for(const part of builders[k])await p.locator('[data-compound-part="'+part+'"]').click();
+    assert.equal(await p.locator("#compoundAnswer").textContent(),k);
+    await p.locator("#compoundNext").click();
+   }
+   assert.equal(built.size,5);assert.match(await p.locator("#compoundStatus").textContent(),/5もん ぜんぶ/);
+   if(out&&width===390){
+    await p.locator('[data-compound-example="森"]').click();
+    await p.locator('[data-compound-part="木"]').click();await p.locator('[data-compound-part="木"]').click();await p.locator('[data-compound-part="木"]').click();
+    await p.locator("#originCompounds").screenshot({path:path.join(out,"collection04-compounds-mobile.png")});
+   }
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.match(await p.locator("#originCollectionCount").textContent(),/10字.*5字/);
    assert.deepEqual(await p.locator("#originChoices button").allTextContents(),["日","月","山","川","火"]);
    assert.ok(await p.locator("#originWorkControls").isVisible());
