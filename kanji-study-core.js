@@ -49,6 +49,25 @@ const KanjiStudyCore=(()=>{
   return new Set(Object.entries(data.characters).filter(([,r])=>
    [...(kind!=="kun"?r.on:[]),...(kind!=="on"?r.kun:[])].some(v=>normalizeReading(v)===q)).map(([k])=>k));
  }
+ // Prepare an ordered worksheet queue without modifying existing learning records.
+ function addBatch(input,items,curriculum,strokes,limit=12){
+  const raw=Array.from(String(input??""));
+  if(raw.length>120)return {ok:false,items:[...items],reason:"入力は120文字までです。"};
+  const chars=raw.filter(k=>!/[\s、，,・;；]/u.test(k));
+  if(!chars.length)return {ok:false,items:[...items],reason:"漢字を入力してください。"};
+  const invalid=[...new Set(chars.filter(k=>!curriculum.has(k)))];
+  if(invalid.length)return {ok:false,items:[...items],reason:"教育漢字以外の文字："+invalid.join(" ")};
+  const missing=[...new Set(chars.filter(k=>!strokes?.characters[k]))];
+  if(missing.length)return {ok:false,items:[...items],reason:"筆順が未読込の漢字："+missing.join(" ")};
+  const next=[...new Set([...items,...chars])];
+  if(next.length>limit)return {ok:false,items:[...items],reason:"一度に選べる漢字は"+limit+"字までです。"};
+  return {ok:true,items:next,added:next.length-items.length};
+ }
+ function moveBatch(items,index,delta){
+  const next=[...items],to=index+delta;
+  if(!Number.isInteger(index)||![-1,1].includes(delta)||index<0||index>=next.length||to<0||to>=next.length)return next;
+  [next[index],next[to]]=[next[to],next[index]];return next;
+ }
  // Use the source's general or traditional classification, not arbitrary visible components.
  function radicalKeys(record){
   return [...new Set((record?.radicals??[]).filter(r=>r.kind==="general"||r.kind==="tradit").map(r=>r.original||r.element).filter(Boolean))];
@@ -83,6 +102,6 @@ const KanjiStudyCore=(()=>{
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,wordLookup,validateReadings,readingLookup,radicalKeys,radicalGroups,comparisonFor,step};
+ return {validate,list,catalogue,examples,wordLookup,validateReadings,readingLookup,addBatch,moveBatch,radicalKeys,radicalGroups,comparisonFor,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;
