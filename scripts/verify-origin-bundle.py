@@ -22,22 +22,19 @@ def main():
     entries=lock["entries"]
     require([r["id"] for r in entries]==["sun","moon","mountain","river","fire"],"Unexpected asset set")
     require([(r["id"],r["kanji"]) for r in rows]==[(r["id"],r["kanji"]) for r in entries],"Catalogue mismatch")
-    if len(sys.argv)>1:
-        source=Path(sys.argv[1])
-        report_raw=(source/"image-report.json").read_bytes()
-        require(sha(report_raw)==lock["reportSha256"],"Review report changed")
-        report=json.loads(report_raw)
-        require(len(report)==len(entries),"Review report incomplete")
-        for item,meta,rec in zip(entries,report,rows):
-            raw=(source/"originals"/(item["id"]+".svg")).read_bytes()
-            require(meta["kanji"]==item["kanji"] and meta["sourceRevision"]==item["revision"],"Source revision mismatch")
-            require(meta["sourceSHA1"]==hashlib.sha1(raw).hexdigest()==item["sourceSHA1"],"Original SHA-1 mismatch")
-            require(meta["sourceSHA256"]==sha(raw)==item["sourceSHA256"],"Original SHA-256 mismatch")
-            require(meta["rasterSHA256"]==item["rasterSHA256"],"Raster report mismatch")
-            require(meta["sourcePage"]==rec["asset"]["page"] and meta["license"]==rec["asset"]["license"],"Attribution mismatch")
-        folder=source/"images"
-    else:
-        folder=BASE/"images"
+    source=Path(sys.argv[1]) if len(sys.argv)>1 else BASE
+    report_raw=(source/"image-report.json").read_bytes()
+    require(sha(report_raw)==lock["reportSha256"],"Review report changed")
+    report=json.loads(report_raw)
+    require(len(report)==len(entries),"Review report incomplete")
+    for item,meta,rec in zip(entries,report,rows):
+        raw=(source/"originals"/(item["id"]+".svg")).read_bytes()
+        require(meta["kanji"]==item["kanji"] and meta["sourceRevision"]==item["revision"],"Source revision mismatch")
+        require(meta["sourceSHA1"]==hashlib.sha1(raw).hexdigest()==item["sourceSHA1"],"Original SHA-1 mismatch")
+        require(meta["sourceSHA256"]==sha(raw)==item["sourceSHA256"],"Original SHA-256 mismatch")
+        require(meta["rasterSHA256"]==item["rasterSHA256"],"Raster report mismatch")
+        require(meta["sourcePage"]==rec["asset"]["page"] and meta["license"]==rec["asset"]["license"],"Attribution mismatch")
+    folder=source/"images"
     require({p.name for p in folder.iterdir()}=={e["id"]+".png" for e in entries},"Unexpected image directory contents")
     for e in entries:
         raw=(folder/(e["id"]+".png")).read_bytes()
