@@ -2,7 +2,7 @@
 
 初版は日・月・山・川・火の5字。説明は香港中文大学「漢語多功能字庫」の各字解説を参照して独自の児童向け文に再構成した。元の辞書本文・画像は転載していない。各出典URLは catalogue.json に記録する。
 
-古い字形は Wikimedia Commons の Ancient Chinese characters project にある古文字の描き起こし（画像の著作者、ライセンス、確認した版、取得URLを各項目に記録）。日・月・川・火はCC0 1.0／public domain、山はpublic domain (ancient script)。いずれも当該ファイルページのライセンス表記を確認。元のSVGは配布用教材の創作イラストではない。別途、固定したファイル版を照合したうえで600×600のPNGへ変換し、画像の内容、ハッシュ、描画結果をレビューする。CIの確認用成果物に入れ、レビュー前には本番反映・画像の自動コミットをしない。
+古い字形は Wikimedia Commons の Ancient Chinese characters project にある古文字の描き起こし（画像の著作者、ライセンス、確認した版、取得URLを各項目に記録）。日・月・川・火はCC0 1.0／public domain、山はpublic domain (ancient script)。いずれも当該ファイルページのライセンス表記を確認。元のSVGは配布用教材の創作イラストではない。固定したファイル版を照合して600×600のPNGへ変換し、5字の画像の内容と表示結果を目視確認した。原SVGは originals/、表示用PNGは images/ に同梱。assets-lock.json と image-report.json に版・原本・変換画像のハッシュと出典を記録。scripts/verify-origin-bundle.py により外部サイトへ接続せず検証できる。開発版のみ同梱し、本番は未反映。
 
 現代の筆順手本は KanjiVG r20250816、CC BY-SA 3.0。既存の NOTICE.md を保持する。
 
