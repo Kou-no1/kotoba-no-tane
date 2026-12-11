@@ -10,6 +10,7 @@ on:
       - 'data/joyo/**'
       - 'data/origins/**'
       - 'scripts/prepare-origin-assets.py'
+      - 'scripts/verify-origin-bundle.py'
       - 'kotoba-core.js'
 permissions:
   contents: read
@@ -202,7 +203,15 @@ jobs:
       - name: Retrieve reviewed source revisions and prepare local images
         run: |
           set -euo pipefail
-          python3 scripts/prepare-origin-assets.py artifacts/origins
+          if test -f data/origins/image-report.json; then
+            python3 scripts/verify-origin-bundle.py
+            mkdir -p artifacts/origins
+            cp data/origins/image-report.json artifacts/origins/
+            cp -R data/origins/originals artifacts/origins/
+          else
+            python3 scripts/prepare-origin-assets.py artifacts/origins
+            python3 scripts/verify-origin-bundle.py artifacts/origins
+          fi
           node tests/kanji-study-origins.test.cjs
           KOTOBA_ORIGINS_ASSETS=1 KOTOBA_ORIGINS_QA_DIR="$PWD/artifacts/origins" node tests/kanji-study-origins.browser.cjs
       - name: Build historical image review preview
