@@ -25,3 +25,5 @@ for(let seed=1;seed<=100;seed++){
 }
 assert.throws(()=>O.makeQuizQuestions([sets[0],sets[0]]));
 console.log("Mixed quiz: 100 deterministic shuffles, 10 unique questions, exact source pack and five unique options.");
+
+const signs=O.signExamples(gradeMap);assert.equal(signs.map(r=>r.kanji).join(""),"一二三上下");assert.deepEqual(signs.map(r=>r.value),[1,2,3,"above","below"]);assert.deepEqual(signs.map(r=>r.kind),["count","count","count","position","position"]);assert.ok(signs.every(r=>Object.isFrozen(r)&&r.label&&r.explanation));assert.throws(()=>O.signExamples(new Map()));console.log("Five conceptual sign models: grade, unique meanings and type validated.");

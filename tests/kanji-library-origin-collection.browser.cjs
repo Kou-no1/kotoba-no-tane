@@ -13,6 +13,31 @@ async function main(){
    await p.route("**/collection-02-scenes-ready.json",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schemaVersion:1,collectionId:"02",ready:false})}));
    await p.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
    await p.waitForFunction(()=>!document.getElementById("originPack02").disabled);
+   // A third collection of meaning models is independent of historical glyph assets.
+   assert.ok(await p.locator("#originSigns").isVisible());
+   assert.deepEqual(await p.locator("#signExamples button").allTextContents(),["一","二","三","上","下"]);
+   for(const [k,v] of [["一","1"],["二","2"],["三","3"],["上","above"],["下","below"]]){
+    await p.locator('[data-sign-example="'+k+'"]').click();
+    assert.equal(await p.locator("#signModel").getAttribute("data-value"),v);
+    assert.ok(await p.locator("#signAnswer").isHidden());
+    if(Number(v))assert.equal(await p.locator("#signModel .sign-bar").count(),Number(v));
+    else assert.equal(await p.locator("#signModel .sign-position").getAttribute("data-position"),v);
+    await p.locator("#signReveal").click();assert.equal(await p.locator("#signAnswer").textContent(),k);
+    await p.locator("#signReveal").click();assert.ok(await p.locator("#signAnswer").isHidden());
+   }
+   await p.locator("#signQuizStart").click();
+   const signAnswers={"1":"一","2":"二","3":"三",above:"上",below:"下"},signSeen=new Set();
+   for(let i=0;i<5;i++){
+    const k=signAnswers[await p.locator("#signModel").getAttribute("data-value")];assert.ok(k&&!signSeen.has(k));signSeen.add(k);
+    assert.equal(await p.locator("#signOptions button").count(),5);
+    const wrong=Object.values(signAnswers).find(x=>x!==k);
+    await p.locator('[data-sign-option="'+wrong+'"]').click();assert.match(await p.locator("#signStatus").textContent(),/もういちど/);assert.ok(await p.locator("#signAnswer").isHidden());
+    await p.locator('[data-sign-option="'+k+'"]').click();assert.equal(await p.locator("#signAnswer").textContent(),k);
+    await p.locator("#signNext").click();
+   }
+   assert.equal(signSeen.size,5);assert.match(await p.locator("#signStatus").textContent(),/5もん ぜんぶ/);
+   if(out&&width===390){await p.locator('[data-sign-example="上"]').click();await p.locator("#signReveal").click();await p.locator("#originSigns").screenshot({path:path.join(out,"collection03-signs-mobile.png")});}
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.match(await p.locator("#originCollectionCount").textContent(),/10字.*5字/);
    assert.deepEqual(await p.locator("#originChoices button").allTextContents(),["日","月","山","川","火"]);
    assert.ok(await p.locator("#originWorkControls").isVisible());

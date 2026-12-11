@@ -95,7 +95,79 @@ const KanjiOrigins=(()=>{
   next.addEventListener("click",()=>{if(!["solved","unavailable"].includes(phase))return;index++;show();});
   return {setPack};
  }
+
+ // Collection 03 uses conceptual models, never invented ancient characters.
+ const SIGNS=Object.freeze([
+  {kanji:"一",kind:"count",value:1,label:"よこ線が1本",explanation:"1本の線で、ひとつを表すよ。"},
+  {kanji:"二",kind:"count",value:2,label:"よこ線が2本",explanation:"2本の線で、ふたつを表すよ。"},
+  {kanji:"三",kind:"count",value:3,label:"よこ線が3本",explanation:"3本の線で、みっつを表すよ。"},
+  {kanji:"上",kind:"position",value:"above",label:"よこ線より上に丸いしるし",explanation:"もとになる線より上の位置を、しるしで表すよ。"},
+  {kanji:"下",kind:"position",value:"below",label:"よこ線より下に丸いしるし",explanation:"もとになる線より下の位置を、しるしで表すよ。"}
+ ].map(Object.freeze));
+ function signExamples(curriculum){
+  if(SIGNS.some(r=>curriculum.get(r.kanji)!==1))throw Error("指事文字の配当学年を確認してください。");
+  return SIGNS;
+ }
+ function mountSigns({curriculum,onNavigate}){
+  const $=id=>document.getElementById(id),root=$("originSigns");
+  if(!root)return;
+  let rows;try{rows=signExamples(curriculum);}catch{root.hidden=true;return;}
+  root.hidden=false;
+  const example=$("signExamples"),display=$("signModel"),prompt=$("signPrompt"),answer=$("signAnswer"),explain=$("signExplain"),reveal=$("signReveal"),study=$("signStudy"),start=$("signQuizStart"),options=$("signOptions"),status=$("signStatus"),next=$("signNext");
+  let index=0,queue=[],row=rows[0],mode="learn",revealed=false,solved=false;
+  function node(tag,content,cls){const e=document.createElement(tag);e.textContent=content||"";if(cls)e.className=cls;return e;}
+  function model(r){
+   display.replaceChildren();display.dataset.kind=r.kind;display.dataset.value=String(r.value);display.setAttribute("aria-label",r.label);
+   if(r.kind==="count"){
+    const group=node("div","","sign-count");group.setAttribute("aria-hidden","true");
+    for(let i=0;i<r.value;i++)group.append(node("span","","sign-bar"));
+    display.append(group);
+   }else{
+    const group=node("div","","sign-position");group.setAttribute("aria-hidden","true");
+    group.dataset.position=r.value;group.append(node("span","","sign-baseline"),node("span","","sign-dot"));display.append(group);
+   }
+  }
+  function showAnswer(){
+   revealed=true;answer.hidden=false;answer.textContent=row.kanji;explain.textContent=row.explanation;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";
+  }
+  function render(){
+   model(row);answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;reveal.hidden=mode==="quiz";reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");
+   status.textContent="";next.hidden=true;options.hidden=mode!=="quiz";options.replaceChildren();revealed=false;solved=false;
+   prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　どの かん字かな？":"しるしを よく見よう。";
+   for(const button of example.children)button.setAttribute("aria-pressed",String(mode==="learn"&&button.dataset.signExample===row.kanji));
+   if(mode==="quiz"){
+    for(const r of rows){
+     const button=node("button",r.kanji);button.type="button";button.dataset.signOption=r.kanji;
+     button.addEventListener("click",()=>{
+      if(solved)return;
+      if(r!==row){status.textContent="もういちど、しるしを よく見よう。";return;}
+      solved=true;showAnswer();status.textContent="せいかい！";button.classList.add("origin-quiz-correct");for(const choice of options.children)choice.disabled=true;
+      next.hidden=false;next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";next.focus();
+     });options.append(button);
+    }
+   }
+  }
+  for(const r of rows){
+   const button=node("button",r.kanji);button.type="button";button.dataset.signExample=r.kanji;
+   button.addEventListener("click",()=>{mode="learn";row=r;start.textContent="5もん チャレンジ";render();});example.append(button);
+  }
+  reveal.addEventListener("click",()=>{
+   if(mode!=="learn")return;
+   if(revealed){revealed=false;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");}
+   else{showAnswer();reveal.textContent="かくす";reveal.setAttribute("aria-expanded","true");}
+  });
+  start.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows);index=0;row=queue[0];start.textContent="はじめから";render();});
+  next.addEventListener("click",()=>{
+   if(mode!=="quiz"||!solved)return;
+   index++;
+   if(index===queue.length){mode="done";prompt.textContent="おわり！";display.replaceChildren();display.removeAttribute("aria-label");delete display.dataset.kind;delete display.dataset.value;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;options.hidden=true;options.replaceChildren();next.hidden=true;status.textContent="5もん ぜんぶ かくにんできたよ！";start.textContent="もういちど 5もん";start.focus();return;}
+   row=queue[index];render();options.querySelector("button")?.focus();
+  });
+  study.addEventListener("click",()=>{if(revealed&&mode!=="done")onNavigate(row.kanji);});
+  render();
+ }
  function mount({curriculum,onNavigate=()=>{}}){
+  mountSigns({curriculum,onNavigate});
   const $=id=>document.getElementById(id);
   let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true,secondScenesReady=false;
   const current=()=>pack==="02"&&second?second:catalogue;
@@ -186,6 +258,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;
