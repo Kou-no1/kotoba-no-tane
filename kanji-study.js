@@ -2,6 +2,8 @@
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
+ const playbackDelays=Object.freeze({slow:1100,normal:650,fast:350});
+ let playbackSpeed="normal";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto",pack=[],visibleKeys=[];
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
@@ -227,7 +229,7 @@
   const shown=keys.slice(page*PAGE,(page+1)*PAGE);
   $("kanjiList").replaceChildren(...shown.map(k=>{const b=document.createElement("button");b.type="button";b.textContent=k;b.dataset.kanji=k;b.dataset.ready=String(!!data?.characters[k]);b.setAttribute("aria-pressed",String(k===selected));b.setAttribute("aria-label",k+(data?.characters[k]?"、筆順あり":"、筆順未読込"));b.addEventListener("click",()=>choose(k));return b;}));
   $("empty").hidden=keys.length!==0;
-  $("listCount").textContent=keys.length+"字（点線は筆順データ未読込）";
+  $("listCount").textContent=keys.length+"字"+(data?.complete?"（全字の筆順あり）":"（点線は筆順データ未読込）");
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
   if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;renderPack();return;}
@@ -272,7 +274,12 @@
  $("moreWords").addEventListener("click",()=>{wordLimit+=WORD_PAGE;renderWords();});
  const change=delta=>{const r=record();if(!r)return;stop();position=C.step(r,position,delta);render();};
  $("prev").addEventListener("click",()=>change(-1));$("next").addEventListener("click",()=>change(1));$("reset").addEventListener("click",()=>change(-100));$("all").addEventListener("click",()=>change(100));
- $("play").addEventListener("click",()=>{const r=record();if(!r)return;if(timer!==null){stop();return;}if(position===r.strokeCount)position=0;render();$("play").textContent="停止";timer=setInterval(()=>{position=C.step(r,position,1);render();if(position===r.strokeCount)stop();},650);});
+ for(const b of document.querySelectorAll("[data-speed]"))b.addEventListener("click",()=>{
+  const speed=b.dataset.speed;if(!Object.hasOwn(playbackDelays,speed)||speed===playbackSpeed)return;
+  stop();playbackSpeed=speed;
+  for(const item of document.querySelectorAll("[data-speed]"))item.setAttribute("aria-pressed",String(item.dataset.speed===playbackSpeed));
+ });
+ $("play").addEventListener("click",()=>{const r=record();if(!r)return;if(timer!==null){stop();return;}if(position===r.strokeCount)position=0;render();$("play").textContent="停止";timer=setInterval(()=>{position=C.step(r,position,1);render();if(position===r.strokeCount)stop();},playbackDelays[playbackSpeed]);});
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
  $("fullData").addEventListener("change",async e=>{
   const input=e.currentTarget,f=input.files?.[0],msg=$("importStatus");

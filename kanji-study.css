@@ -61,3 +61,6 @@
  .stage-writing-cell::after{top:50%;left:0;right:0;border-top:.5pt dashed #bbb}
  .stage-worksheet[data-kind="answer"] .stage-question{grid-template-columns:8mm minmax(0,1fr);min-height:33mm}
 }
+
+/* v0.61: playback pace controls remain large and separate from stepping. */
+.playback-settings{border:1px solid #cbd6df;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:#f8fafb}.playback-settings #speedLabel{font-size:15px;font-weight:700;margin:0}.speed-choices{margin:7px 0;justify-content:center}.speed-choices button{flex:1 1 80px;min-height:48px;padding:7px 10px}.playback-settings .note{margin:0;line-height:1.45}

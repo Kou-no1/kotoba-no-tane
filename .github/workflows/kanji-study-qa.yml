@@ -117,3 +117,27 @@ jobs:
           path: artifacts/worksheet-qa/
           if-no-files-found: ignore
           retention-days: 14
+  all-character-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - name: Verify every bundled character in the real browser
+        run: node tests/kanji-study-all.browser.cjs artifacts/kanji-all-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-all-browser-qa
+          path: artifacts/kanji-all-browser/
+          if-no-files-found: ignore
+          retention-days: 14
