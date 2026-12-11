@@ -4,7 +4,7 @@
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  const playbackDelays=Object.freeze({slow:1100,normal:650,fast:350});
  let playbackSpeed="normal";
- let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto",pack=[],visibleKeys=[];
+ let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,fetchBusy=false,printMode="student",printTone="color",printSize="auto",pack=[],visibleKeys=[];
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -244,6 +244,9 @@
   const count=Object.keys(data?.characters??{}).length;
   $("dataStatus").textContent="教育漢字 1,026字 ｜ 筆順 "+count.toLocaleString("ja-JP")+" / 1,026字"+(data?.complete?"（全件）":"（一部データ）");
   $("dataOptions").hidden=!!data?.complete;
+  $("fetchRecovery").hidden=!!data?.complete&&!fetchBusy;
+  $("retryFetch").disabled=fetchBusy||importBusy;
+  $("fullData").disabled=fetchBusy||importBusy;
  }
  for(let g=0;g<=6;g++){
   const b=document.createElement("button");b.type="button";b.textContent=g?g+"年":"すべて";b.dataset.grade=String(g);b.setAttribute("aria-pressed",String(g===grade));
@@ -283,8 +286,8 @@
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
  $("fullData").addEventListener("change",async e=>{
   const input=e.currentTarget,f=input.files?.[0],msg=$("importStatus");
-  if(!f||importBusy)return;
-  importBusy=true;input.disabled=true;msg.dataset.state="loading";msg.textContent="ファイルを検証しています。";
+  if(!f||importBusy||fetchBusy)return;
+  importBusy=true;status();msg.dataset.state="loading";msg.textContent="ファイルを検証しています。";
   try{
    if(f.size>3000000)throw Error("ファイルが大きすぎます。");
    const bytes=await f.arrayBuffer();
@@ -295,12 +298,36 @@
    if(!next.complete)throw Error("全件データではありません。");
    stop();data=next;status();choices();msg.dataset.state="success";msg.textContent="全1,026字の筆順を読み込みました。";
   }catch(error){msg.dataset.state="error";msg.textContent="読込失敗："+error.message;}
-  finally{input.value="";input.disabled=false;importBusy=false;}
+  finally{input.value="";importBusy=false;status();}
  });
  const params=new URLSearchParams(location.search),requestedGrade=params.get("grade");
  if(/^[1-6]$/.test(requestedGrade||""))grade=Number(requestedGrade);
  const requested=Array.from(params.get("kanji")||"").filter(k=>curriculum.has(k)).slice(0,100).join("");
  if(requested){$("query").value=requested;grade=0;}
- try{const res=await fetch("./data/kanjivg/strokes.json",{cache:"no-cache"});if(!res.ok)throw Error("取得できません");data=C.validate(await res.json(),curriculum);}catch{}
- status();setGrade(grade);
+ async function fetchBundled(initial=false){
+  if(fetchBusy||importBusy)return;
+  fetchBusy=true;status();
+  $("fetchStatus").textContent="筆順データを読み込んでいます。";
+  $("fetchStatus").dataset.state="loading";
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+   const res=await fetch("./data/kanjivg/strokes.json",{cache:"no-cache",signal:controller.signal});
+   if(!res.ok)throw Error("筆順データを取得できません（HTTP "+res.status+"）。");
+   const next=C.validate(await res.json(),curriculum);
+   // Never downgrade a verified full data set to a partial one.
+   if(data?.complete&&!next.complete)throw Error("全件データを維持します。");
+   if(data&&Object.keys(next.characters).length<Object.keys(data.characters).length)throw Error("読込済みデータを維持します。");
+   stop();data=next;
+   $("fetchStatus").dataset.state=next.complete?"success":"partial";
+   $("fetchStatus").textContent=next.complete?"全1,026字を読み込みました。":"一部の筆順データのみ読み込まれています。再読み込み、または検証済みの全件JSONを選べます。";
+  }catch(error){
+   $("fetchStatus").dataset.state="error";
+   $("fetchStatus").textContent=(error.name==="AbortError"?"読み込みに時間がかかりました。":"筆順データを読み込めませんでした。")+" 再読み込みを試してください。漢字の一覧と熟語は引き続き使えます。";
+  }finally{
+   clearTimeout(timeout);fetchBusy=false;status();
+   if(initial)setGrade(grade);else choices();
+  }
+ }
+ $("retryFetch").addEventListener("click",()=>fetchBundled());
+ await fetchBundled(true);
 })();

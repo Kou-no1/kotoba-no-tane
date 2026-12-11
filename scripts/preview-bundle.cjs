@@ -58,7 +58,7 @@ function checkLinks(dir){
 }
 function verify(dir){
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,"preview-manifest.json"),"utf8"));
- assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.61");assert.equal(manifest.previewOnly,true);
+ assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.62");assert.equal(manifest.previewOnly,true);
  assert.match(manifest.sourceCommit,/^[0-9a-f]{40}$/);
  assert.deepEqual(manifest.entryPages,entryPages);
  const expected=[...staticFiles,...generated].sort();
@@ -79,8 +79,8 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.61 全件入り開発確認版\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
- const manifest={schemaVersion:1,release:"v0.61",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.62 全件入り開発確認版\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
+ const manifest={schemaVersion:1,release:"v0.62",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);
 }

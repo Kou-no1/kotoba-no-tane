@@ -35,7 +35,12 @@ async function main(){
    await page.waitForFunction(()=>document.getElementById("dataStatus")?.textContent.includes("1,026 / 1,026字"));
    assert.match(await page.locator("#listCount").textContent(),/^202字/);
    await page.locator("#studyHome").click();
+   await page.locator('[data-home-grade="4"][aria-pressed="true"]').waitFor();
    await page.locator("#homeContrast").click();
+   // Navigation may finish before the deferred page construction. Wait for the intended
+   // grade and populated cards, then assert the exact count rather than weakening it.
+   await page.locator('[data-course-grade="4"][aria-pressed="true"]').waitFor();
+   await page.waitForFunction(()=>document.querySelectorAll(".course-card").length===3);
    assert.equal(await page.locator(".course-card").count(),3);
    await page.locator('[data-group="shouka"]').click();
    assert.equal(await page.locator("#comparison .meaning-visual").count(),3);

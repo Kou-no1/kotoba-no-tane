@@ -366,6 +366,48 @@ async function main(){
    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),{"kotoba-v1":"fixture-practice","kotoba-test-draft-v1":"fixture-draft","kotoba-test-library-v1":"fixture-library"});
    assert.deepEqual(errors,[]);await page.close();
   }
+  if(full){
+   // Normal bundled page: recovery from HTTP errors, invalid JSON, and a partial dataset.
+   for(const initial of ["http","invalid","partial"]){
+    const page=await browser.newPage({viewport:{width:390,height:900}}),errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    let requests=0;
+    await page.route("**/data/kanjivg/strokes.json",async route=>{
+     requests++;
+     if(requests===1){
+      if(initial==="http")return route.fulfill({status:503,body:"Unavailable"});
+      if(initial==="invalid")return route.fulfill({status:200,contentType:"application/json",body:"{\"bad\":true}"});
+      return route.fulfill({path:pilotFixture,contentType:"application/json"});
+     }
+     // A second failure must preserve existing partial data and visible vocabulary.
+     if(requests===2)return route.fulfill({status:503,body:"Unavailable"});
+     return route.continue();
+    });
+    await page.goto(origin+"/kanji-study.html?grade=2&kanji="+encodeURIComponent("海"));
+    await page.locator('[data-kanji="海"]').waitFor();
+    assert.ok(await page.locator("#fetchRecovery").isVisible());
+    assert.equal(await page.locator("#fetchStatus").getAttribute("data-state"),initial==="partial"?"partial":"error");
+    assert.equal(await page.locator("#selectedKanji").textContent(),"海");
+    assert.ok(await page.locator("#wordList .word-card").count()>0);
+    const before=await page.locator("#dataStatus").textContent();
+    await page.locator("#retryFetch").click();
+    await page.waitForFunction(()=>document.getElementById("fetchStatus").dataset.state==="error"&&!document.getElementById("retryFetch").disabled);
+    assert.equal(await page.locator("#dataStatus").textContent(),before);
+    assert.equal(await page.locator("#selectedKanji").textContent(),"海");
+    if(initial==="partial")assert.equal(await page.locator("#strokeUnavailable").isVisible(),false);
+    await page.locator("#retryFetch").click();
+    await page.waitForFunction(()=>document.getElementById("fetchStatus").dataset.state==="success");
+    assert.match(await page.locator("#dataStatus").textContent(),/1,026 \/ 1,026字.*全件/);
+    assert.equal(await page.locator("#fetchRecovery").isVisible(),false);
+    assert.equal(await page.locator("#dataOptions").isVisible(),false);
+    assert.equal(await page.locator("#selectedKanji").textContent(),"海");
+    assert.equal(await page.locator("#strokeCount").textContent(),"9画");
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+    assert.deepEqual(errors,[]);
+    await page.close();
+   }
+   console.log("Bundled-data recovery: HTTP failure, invalid JSON and partial-data retry passed");
+  }
   console.log("Kanji study and home navigation browser checks passed ("+mode+", 4 viewport widths)");
  }finally{await browser.close();}
 }

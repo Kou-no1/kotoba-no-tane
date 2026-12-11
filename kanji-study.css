@@ -64,3 +64,5 @@
 
 /* v0.61: playback pace controls remain large and separate from stepping. */
 .playback-settings{border:1px solid #cbd6df;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:#f8fafb}.playback-settings #speedLabel{font-size:15px;font-weight:700;margin:0}.speed-choices{margin:7px 0;justify-content:center}.speed-choices button{flex:1 1 80px;min-height:48px;padding:7px 10px}.playback-settings .note{margin:0;line-height:1.45}
+
+#fetchRecovery{margin:8px 0 12px;padding:10px 12px;border:1px solid #b8c8d3;border-radius:10px;background:#f6f9fa}#fetchRecovery p{margin:0 0 8px}#fetchRecovery button{min-height:48px}#fetchStatus[data-state=error]{color:#843b24;font-weight:650}#fetchStatus[data-state=loading]{color:#4e6170}
