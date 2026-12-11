@@ -65,3 +65,5 @@
 
 /* v0.56 visual contrast, answer reveal and stroke emphasis */
 .compare-category{font-size:14px;font-weight:700;color:#17648e;margin:0 0 4px}.compare-prompt{font-weight:650;margin-bottom:10px}.compare-toggle{width:100%;margin:8px 0}.compare-answer{padding:12px;border-radius:8px;background:#edf5fa;border-left:4px solid #17648e;line-height:1.7}.compare-focus{font-size:12px;line-height:1.5;font-weight:650;color:#17648e;margin:6px 0 0;overflow-wrap:anywhere}.compare-card{min-width:0}.compare-group[data-revealed=true] .compare-diagram{background:#f4f8fa;border-radius:8px}.compare-group .compare-cards{align-items:stretch}.compare-group [hidden]{display:none!important}
+
+@media print{#practicePrint .comparison-print-note{font-size:9pt;line-height:1.35;margin:1mm 0 0}}
