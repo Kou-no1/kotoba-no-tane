@@ -342,7 +342,7 @@ const KanjiContrastVisuals=(()=>{
    case "route":
     box(14,20,44,56,{rx:0});box(182,20,44,56,{rx:0});path("M58 43 C90 12 150 80 182 43",{"stroke-dasharray":"7 4","stroke-width":3});label(36,52,L[0],12);label(204,52,L[1],12);path("M102 53 L126 53 L121 60 H108 Z",accent);line(114,53,114,38);path("M114 38 L128 49 H114");break;
    case "circuit":
-    path("M34 20 H206 V44 M206 64 V82 H132 M108 82 H34 Z");dot(206,54,10);path("M200 48 L212 60 M212 48 L200 60");line(108,70,108,94,{"stroke-width":3});line(132,75,132,89,{"stroke-width":2});label(120,63,L[0],12);label(169,52,L[1],12);break;
+    path("M34 20 H206 V44 M206 64 V82 H132 M108 82 H34 V20");dot(206,54,10);path("M200 48 L212 60 M212 48 L200 60");line(108,70,108,94,{"stroke-width":3});line(132,75,132,89,{"stroke-width":2});label(120,63,L[0],12);label(169,52,L[1],12);break;
    case "sound":
     el("ellipse",{cx:63,cy:38,rx:32,ry:12,fill:"none",stroke:"currentColor","stroke-width":2});path("M31 38 V64 Q63 84 95 64 V38");line(38,16,68,35,{"stroke-width":4});label(63,94,L[0],12);path("M135 39 Q147 50 135 61 M151 29 Q173 50 151 71 M167 19 Q199 50 167 81");label(190,94,L[1]);break;
    case "terms":

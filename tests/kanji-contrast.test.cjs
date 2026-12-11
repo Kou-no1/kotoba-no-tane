@@ -21,3 +21,29 @@ assert.ok(C.selectGroups(groups,groups.slice(0,5).map(g=>g.id)).error);
 assert.ok(C.selectGroups(groups,["unknown"]).error);assert.ok(C.selectGroups(groups,[]).error);
 for(let n=0;n<100;n++){let seed=n+1;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const qs=C.mixedQuestions(plan.groups,rng);assert.equal(qs.length,5);assert.equal(new Set(qs.map(q=>q.id)).size,5);for(const q of qs){const g=plan.groups.find(g=>g.id===q.groupId);assert.equal(q.reading,g.reading);assert.ok(q.choices.every(w=>g.entries.some(e=>e.word===w)));assert.ok(C.judge(q,q.answer).correct);}}
 console.log("Mixed comparison pack: selection and 100 deterministic seeds passed");
+
+const V=require("../kanji-contrast-visuals.js");
+assert.deepEqual(V.validate(groups,ctx.gradeOf),{groups:10,words:22});
+assert.equal(V.get("decimal-few","小数").params.filled/10,1.5);
+assert.equal(V.get("decimal-few","少数").params.selected,2);
+assert.equal(V.get("decimal-few","少数").params.total,8);
+assert.equal(V.get("kikan","期間").params.days,7);
+assert.equal(V.get("sun-fire","火"),null);
+assert.throws(()=>V.validate(groups.filter(g=>g.id!=="population"),ctx.gradeOf));
+const fake=(tag)=>({tag,attrs:{},children:[],dataset:{},setAttribute(k,v){this.attrs[k]=v;},append(...xs){this.children.push(...xs);}});
+const doc={createElement:fake,createElementNS:(_ns,tag)=>fake(tag)};
+for(const v of V.records){
+ const fig=V.figure(doc,v.group,v.word);
+ assert.equal(fig.dataset.visualWord,v.word);
+ assert.equal(fig.children[0].attrs.role,"img");
+ assert.ok(fig.children[0].attrs["aria-label"].includes(v.word));
+ assert.ok(fig.children[0].children.length>0);
+ assert.equal(fig.children[1].textContent,v.caption);
+}
+const decimal=V.figure(doc,"decimal-few","小数").children[0].children.filter(e=>e.tag==="rect");
+assert.equal(decimal.length,20);assert.equal(decimal.filter(e=>e.attrs.class==="visual-accent").length,15);
+const minority=V.figure(doc,"decimal-few","少数").children[0].children.filter(e=>e.tag==="circle");
+assert.equal(minority.length,8);assert.equal(minority.filter(e=>e.attrs.class==="visual-accent").length,2);
+assert.equal(V.figure(doc,"kikan","期間").children[0].children.filter(e=>e.tag==="rect").length,7);
+assert.ok(V.figure(doc,"routes","回路").children[0].children.some(e=>e.tag==="path"&&e.attrs.d==="M34 20 H206 V44 M206 64 V82 H132 M108 82 H34 V20"));
+console.log("10 complete visual groups / 22 original diagrams, numeric primitives and circuit continuity checks passed");

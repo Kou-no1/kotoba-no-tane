@@ -9,7 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf", "contrast-batch-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf", "contrast-batch-mono.pdf", "contrast-visual-color.pdf", "contrast-visual-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
