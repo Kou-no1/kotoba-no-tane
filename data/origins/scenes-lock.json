@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "purpose": "学習用イメージイラスト（古文字資料ではない）",
+  "creation": "GPT Images",
+  "sourceAtlasSha256": "f1cdfb4ee6e8d0dec498f8d57a0bb517397ae23fbe9b2c04fb69929226c105be",
+  "sourceAtlasWidth": 1536,
+  "sourceAtlasHeight": 1024,
+  "entries": [
+    {
+      "kanji": "日",
+      "id": "sun",
+      "file": "sun.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 30608,
+      "sha256": "364acd07d034060fd389f0275d24da24fe0ddd2f8a807cd240dce132c3279911",
+      "crop": [
+        2,
+        2,
+        510,
+        510
+      ]
+    },
+    {
+      "kanji": "月",
+      "id": "moon",
+      "file": "moon.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 25078,
+      "sha256": "80b519b20a6e3d224be169544a310f31816014441acdfd716b44199bcddd0f27",
+      "crop": [
+        514,
+        2,
+        1022,
+        510
+      ]
+    },
+    {
+      "kanji": "山",
+      "id": "mountain",
+      "file": "mountain.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 66326,
+      "sha256": "eb5b4b6e0b2111793d30ba5368d22077b6516768baabb516b2c0dbb9348c5e70",
+      "crop": [
+        1026,
+        2,
+        1534,
+        510
+      ]
+    },
+    {
+      "kanji": "川",
+      "id": "river",
+      "file": "river.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 102480,
+      "sha256": "8221ea09f443e73b86f611eb4f765d05fc04eb35fc60804e5681c345c5c229b1",
+      "crop": [
+        2,
+        514,
+        510,
+        1022
+      ]
+    },
+    {
+      "kanji": "火",
+      "id": "fire",
+      "file": "fire.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 36382,
+      "sha256": "5da001d4a6775c7ae361d049ff138bc2572fd6403a32060743600ff8215cef7c",
+      "crop": [
+        514,
+        514,
+        1022,
+        1022
+      ]
+    }
+  ]
+}
