@@ -1,0 +1,151 @@
+name: Kanji origin collection 02 and integration QA (development only)
+on:
+  push:
+    branches: ['feature/kanji-library-v066-origin-collection']
+permissions:
+  contents: read
+concurrency:
+  group: kanji-library-origin-collection-qa
+  cancel-in-progress: true
+jobs:
+  library:
+    if: github.ref == 'refs/heads/feature/kanji-library-v066-origin-collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pinned data and library logic
+        run: |
+          set -euo pipefail
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  data/kanjivg/strokes.json' | sha256sum -c -
+          echo 'b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d  data/joyo/readings.json' | sha256sum -c -
+          echo '042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  data/kanjivg/components.json' | sha256sum -c -
+          python3 scripts/verify-origin-bundle.py
+          python3 scripts/import-origin-scenes.py
+          for f in kanji-library-origin-work.js kanji-library.js kanji-library-core.js kanji-study-components.js kanji-study-writing.js kanji-study-direction.js kanji-study-endings.js kanji-study-origins.js; do node --check "$f"; done
+          for f in tests/kanji-library*.test.cjs; do node "$f"; done
+      - name: Install browser and print tools
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+      - name: Library browser regression
+        run: |
+          set -euo pipefail
+          KOTOBA_COLLECTION_QA_DIR="$PWD/artifacts/library/collection" node tests/kanji-library-origin-collection.browser.cjs
+          KOTOBA_ORIGIN_WORK_QA_DIR="$PWD/artifacts/library/origin-work" node tests/kanji-library-origin-work.browser.cjs
+          KOTOBA_ORIGINS_ASSETS=1 node tests/kanji-library-origins.browser.cjs
+          node tests/kanji-library-origins.browser.cjs
+          KOTOBA_SCENES_QA_DIR="$PWD/artifacts/library/scenes" node tests/kanji-library-scenes.browser.cjs
+          KOTOBA_CATALOGUE_QA_DIR="$PWD/artifacts/library/catalogue" node tests/kanji-library-catalogue.browser.cjs
+          KOTOBA_COMPARE_QA_DIR="$PWD/artifacts/library/comparison" node tests/kanji-library-comparison.browser.cjs
+          KOTOBA_ENDINGS_QA_DIR="$PWD/artifacts/library/endings" node tests/kanji-library-endings.browser.cjs
+          KOTOBA_DIRECTION_QA_DIR="$PWD/artifacts/library/direction" node tests/kanji-library-direction.browser.cjs
+          KOTOBA_WRITING_QA_DIR="$PWD/artifacts/library/writing" node tests/kanji-library-writing.browser.cjs
+          KOTOBA_BATCH_QA_DIR="$PWD/artifacts/library/batch" node tests/kanji-library-batch.browser.cjs
+          node tests/kanji-library-related.browser.cjs
+          node tests/kanji-library-components.browser.cjs
+          node tests/kanji-library-readings.browser.cjs
+          KOTOBA_STUDY_BUNDLED=1 KOTOBA_STUDY_PRINT_QA_DIR="$PWD/artifacts/library/worksheet" node tests/kanji-library.browser.cjs
+      - name: Verify PDF page counts
+        run: |
+          set -euo pipefail
+          for pair in 'origin-work/origin-work.pdf:2' 'origin-work/origin-work-mono.pdf:1' 'catalogue/grade1-comparison.pdf:14' 'comparison/compare-mono.pdf:2' 'endings/wood-mono.pdf:2' 'batch/sample.pdf:6' 'batch/max.pdf:24'; do
+            name="${pair%:*}"
+            count="${pair##*:}"
+            pdfinfo "artifacts/library/$name" | grep -E "^Pages:[[:space:]]+$count$"
+            pdfinfo "artifacts/library/$name" | grep -E '^Page size:.*\(A4\)'
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-library-origin-collection-review
+          path: artifacts/library/
+          if-no-files-found: ignore
+          retention-days: 14
+  existing-and-package:
+    if: github.ref == 'refs/heads/feature/kanji-library-v066-origin-collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Protect released engine, routes and storage code
+        run: |
+          set -euo pipefail
+          base=c6a23151cc49cb98613b8ef762a1668cec008f87
+          git diff --exit-code "$base" HEAD -- kotoba-core.js index.html test.html test-engine.js test-pdf.js test-studio.js test-studio.css kanji-study.html kanji-study.css kanji-study.js kanji-study-core.js kanji-contrast.html kanji-contrast.js kanji-contrast-core.js kanji-contrast-data.js kanji-contrast-visuals.js kanji-contrast.css guide.html guide.css data/kanjivg/strokes.json
+          node --check kanji-home.js
+          node tests/engine.test.cjs
+          node tests/pdf.test.cjs
+          node tests/kanji-study.test.cjs
+          node tests/kanji-study-full.test.cjs
+          node tests/kanji-contrast.test.cjs
+          node scripts/content-audit.cjs --self-test
+          node scripts/content-audit.cjs --out artifacts/qa/content-audit
+      - name: Build and validate all assets in preview manifest
+        run: |
+          node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/full-preview "$(git rev-parse HEAD)"
+          node tests/preview-bundle.test.cjs artifacts/full-preview
+      - name: Install browser and print tools
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+      - name: Existing functional regression and integrated preview
+        run: |
+          set -euo pipefail
+          KOTOBA_QA_DIR="$PWD/artifacts/qa" node tests/browser.test.cjs
+          KOTOBA_STUDY_PRINT_QA_DIR="$PWD/artifacts/legacy-worksheet" node tests/kanji-study.browser.cjs
+          node tests/preview-bundle.browser.cjs artifacts/full-preview artifacts/preview-bundle-qa
+          node tests/kanji-library-coexistence.browser.cjs artifacts/full-preview artifacts/integration-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kotoba-integration-review
+          path: |
+            artifacts/integration-qa/
+            artifacts/preview-bundle-qa/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v066-origin-collection-preview
+          path: artifacts/full-preview/
+          retention-days: 14
+
+  collection-02-asset-review:
+    if: github.ref == 'refs/heads/feature/kanji-library-v066-origin-collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install SVG rasterizer
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      - name: Retrieve pinned glyph versions and verify source identity
+        run: |
+          set -euo pipefail
+          python3 scripts/review-origin-collection-02.py artifacts/origin-collection-02
+          git diff --exit-code -- data/origins/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: origin-collection-02-unapproved-image-review
+          path: artifacts/origin-collection-02/
+          if-no-files-found: ignore
+          retention-days: 14
