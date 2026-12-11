@@ -1,0 +1,67 @@
+name: Joyo readings import QA (development only)
+on:
+  push:
+    branches: ['feature/kanji-study-v049']
+    paths:
+      - '.github/workflows/joyo-readings-qa.yml'
+      - 'scripts/import-joyo-readings.py'
+      - 'kanji-study*'
+      - 'tests/kanji-study*'
+      - 'data/joyo/**'
+      - 'kotoba-core.js'
+permissions:
+  contents: read
+concurrency:
+  group: joyo-readings-qa
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/kanji-study-v049'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract official data in CI workspace
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/joyo
+          python3 scripts/import-joyo-readings.py --self-test
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' --proto-redir '=https' 'https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/joyokanjisakuin/index.html' -o artifacts/joyo/source.html
+          python3 scripts/import-joyo-readings.py artifacts/joyo/source.html data/joyo/readings.json | tee artifacts/joyo/import-report.json
+          node tests/kanji-study-readings.test.cjs | tee artifacts/joyo/test-report.json
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  data/kanjivg/strokes.json' | sha256sum -c -
+          node tests/kanji-study.test.cjs
+          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/joyo/
+          sha256sum artifacts/joyo/source.html artifacts/joyo/readings.json > artifacts/joyo/SHA256SUMS
+      - name: Browser and previous feature regression
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tests/kanji-study-readings.browser.cjs
+          KOTOBA_STUDY_BUNDLED=1 node tests/kanji-study.browser.cjs
+      - name: Assemble static review build (no deployment)
+        run: |
+          mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
+          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
+          cp data/kanjivg/strokes.json data/kanjivg/NOTICE.md artifacts/preview/data/kanjivg/
+          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/preview/data/joyo/
+          cp README.md artifacts/preview/
+          printf 'Local preview: python -m http.server 8000 ; open http://localhost:8000/kanji-study.html\n' > artifacts/preview/START.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: joyo-readings-review
+          path: artifacts/joyo/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v049-full-preview
+          path: artifacts/preview/
+          retention-days: 14
