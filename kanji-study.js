@@ -1,7 +1,7 @@
 "use strict";
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
- const components=KanjiComponents.mount();
+ const components=KanjiComponents.mount({onNavigate:k=>{setSearchMode("kanji",false);$("query").value=k;setGrade(0);$("selectedKanji").scrollIntoView({block:"start"});}});
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
