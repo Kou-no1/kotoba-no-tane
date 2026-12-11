@@ -15,39 +15,40 @@ async function main(){
    await p.waitForFunction(()=>!document.getElementById("originPack02").disabled);
    // A third collection of meaning models is independent of historical glyph assets.
    assert.ok(await p.locator("#originSigns").isVisible());
-   assert.deepEqual(await p.locator("#signExamples button").allTextContents(),["一","二","三","上","下"]);
-   for(const [k,v] of [["一","1"],["二","2"],["三","3"],["上","above"],["下","below"]]){
+   assert.deepEqual(await p.locator("#signExamples button").allTextContents(),["一","二","三","上","下","本","末"]);
+   for(const [k,v] of [["一","1"],["二","2"],["三","3"],["上","above"],["下","below"],["本","root"],["末","tip"]]){
     await p.locator('[data-sign-example="'+k+'"]').click();
     assert.equal(await p.locator("#signModel").getAttribute("data-value"),v);
     assert.ok(await p.locator("#signAnswer").isHidden());
     if(Number(v))assert.equal(await p.locator("#signModel .sign-bar").count(),Number(v));
+    else if(["root","tip"].includes(v))assert.equal(await p.locator("#signModel .sign-tree").getAttribute("data-position"),v);
     else assert.equal(await p.locator("#signModel .sign-position").getAttribute("data-position"),v);
     await p.locator("#signReveal").click();assert.equal(await p.locator("#signAnswer").textContent(),k);
     await p.locator("#signReveal").click();assert.ok(await p.locator("#signAnswer").isHidden());
    }
    await p.locator("#signQuizStart").click();
-   const signAnswers={"1":"一","2":"二","3":"三",above:"上",below:"下"},signSeen=new Set();
-   for(let i=0;i<5;i++){
+   const signAnswers={"1":"一","2":"二","3":"三",above:"上",below:"下",root:"本",tip:"末"},signSeen=new Set();
+   for(let i=0;i<7;i++){
     const k=signAnswers[await p.locator("#signModel").getAttribute("data-value")];assert.ok(k&&!signSeen.has(k));signSeen.add(k);
-    assert.equal(await p.locator("#signOptions button").count(),5);
+    assert.equal(await p.locator("#signOptions button").count(),7);
     const wrong=Object.values(signAnswers).find(x=>x!==k);
     await p.locator('[data-sign-option="'+wrong+'"]').click();assert.match(await p.locator("#signStatus").textContent(),/もういちど/);assert.ok(await p.locator("#signAnswer").isHidden());
     await p.locator('[data-sign-option="'+k+'"]').click();assert.equal(await p.locator("#signAnswer").textContent(),k);
     await p.locator("#signNext").click();
    }
-   assert.equal(signSeen.size,5);assert.match(await p.locator("#signStatus").textContent(),/5もん ぜんぶ/);
+   assert.equal(signSeen.size,7);assert.match(await p.locator("#signStatus").textContent(),/7もん ぜんぶ/);
    if(out&&width===390){await p.locator('[data-sign-example="上"]').click();await p.locator("#signReveal").click();await p.locator("#originSigns").screenshot({path:path.join(out,"collection03-signs-mobile.png")});}
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Build characters by tapping parts; an incorrect part must not fill a slot.
    assert.ok(await p.locator("#originCompounds").isVisible());
-   const builders={"林":["木","木"],"森":["木","木","木"],"休":["亻","木"],"岩":["山","石"],"畑":["火","田"]};
+   const builders={"林":["木","木"],"森":["木","木","木"],"休":["亻","木"],"岩":["山","石"],"畑":["火","田"],"男":["田","力"],"明":["日","月"],"鳴":["口","鳥"],"品":["口","口","口"],"信":["亻","言"],"好":["女","子"],"意":["音","心"]};
    const clueToKanji=new Map();
    for(const [kanji,parts] of Object.entries(builders)){
     await p.locator('[data-compound-example="'+kanji+'"]').click();
     clueToKanji.set(await p.locator("#compoundClue").textContent(),kanji);
     assert.equal(await p.locator("#compoundBoard .compound-slot").count(),parts.length);
     assert.ok(await p.locator("#compoundAnswer").isHidden());
-    const wrong=["木","亻","山","石","火","田"].find(x=>x!==parts[0]);
+    const options=await p.locator("#compoundChoices button").allTextContents();assert.equal(options.length,6);assert.equal(new Set(options).size,6);assert.ok(parts.every(part=>options.includes(part)));const wrong=options.find(x=>x!==parts[0]);
     await p.locator('[data-compound-part="'+wrong+'"]').click();assert.equal(await p.locator("#compoundBoard").getAttribute("data-filled"),"0");
     assert.match(await p.locator("#compoundStatus").textContent(),/もういちど/);
     for(const part of parts)await p.locator('[data-compound-part="'+part+'"]').click();
@@ -123,7 +124,7 @@ async function main(){
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Cross-collection review: four choices, balanced quick round, retry only missed.
-   const kindOf=k=>"日月山川火木水人目口".includes(k)?"picture":"一二三上下".includes(k)?"sign":"林森休岩畑".includes(k)?"compound":"phonetic";
+   const kindOf=k=>"日月山川火木水人目口".includes(k)?"picture":"一二三上下本末".includes(k)?"sign":"林森休岩畑男明鳴品信好意".includes(k)?"compound":"phonetic";
    await p.locator("#masterStart8").click();
    const masterSeen=new Set(),kindsSeen={picture:0,sign:0,compound:0,phonetic:0};let missedKanji="";
    for(let i=0;i<8;i++){
@@ -142,11 +143,11 @@ async function main(){
    await p.locator('[data-master-kind="'+kindOf(missedKanji)+'"]').click();await p.locator("#masterNext").click();assert.ok(await p.locator("#masterRetry").isHidden());
    if(width===1440){
     await p.locator("#masterStartAll").click();const allSeen=new Set();
-    for(let i=0;i<35;i++){
+    for(let i=0;i<44;i++){
      const k=await p.locator("#masterTarget").textContent();assert.ok(k&&!allSeen.has(k));allSeen.add(k);
      await p.locator('[data-master-kind="'+kindOf(k)+'"]').click();await p.locator("#masterNext").click();
     }
-    assert.equal(allSeen.size,35);assert.match(await p.locator("#masterSummaryText").textContent(),/35もん/);
+    assert.equal(allSeen.size,44);assert.match(await p.locator("#masterSummaryText").textContent(),/44もん/);
    }
    // Fixed eight-question print path; key never appears in the student page.
    await p.locator(".origin-master-work-controls summary").click();

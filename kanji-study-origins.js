@@ -102,10 +102,12 @@ const KanjiOrigins=(()=>{
   {kanji:"二",kind:"count",value:2,label:"よこ線が2本",explanation:"2本の線で、ふたつを表すよ。"},
   {kanji:"三",kind:"count",value:3,label:"よこ線が3本",explanation:"3本の線で、みっつを表すよ。"},
   {kanji:"上",kind:"position",value:"above",label:"よこ線より上に丸いしるし",explanation:"もとになる線より上の位置を、しるしで表すよ。"},
-  {kanji:"下",kind:"position",value:"below",label:"よこ線より下に丸いしるし",explanation:"もとになる線より下の位置を、しるしで表すよ。"}
+  {kanji:"下",kind:"position",value:"below",label:"よこ線より下に丸いしるし",explanation:"もとになる線より下の位置を、しるしで表すよ。"},
+  {"kanji":"本","grade":1,"kind":"tree","value":"root","label":"木の根もとに しるし","explanation":"木の根もとに線を加え、ものごとの「もと」を表す字になったよ。","source":"https://www.kanjipedia.jp/kanji/0006505700"},
+  {"kanji":"末","grade":4,"kind":"tree","value":"tip","label":"木の先に しるし","explanation":"木の枝の先にしるしを加え、先や終わりを表す字になったよ。","source":"https://www.kanjipedia.jp/kanji/0006556900"}
  ].map(Object.freeze));
  function signExamples(curriculum){
-  if(SIGNS.some(r=>curriculum.get(r.kanji)!==1))throw Error("指事文字の配当学年を確認してください。");
+  if(SIGNS.some(r=>curriculum.get(r.kanji)!==(r.grade||1)))throw Error("指事文字の配当学年を確認してください。");
   return SIGNS;
  }
  function mountSigns({curriculum,onNavigate}){
@@ -122,16 +124,18 @@ const KanjiOrigins=(()=>{
     const group=node("div","","sign-count");group.setAttribute("aria-hidden","true");
     for(let i=0;i<r.value;i++)group.append(node("span","","sign-bar"));
     display.append(group);
+   }else if(r.kind==="tree"){
+    const group=node("div","","sign-tree");group.dataset.position=r.value;group.setAttribute("aria-hidden","true");group.append(node("span","木","sign-tree-glyph"),node("span","","sign-tree-mark"));display.append(group);
    }else{
     const group=node("div","","sign-position");group.setAttribute("aria-hidden","true");
     group.dataset.position=r.value;group.append(node("span","","sign-baseline"),node("span","","sign-dot"));display.append(group);
    }
   }
   function showAnswer(){
-   revealed=true;answer.hidden=false;answer.textContent=row.kanji;explain.textContent=row.explanation;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";
+   revealed=true;answer.hidden=false;answer.textContent=row.kanji;explain.textContent=row.explanation;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";const ref=$("signSource");ref.hidden=!row.source;if(row.source){ref.href=row.source;ref.textContent="「"+row.kanji+"」の成り立ち（漢字ペディア）";}
   }
   function render(){
-   model(row);answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;reveal.hidden=mode==="quiz";reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");
+   model(row);answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;$("signSource").hidden=true;reveal.hidden=mode==="quiz";reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");
    status.textContent="";next.hidden=true;options.hidden=mode!=="quiz";options.replaceChildren();revealed=false;solved=false;
    prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　どの かん字かな？":"しるしを よく見よう。";
    for(const button of example.children)button.setAttribute("aria-pressed",String(mode==="learn"&&button.dataset.signExample===row.kanji));
@@ -149,22 +153,22 @@ const KanjiOrigins=(()=>{
   }
   for(const r of rows){
    const button=node("button",r.kanji);button.type="button";button.dataset.signExample=r.kanji;
-   button.addEventListener("click",()=>{mode="learn";row=r;start.textContent="5もん チャレンジ";render();});example.append(button);
+   button.addEventListener("click",()=>{mode="learn";row=r;start.textContent=rows.length+"もん チャレンジ";render();});example.append(button);
   }
   reveal.addEventListener("click",()=>{
    if(mode!=="learn")return;
-   if(revealed){revealed=false;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");}
+   if(revealed){revealed=false;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;$("signSource").hidden=true;reveal.textContent="かん字を 見る";reveal.setAttribute("aria-expanded","false");}
    else{showAnswer();reveal.textContent="かくす";reveal.setAttribute("aria-expanded","true");}
   });
   start.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows);index=0;row=queue[0];start.textContent="はじめから";render();});
   next.addEventListener("click",()=>{
    if(mode!=="quiz"||!solved)return;
    index++;
-   if(index===queue.length){mode="done";prompt.textContent="おわり！";display.replaceChildren();display.removeAttribute("aria-label");delete display.dataset.kind;delete display.dataset.value;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;options.hidden=true;options.replaceChildren();next.hidden=true;status.textContent="5もん ぜんぶ かくにんできたよ！";start.textContent="もういちど 5もん";start.focus();return;}
+   if(index===queue.length){mode="done";prompt.textContent="おわり！";display.replaceChildren();display.removeAttribute("aria-label");delete display.dataset.kind;delete display.dataset.value;answer.hidden=true;answer.textContent="";explain.textContent="";study.hidden=true;options.hidden=true;options.replaceChildren();next.hidden=true;$("signSource").hidden=true;status.textContent=queue.length+"もん ぜんぶ かくにんできたよ！";start.textContent="もういちど "+rows.length+"もん";start.focus();return;}
    row=queue[index];render();options.querySelector("button")?.focus();
   });
   study.addEventListener("click",()=>{if(revealed&&mode!=="done")onNavigate(row.kanji);});
-  render();
+  start.textContent=rows.length+"もん チャレンジ";render();
  }
 
  // Collection 04: modern component-building models, not reconstructions of ancient glyphs.
@@ -173,9 +177,20 @@ const KanjiOrigins=(()=>{
   {kanji:"森",grade:1,layout:"triangle",parts:["木","木","木"],clue:"木が たくさん 生いしげる ところ。",explanation:"木を三つ組み合わせて、木が多い様子を表すよ。",source:"https://www.kanjipedia.jp/kanji/0003641700"},
   {kanji:"休",grade:1,layout:"horizontal",parts:["亻","木"],clue:"人が 木のかげで ひとやすみ。",explanation:"人を表すにんべんと木。人が木のそばで休む様子を考えよう。",source:"https://www.kanjipedia.jp/kanji/0001375100/"},
   {kanji:"岩",grade:2,layout:"vertical",parts:["山","石"],clue:"山に ある 大きな 石。",explanation:"山と石を組み合わせて、大きな岩を表すよ。",source:"https://www.kanjipedia.jp/kanji/0001155100/"},
-  {kanji:"畑",grade:3,layout:"horizontal",parts:["火","田"],clue:"水田ではない、作物をそだてる かわいた 土地。",explanation:"火と田を組み合わせた、日本で作られた漢字（国字）。水田とは違う、乾いた耕地を表すよ。",source:"https://www.kanjipedia.jp/kanji/0005671000"}
+  {kanji:"畑",grade:3,layout:"horizontal",parts:["火","田"],clue:"水田ではない、作物をそだてる かわいた 土地。",explanation:"火と田を組み合わせた、日本で作られた漢字（国字）。水田とは違う、乾いた耕地を表すよ。",source:"https://www.kanjipedia.jp/kanji/0005671000"},
+  {"kanji":"男","grade":1,"layout":"vertical","parts":["田","力"],"clue":"田と 昔の農具を 表す 部品。","explanation":"田と、昔の農具を表した力からなる字。昔の耕作にたずさわる人を指したとされるよ。現代では農作業は性別に関係なく行うものだね。","source":"https://www.kanjipedia.jp/kanji/0004638500"},
+  {"kanji":"明","grade":2,"layout":"horizontal","parts":["日","月"],"clue":"太陽と 月の 光で あかるい。","explanation":"日と月の組み合わせで明るさを表す説明があるよ。昔には窓と月を組み合わせた別の字形もあったよ。","source":"https://www.kanjipedia.jp/kanji/0006677500"},
+  {"kanji":"鳴","grade":2,"layout":"horizontal","parts":["口","鳥"],"clue":"鳥が 口を開いて 声を出す。","explanation":"口と鳥を組み合わせた字。鳥の声を表し、動物の鳴き声や物の音にも使うよ。","source":"https://www.kanjipedia.jp/kanji/0006693400"},
+  {"kanji":"品","grade":3,"layout":"triangle","parts":["口","口","口"],"clue":"いろいろな 品物が ならんでいる。","explanation":"ここでの口は品物を表す形。三つ組み合わせ、多くの物を区別して整理する意味につながるよ。","source":"https://www.kanjipedia.jp/kanji/0005973600"},
+  {"kanji":"信","grade":4,"layout":"horizontal","parts":["亻","言"],"clue":"人の ことばを まことと 考える。","explanation":"人を表すにんべんと言を組み合わせ、人の言葉が誠実であることを表す字になったよ。","source":"https://www.kanjipedia.jp/kanji/0003599100/"},
+  {"kanji":"好","grade":4,"layout":"horizontal","parts":["女","子"],"clue":"子どもを 大切に 思う 気持ち。","explanation":"女と子の組み合わせで、子をいつくしむ気持ちを表したとされるよ。子を大切にする気持ちは性別に関係ないね。","source":"https://www.kanjipedia.jp/kanji/0002163400"},
+  {"kanji":"意","grade":3,"layout":"vertical","parts":["音","心"],"clue":"ことばを 聞いて、心で 気持ちを 考える。","explanation":"音と心を組み合わせた字。言葉を聞き、気持ちを心で理解することから、考えや意思を表すようになったよ。","source":"https://www.kanjipedia.jp/kanji/0000162700"}
  ].map(r=>Object.freeze({...r,parts:Object.freeze(r.parts)})));
- const COMPOUND_PARTS=Object.freeze(["木","亻","山","石","火","田"]);
+ const COMPOUND_PARTS=Object.freeze([...new Set(COMPOUNDS.flatMap(r=>r.parts))]);
+ function compoundOptions(row,random=Math.random){
+  if(!COMPOUNDS.includes(row))throw Error("会意文字の教材が違います。");
+  const required=[...new Set(row.parts)];return shuffle([...required,...shuffle(COMPOUND_PARTS.filter(p=>!required.includes(p)),random).slice(0,6-required.length)],random);
+ }
  function compoundExamples(curriculum){
   if(COMPOUNDS.some(r=>curriculum.get(r.kanji)!==r.grade||r.parts.some(p=>!COMPOUND_PARTS.includes(p))))throw Error("会意文字の配当・部品を確認してください。");
   return COMPOUNDS;
@@ -213,7 +228,7 @@ const KanjiOrigins=(()=>{
    reset.hidden=mode==="done";
   }
   function show(){
-   placed=[];board.hidden=false;choices.hidden=false;status.textContent="";
+   placed=[];board.hidden=false;choices.hidden=false;status.textContent="";makeChoices();
    clue.textContent=(mode==="quiz"?(index+1)+" / "+queue.length+" もん　":"")+row.clue;
    for(const b of examples.children)b.setAttribute("aria-pressed",String(mode==="learn"&&b.dataset.compoundExample===row.kanji));
    paint();
@@ -222,7 +237,7 @@ const KanjiOrigins=(()=>{
    const b=el("button",r.kanji);b.type="button";b.dataset.compoundExample=r.kanji;b.setAttribute("aria-label",r.kanji+"（"+r.grade+"年）");
    b.addEventListener("click",()=>{mode="learn";row=r;quiz.textContent="5もん チャレンジ";show();});examples.append(b);
   }
-  for(const part of COMPOUND_PARTS){
+  function makeChoices(){choices.replaceChildren();for(const part of compoundOptions(row)){
    const b=el("button",part);b.type="button";b.dataset.compoundPart=part;if(part==="亻")b.setAttribute("aria-label","にんべん");
    b.addEventListener("click",()=>{
     if(mode==="done"||solved())return;
@@ -232,7 +247,8 @@ const KanjiOrigins=(()=>{
     if(solved())(mode==="quiz"?next:study).focus();
    });choices.append(b);
   }
-  quiz.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows);index=0;row=queue[0];quiz.textContent="はじめから";show();});
+  }
+  quiz.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows).slice(0,5);index=0;row=queue[0];quiz.textContent="はじめから";show();});
   reset.addEventListener("click",()=>{if(mode!=="done"){show();choices.querySelector("button")?.focus();}});
   next.addEventListener("click",()=>{
    if(mode!=="quiz"||!solved())return;
@@ -379,7 +395,7 @@ const KanjiOrigins=(()=>{
  ]);
  function masterExamples(first,second,curriculum){
   const picture=[...validate(first,curriculum).entries,...validateSecond(second,curriculum).entries].map(r=>({kanji:r.kanji,grade:r.grade,kind:"picture",clue:r.motif+"の形",explanation:r.summary,source:r.source}));
-  const signs=signExamples(curriculum).map(r=>({kanji:r.kanji,grade:1,kind:"sign",clue:r.label,explanation:r.explanation+(r.kanji==="一"?" この教材では指事の学習例として扱うよ。象形とする見方もあるよ。":""),source:"https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/12/sokai100/01_01.html"}));
+  const signs=signExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade||1,kind:"sign",clue:r.label,explanation:r.explanation+(r.kanji==="一"?" この教材では指事の学習例として扱うよ。象形とする見方もあるよ。":""),source:r.source||"https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/12/sokai100/01_01.html"}));
   const compounds=compoundExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"compound",clue:r.parts.join(" ＋ ")+" ｜ "+r.clue,explanation:r.explanation,source:r.source}));
   const phonetics=phoneticExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"phonetic",clue:r.meaning+" ＋ "+r.sound+" ｜ 音読みの例："+r.reading,explanation:r.explanation+" 音の手がかりは「"+r.sound+"」。",source:r.source}));
   const rows=[...picture,...signs,...compounds,...phonetics];
@@ -550,6 +566,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,compoundOptions,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;
