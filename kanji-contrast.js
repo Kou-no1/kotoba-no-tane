@@ -2,7 +2,8 @@
 (()=>{
  const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf),V=KanjiContrastVisuals;
  V.validate(groups,gradeOf);
- let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0,attempts=[],reviewMode=false,paperPacket=null;
+ const requestedGrade=new URLSearchParams(location.search).get("grade"),initialGrade=/^[1-6]$/.test(requestedGrade||"")?Number(requestedGrade):0;
+ let grade=initialGrade,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=initialGrade||1,activeCourse=null,courseIndex=0,attempts=[],reviewMode=false,paperPacket=null;
  const node=(tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,click,attrs={})=>{const b=node("button",text);b.type="button";for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener("click",click);return b;};
  function comparison(g,withVisuals=true){
@@ -33,6 +34,7 @@
   renderPack();renderCourseProgress();
  }
  function renderGroups(){
+  $("contrastHome").href="./kanji-home.html"+(grade?"?grade="+grade:"");
   const list=groups.filter(g=>!grade||(scope==="known"?g.grade<=grade:g.grade===grade));visible=list;
   $("groups").replaceChildren(...list.map(g=>{
    const b=button(g.reading+"　"+g.entries.map(e=>e.word).join("・"),()=>choose(g),{"data-group":g.id,"aria-pressed":String(group?.id===g.id)});
@@ -41,7 +43,7 @@
   $("groupCount").textContent=list.length+"組";
   if(list.length)choose(list.find(g=>g.id===group?.id)||list[0]);else{group=null;$("learn").hidden=true;$("quiz").hidden=true;$("paper").hidden=true;renderPack();}
  }
- for(const g of [0,1,2,3,4,5,6])$("gradeChoices").append(button(g?g+"年":"すべて",()=>{grade=g;for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));renderGroups();},{"data-grade":g,"aria-pressed":String(g===0)}));
+ for(const g of [0,1,2,3,4,5,6])$("gradeChoices").append(button(g?g+"年":"すべて",()=>{grade=g;for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));renderGroups();},{"data-grade":g,"aria-pressed":String(g===grade)}));
  function renderCourseProgress(){
   $("courseProgress").hidden=!activeCourse;
   if(!activeCourse)return;

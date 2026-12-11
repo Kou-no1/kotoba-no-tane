@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'kanji-study*'
+      - 'kanji-home*'
+      - 'index.html'
+      - 'guide.html'
       - 'kanji-contrast*'
       - 'tests/kanji-contrast.test.cjs'
       - 'kotoba-core.js'
@@ -27,6 +30,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          node --check kanji-home.js
           node --check kanji-study.js
           node tests/kanji-study.test.cjs
           node --check kanji-contrast.js

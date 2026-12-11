@@ -320,7 +320,41 @@ async function main(){
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    await page.close();
   }
-  console.log("Kanji study browser checks passed ("+mode+", 4 viewport widths)");
+  // New read-only navigation: all six grades, real catalogue routes, legacy direct links, no writes.
+  for(const width of [320,390,1024,1440]){
+   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(origin+"/kanji-home.html?grade=4");
+   await page.locator('[data-home-grade="4"][aria-pressed="true"]').waitFor();
+   await page.evaluate(()=>{localStorage.setItem("kotoba-v1","fixture-practice");localStorage.setItem("kotoba-test-draft-v1","fixture-draft");localStorage.setItem("kotoba-test-library-v1","fixture-library");});
+   assert.match(await page.locator("#gradeStatus").textContent(),/4年配当.*202字/);
+   assert.match(await page.locator("#homeCounts").textContent(),/1,026字.*4,812語.*52語/);
+   assert.equal(await page.locator("#homeTest").getAttribute("href"),"./test.html");
+   assert.equal(await page.locator("#homePractice").getAttribute("href"),"./index.html");
+   for(let g=1;g<=6;g++){
+    await page.locator('[data-home-grade="'+g+'"]').click();
+    assert.match(await page.locator("#gradeStatus").textContent(),new RegExp("^"+g+"年配当"));
+    assert.equal(await page.locator("#homeStudy").getAttribute("href"),"./kanji-study.html?grade="+g);
+    assert.equal(await page.locator("#homeContrast").getAttribute("href"),"./kanji-contrast.html?grade="+g);
+   }
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   await page.locator("#homeStudy").click();await page.locator('#grades [data-grade="6"][aria-pressed="true"]').waitFor();
+   assert.match(await page.locator("#listCount").textContent(),/^191字/);
+   await page.locator("#studyHome").click();await page.locator('[data-home-grade="6"][aria-pressed="true"]').waitFor();
+   await page.locator('[data-home-grade="4"]').click();await page.locator("#homeContrast").click();
+   await page.locator('[data-course-grade="4"][aria-pressed="true"]').waitFor();
+   assert.equal(await page.locator("#gradeChoices [data-grade=\"4\"]").getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator(".course-card").count(),3);
+   await page.locator("#contrastHome").click();await page.locator('[data-home-grade="4"][aria-pressed="true"]').waitFor();
+   await page.goto(origin+"/kanji-study.html?grade=6&kanji="+encodeURIComponent("海"));
+   await page.locator('#grades [data-grade="0"][aria-pressed="true"]').waitFor();
+   assert.equal(await page.locator('[data-kanji="海"]').count(),1);
+   await page.goto(origin+"/kanji-home.html?grade=99");
+   await page.locator('[data-home-grade="1"][aria-pressed="true"]').waitFor();
+   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),{"kotoba-v1":"fixture-practice","kotoba-test-draft-v1":"fixture-draft","kotoba-test-library-v1":"fixture-library"});
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  console.log("Kanji study and home navigation browser checks passed ("+mode+", 4 viewport widths)");
  }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

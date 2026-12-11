@@ -234,7 +234,7 @@
   choose(shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
-  grade=g;page=0;radicalFilter="";
+  grade=g;page=0;radicalFilter="";$("studyHome").href="./kanji-home.html"+(g?"?grade="+g:"");
   for(const b of $("grades").querySelectorAll("button"))b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));
   choices();
  }
@@ -290,7 +290,9 @@
   }catch(error){msg.dataset.state="error";msg.textContent="読込失敗："+error.message;}
   finally{input.value="";input.disabled=false;importBusy=false;}
  });
- const requested=Array.from(new URLSearchParams(location.search).get("kanji")||"").filter(k=>curriculum.has(k)).slice(0,100).join("");
+ const params=new URLSearchParams(location.search),requestedGrade=params.get("grade");
+ if(/^[1-6]$/.test(requestedGrade||""))grade=Number(requestedGrade);
+ const requested=Array.from(params.get("kanji")||"").filter(k=>curriculum.has(k)).slice(0,100).join("");
  if(requested){$("query").value=requested;grade=0;}
  try{const res=await fetch("./data/kanjivg/strokes.json",{cache:"no-cache"});if(!res.ok)throw Error("取得できません");data=C.validate(await res.json(),curriculum);}catch{}
  status();setGrade(grade);
