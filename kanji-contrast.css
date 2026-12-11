@@ -1,0 +1,50 @@
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#23364c;font:16px/1.65 system-ui,"Noto Sans JP",sans-serif}[hidden]{display:none!important}.shell{max-width:1040px;margin:auto;padding:0 16px}header{background:#23364c;color:#fff;padding:18px 0}header nav{display:flex;gap:18px;flex-wrap:wrap}header a{color:#fff}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(24px,5vw,36px)}h2{font-size:22px}.brand,.note,small{font-size:14px}.note,small{color:#4e6170}.panel{background:#fff;border:1px solid #ccd6df;border-radius:16px;padding:18px;margin:14px 0}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}button{font:inherit;font-weight:650;min-height:48px;padding:10px 15px;background:#fff;color:#23364c;border:1px solid #7890a2;border-radius:10px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}button[aria-pressed=true],.primary{background:#23364c;color:white;border-color:#23364c}button:focus-visible,a:focus-visible{outline:3px solid #b64b23;outline-offset:3px}button:disabled{cursor:default}button[data-result=correct]{border:3px solid #286249}button[data-result=wrong]{border:3px dashed #a14427}.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}.groups button{text-align:left}.groups small{display:block;color:inherit}.sound{font-weight:750;font-size:24px;text-align:center;border:1px solid #b8c6d0;border-radius:10px;padding:6px;background:#f4f7fa}.fork{text-align:center;font-size:14px;margin:6px 0}.comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:10px 0}.meaning-card{border:1px solid #aab9c7;border-radius:12px;padding:13px;min-width:0;overflow-wrap:anywhere}.meaning-card h3{font-size:30px}.meaning{font-weight:650}.example{background:#f3f5f7;padding:8px;border-radius:8px;font-size:15px}.quiz-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.question{font-size:clamp(19px,4vw,26px);font-weight:650;margin:20px 0;overflow-wrap:anywhere}.answer-buttons button{flex:1;font-size:23px}.feedback{padding:8px 0;min-height:36px;font-weight:650}.correct{color:#286249}.wrong{color:#893d23}#contrastPrint{display:none}@media(max-width:520px){.shell{padding:0 12px}.panel{padding:14px}.answer-buttons button{flex:1 1 100px}}
+@media print{
+ @page{size:A4 portrait;margin:12mm}body{background:#fff;color:#111;line-height:1.4;font:12pt/1.4 "UD Digi Kyokasho N-R","Yu Kyokasho","Noto Sans CJK JP",sans-serif}body>header,body>main{display:none!important}
+ #contrastPrint:not([hidden]){display:block!important;width:186mm}
+ .contrast-sheet{width:186mm;break-after:page}.contrast-sheet:last-child{break-after:auto}
+ #contrastPrint h1{font-size:20pt;border-bottom:1.5pt solid #222;padding-bottom:2mm;margin:0 0 2mm}
+ #contrastPrint h2{font-size:14pt;margin:2mm 0}#contrastPrint h3{font-size:14pt;margin:0 0 2mm}
+ .print-brand,.print-credit{font-size:8pt;margin:0 0 2mm;overflow-wrap:anywhere}.print-meta{font-size:11pt;margin:0 0 5mm}
+ .print-bank{display:flex;flex-wrap:wrap;gap:3mm;margin:3mm 0}.print-bank span{border:1pt solid #777;padding:2mm 5mm;font-size:18pt}
+ .print-instruction{font-size:11pt;margin:2mm 0 5mm}.paper-question{border-top:1pt solid #888;padding:3mm 0;break-inside:avoid;margin:0 0 3mm}.paper-question h3{line-height:1.55}
+ .paper-label,.paper-reason,.print-note{font-size:11pt}.reason-lines{display:grid;gap:1mm}.reason-lines div{border-bottom:.7pt solid #888;height:10mm}
+ .paper-answer{font-size:13pt;font-weight:700;color:#23364c}.print-note{margin-top:3mm}
+ .comparison{display:flex;gap:2mm;margin:2mm 0}.meaning-card{flex:1;padding:2mm;border:1pt solid #777;border-radius:0}.meaning-card h3{font-size:17pt!important}.meaning-card p{font-size:10pt;margin:1mm 0}.sound{font-size:14pt;background:none;padding:1mm}.example{background:none;padding:0}
+ #contrastPrint[data-tone=mono] .paper-answer{color:#111}#contrastPrint[data-tone=mono] .meaning-card{border-color:#333}
+}
+.pack-panel{border-left:5px solid #23364c}#packGroups button{font-size:18px}#packSummary,#packStatus{overflow-wrap:anywhere}button:disabled{opacity:.55}#questionReading{font-size:18px;text-align:left;background:transparent;border:0;padding:0}
+.meaning-visual{margin:8px 0;padding:8px 6px;border:1px solid #c5d1d8;border-radius:8px;background:#f9fbfc;color:#253a4b}.meaning-visual svg{width:100%;height:auto;display:block;overflow:visible}.meaning-visual figcaption{font-size:13px;font-weight:650;text-align:center;margin-top:3px}.visual-accent{fill:#c0dce3;stroke:#244d61}.visual-accent-stroke{stroke:#a34d28}#feedbackVisual{max-width:330px}#feedbackVisual:empty{display:none}.visual-switch{justify-content:flex-end}
+@media print{
+ .meaning-visual{margin:1mm 0;padding:1mm;border:0.6pt solid #aaa;border-radius:0;background:#fff;break-inside:avoid}
+ .meaning-visual svg{height:24mm;width:100%;max-width:100%;overflow:visible}
+ .meaning-visual figcaption{font-size:9pt;line-height:1.2;margin-top:1mm}
+ #contrastPrint[data-tone=mono] .visual-accent{fill:#d0d0d0;stroke:#222}
+ #contrastPrint[data-tone=mono] .visual-accent-stroke{stroke:#111}
+ #contrastPrint .meaning-card{color:#111}
+}
+
+.family-course{border-left:5px solid #2d626b}.family-course summary{font-weight:650;cursor:pointer;margin:12px 0 6px}.course-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}.course-card{border:1px solid #b8c6d0;background:#f9fbfc;border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}.course-card h3{font-size:20px}.course-kicker{font-size:13px;font-weight:700;color:#2d626b}.course-words{font-size:15px}.course-progress{background:#f0f6f6;border:1px solid #b9cfd0;border-radius:12px;padding:12px;margin-bottom:12px}.course-progress p{font-weight:700}.course-card .buttons button{flex:1 1 100%;text-align:center}
+@media print{.guide-step{border:1pt solid #888;margin:3mm 0;padding:3mm;break-inside:avoid}.guide-step p{font-size:12pt;margin:0}.course-guide h2{margin-top:4mm}.course-guide .print-note{margin-top:5mm}}
+
+.round-summary{margin-top:18px;border-top:2px solid #aab9c7;padding-top:14px}.round-summary h3{font-size:20px}.round-summary #summaryCount{font-size:26px;font-weight:750}.missed-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:10px 0}.missed-card{border:1px solid #b8c6d0;border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#f9fbfc}.missed-card h4{font-size:20px;margin:0 0 4px}.missed-choice{font-size:14px;color:#4e6170}#progress[data-round=review]::before{content:"復習　";font-weight:700}
+
+.review-paper{margin:14px 0 6px;padding:14px;border:1px solid #b9cfd0;border-radius:12px;background:#f4f8f8}.review-paper h4{font-size:18px;margin:0 0 6px}.review-paper .buttons button{flex:1 1 auto}#reviewPaperCount{font-weight:700;color:#23364c}.review-question-meta{font-weight:700}
+@media print{
+ .review-sheet .print-instruction{margin:2mm 0 3mm}
+ .review-sheet .paper-question{margin:0 0 2mm;padding:2.5mm 0;break-inside:avoid}
+ .review-question-meta{font-size:10pt;margin:0 0 1.5mm}
+ .review-sheet .review-bank{gap:2mm;margin:1mm 0 2mm}
+ .review-sheet .review-bank span{font-size:14pt;padding:1mm 3mm}
+ .review-sheet .paper-question h3{font-size:13pt;margin:0 0 1.5mm;line-height:1.5}
+ .review-sheet .paper-label{margin:0}
+ .review-sheet .reason-lines div{height:9mm}
+ .review-answer-layout{display:grid;grid-template-columns:minmax(0,1fr) 48mm;gap:3mm;align-items:start}
+ .review-answer-layout .meaning-visual{margin:0;width:48mm}
+ .review-answer-layout .meaning-visual svg{height:21mm}
+ .review-answer-layout .meaning-visual figcaption{font-size:8pt}
+ .review-answer-copy p{margin:1mm 0}
+ .review-sheet .print-note{margin:2mm 0;font-size:10pt}
+}
+
+.prerequisite-note{font-size:14px;border-left:3px solid #617f91;padding:7px 10px;background:#f4f7f9;line-height:1.5;margin:8px 0}#teachingGuidance{margin:10px 0}#teachingGuidance summary{cursor:pointer;font-size:14px;font-weight:650}#teachingGuidance p{margin:6px 0}@media print{.teacher-note{font-size:9pt;line-height:1.35;margin:1.5mm 0 2mm}}

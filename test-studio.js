@@ -155,8 +155,12 @@
   const quiz=state.quiz,qs=E.reviewQuestions(quiz,state.review);
   state.review=qs.map(E.reviewKey);
   const disabled=!quiz||dirty()||!E.check(quiz).complete;
-  $("reviewStatus").textContent=qs.length+"問を復習対象に選択中";
-  for(const action of ["review-test","review-practice","review-clear"])document.querySelector('[data-action="'+action+'"]').disabled=disabled||!qs.length;
+  const targets=new Set(qs.flatMap(q=>q.covered.map(k=>JSON.stringify([q.type,k]))));
+  $("reviewStatus").textContent=qs.length+"問を復習対象に選択中"+(targets.size?" ｜ 類題 "+targets.size+"問":"");
+  if(!qs.length||disabled)$("relatedStatus").textContent="";
+  const studyLink=$("review-study"),studyKanji=[...new Set(qs.flatMap(q=>q.covered))];
+  if(studyLink){studyLink.hidden=disabled||!studyKanji.length;studyLink.href="./kanji-study.html?kanji="+encodeURIComponent(studyKanji.join(""));}
+  for(const action of ["review-test","review-related","review-practice","review-clear"])document.querySelector('[data-action="'+action+'"]').disabled=disabled||!qs.length;
   document.querySelector('[data-action="review-all"]').disabled=disabled||qs.length===quiz?.questions.length;
  }
  function renderMove(){
@@ -246,7 +250,7 @@
  function fillEditor(q){
   const word=q?.word||{};
   $("editWord").value=word.w||"";$("editReading").value=word.r||"";$("editMeaning").value=word.m||"";
-  $("editParts").value=word.sentence?.parts.join("/")||"";$("editSentence").value=word.sentence?.template||"";
+  $("editParts").value=word.sentence?.mode==="whole"?"一括":word.sentence?.parts.join("/")||"";$("editSentence").value=word.sentence?.template||"";
   const subject=state.config.subject==="all"?(word.subject||"国語"):state.config.subject;
   editSession.subject=["国語","理科","社会","算数","生活","その他"].includes(subject)?subject:"その他";
   editSession.focus=q?.focusKanji?.slice()||q?.covered?.slice()||[];
@@ -271,14 +275,17 @@
  function editorWord(){
   const w=$("editWord").value.trim(),r=$("editReading").value.trim(),m=$("editMeaning").value.trim(),parts=$("editParts").value.trim(),template=$("editSentence").value.trim();
   const keepSentence=editSession.type==="sentence"||w===editSession.initialWord&&r===editSession.initialReading&&!!parts&&!!template;
-  return {w,r,m,subject:editSession.subject,source:"自作",...(keepSentence&&(parts||template)?{sentence:{parts:parts.split("/").map(x=>x.trim()),template}}:{})};
+  return {w,r,m,subject:editSession.subject,source:"自作",...(keepSentence&&(parts||template)?{sentence:parts==="一括"?{mode:"whole",parts:[],template}:{parts:parts.split("/").map(x=>x.trim()),template}}:{})};
  }
  function updateEditor(resetFocus=false){
   if(!editSession)return;
   const e=editSession,raw=editorWord(),available=unique(chars(raw.w).filter(k=>e.quiz.targets.includes(k)));
-  if(resetFocus){const selected=e.focus.filter(k=>available.includes(k));e.focus=selected.length?selected:available.slice(0,1);}
+  const whole=e.type==="sentence"&&raw.sentence?.mode==="whole";
+  $("editWholeWord").setAttribute("aria-pressed",String(whole));
+  if(whole)e.focus=available.slice();
+  else if(resetFocus){const selected=e.focus.filter(k=>available.includes(k));e.focus=selected.length?selected:available.slice(0,1);}
   else e.focus=e.focus.filter(k=>available.includes(k));
-  $("editFocusChoices").innerHTML=available.map(k=>'<button data-edit-focus="'+esc(k)+'" aria-pressed="'+e.focus.includes(k)+'">'+esc(k)+'</button>').join("")||'<span class="hint">範囲内の漢字を含む語を入力してください。</span>';
+  $("editFocusChoices").innerHTML=available.map(k=>'<button data-edit-focus="'+esc(k)+'" aria-pressed="'+e.focus.includes(k)+'" '+(whole?'disabled':'')+'>'+esc(k)+'</button>').join("")||'<span class="hint">範囲内の漢字を含む語を入力してください。</span>';
   $("editSubjectChoices").innerHTML=["国語","理科","社会","算数","生活","その他"].map(v=>'<button data-edit-subject="'+esc(v)+'" aria-pressed="'+(e.subject===v)+'" '+(state.config.subject!=="all"&&v!==state.config.subject?"disabled":"")+'>'+esc(v)+'</button>').join("");
   const result=E.editQuestion(e.quiz,e.index,raw,e.focus);
   const q=result.question;
@@ -393,7 +400,7 @@
  function addWords(){
   const rows=$("customWords").value.split(/\r?\n/).filter(s=>s.trim()),added=[],bad=[];
   for(let i=0;i<rows.length;i++){
-   const [w,r,m="",subject="その他",parts="",template=""]=rows[i].split(/[,，\t]/).map(x=>x.trim()),word=E.normalizeWord({w,r,m,subject,source:"自作",...(parts&&template?{sentence:{parts:parts.split("/"),template}}:{})});
+   const [w,r,m="",subject="その他",parts="",template=""]=rows[i].split(/[,，\t]/).map(x=>x.trim()),word=E.normalizeWord({w,r,m,subject,source:"自作",...(parts&&template?{sentence:parts==="一括"?{mode:"whole",parts:[],template}:{parts:parts.split("/"),template}}:{})});
    if(!word||((parts||template)&&!word.sentence)){bad.push(i+1);continue;}added.push(word);
   }
   if(!added.length){setStatus("dictionaryStatus","追加できる語がありません。熟語・読みを確認してください。",true);return;}
@@ -474,6 +481,22 @@
   moveMode=false;moveFrom=-1;state.quiz=q;state.config=jsonCopy(q.config);state.review=[];state.saveName="";countFree=![10,50].includes(q.config.count);pageIndex=0;
   state.layout=normalizeLayout({...state.layout,title:oldTitle?text(oldTitle+"（復習）"):"漢字 復習テスト",output:"both"});
   renderAll();setStatus("generationStatus",q.config.count+"問の復習テストを作成しました。");document.querySelector(".preview").scrollIntoView({block:"start",behavior:"smooth"});
+ }
+ function reviewRelated(){
+  if(dirty()||!E.check(state.quiz).complete)return;
+  const result=E.reviewRelated(state.quiz,state.review,allWords({...state.quiz.config,wordMode:"auto"},false));
+  if(!result.quiz){
+   const details=result.missing?.map(r=>r.kanji+"（"+formatName[r.type]+"）").join("、");
+   setStatus("relatedStatus",result.error+(details?" 対象："+details+"。":"")+" 元のテストはそのままです。条件を変更するか、同じ問題で復習してください。",true);
+   return;
+  }
+  const q=result.quiz;
+  if(!confirm("選んだ問題の漢字から別の熟語で "+q.config.count+" 問の類題を作成します。元のテストを残すには先に保存してください。続けますか？"))return;
+  const oldTitle=state.layout.title.trim();
+  closeEditor();moveMode=false;moveFrom=-1;state.quiz=q;state.config=jsonCopy(q.config);state.review=[];state.saveName="";countFree=![10,50].includes(q.config.count);pageIndex=0;
+  state.layout=normalizeLayout({...state.layout,title:oldTitle?text(oldTitle+"（類題）"):"漢字 類題復習テスト",output:"both"});
+  renderAll();setStatus("generationStatus",q.config.count+"問の類題を作成しました。前回と異なる語を使い、選んだ出題漢字をすべて復習します。");
+  document.querySelector(".preview").scrollIntoView({block:"start",behavior:"smooth"});
  }
  function practice(onlyReview=false){
   const q=state.quiz;if(!q||dirty()||!E.check(q).complete)return;
@@ -669,7 +692,7 @@
  }
  const actions={
   generate:()=>generate(),"empty-test":startEmpty,"edit-close":closeEditor,"edit-apply":()=>applyEdit(false),"edit-apply-bank":()=>applyEdit(true),"open-bank":()=>{$("bankBox").open=true;$("bankBox").scrollIntoView({block:"nearest",behavior:"smooth"});$("bankSearch").focus({preventScroll:true});},reroll:()=>generate({reroll:true}),retry,variant,practice:()=>practice(false),dictionary,"add-words":addWords,
-  "review-test":reviewTest,"review-practice":()=>practice(true),
+  "review-test":reviewTest,"review-related":reviewRelated,"review-practice":()=>practice(true),
   "review-clear":()=>{state.review=[];renderQuiz();persist();},
   "review-all":()=>{if(!dirty()&&E.check(state.quiz).complete){state.review=state.quiz.questions.map(E.reviewKey);renderQuiz();persist();}},
   "clear-kanji":()=>setConfig("kanji",[]),"select-words":()=>setConfig("wordIds",unique([...state.config.wordIds,...visibleWords.slice(0,1000).map(w=>w.id)])),"clear-words":()=>setConfig("wordIds",[]),
@@ -712,6 +735,7 @@
   else if(d.action&&actions[d.action])actions[d.action]();
  });
  $("editWord").addEventListener("input",()=>updateEditor(true));
+ $("editWholeWord").addEventListener("click",()=>{if(!editSession)return;const field=$("editParts");field.value=field.value==="一括"?"":"一括";updateEditor(true);if(!field.value)field.focus();});
  for(const id of ["editReading","editMeaning","editParts","editSentence"])$(id).addEventListener("input",()=>updateEditor());
  $("bankSearch").addEventListener("input",e=>{bankSearch=e.target.value;renderBank();});
  $("customCount").addEventListener("change",e=>{setConfig("count",e.target.value===""?state.config.count:Number(e.target.value));e.target.value=state.config.count;});
