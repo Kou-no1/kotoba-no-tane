@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,".."),O=require("../kanji-study-origins.js");
+const {gradeMap}=vm.runInNewContext(fs.readFileSync(path.join(root,"kotoba-core.js"),"utf8")+"\n({gradeMap})");
+const first=JSON.parse(fs.readFileSync(path.join(root,"data/origins/catalogue.json"),"utf8")),second=JSON.parse(fs.readFileSync(path.join(root,"data/origins/collection-02.json"),"utf8"));
+assert.equal(O.validate(first,gradeMap),first);assert.equal(O.validateSecond(second,gradeMap),second);
+assert.equal(second.entries.map(r=>r.kanji).join(""),"木水人目口");
+assert.equal(new Set([...first.entries,...second.entries].map(r=>r.kanji)).size,10);
+assert.equal(new Set([...first.entries,...second.entries].map(r=>r.id)).size,10);
+assert.equal(O.find(second,"木").asset.author,"Yug");assert.equal(O.find(second,"海"),null);
+const bad=fn=>{const copy=structuredClone(second);fn(copy);assert.throws(()=>O.validateSecond(copy,gradeMap));};
+bad(d=>d.entries.pop());bad(d=>d.entries[0].id="sun");bad(d=>d.entries[0].grade=2);
+bad(d=>d.entries[0].asset.author="Wargaz");bad(d=>d.entries[0].asset.page="javascript:alert(1)");
+bad(d=>d.entries[0].asset.url="https://other.example/wood.svg");bad(d=>d.entries[1].source="https://example.com/");
+bad(d=>d.entries[0].asset.revision="not a date");bad(d=>d.entries[0].asset.sha1="not-a-digest");
+bad(d=>d.status="published");
+console.log(JSON.stringify({first:5,second:5,totalExplanations:10,completeImages:5,sourceValidation:"passed"}));
