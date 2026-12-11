@@ -7,7 +7,7 @@
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
- let batchItems=[],batchMode="student",batchTone="color",showDirection=true;
+ let batchItems=[],batchMode="student",batchTone="color",showDirection=true,compareGrade=1;
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -107,6 +107,39 @@
    });
    block.append(title,prompt,cards,toggle,answer);return block;
   }));
+ }
+ function renderComparisonCatalogue(){
+  const groups=C.comparisonCatalogue(curriculum,compareGrade);
+  $("compareCatalogueCount").textContent=(compareGrade?compareGrade+"年生で全字がそろう比較教材":"全学年の比較教材")+"："+groups.length+"組";
+  for(const b of $("compareGradeChoices").querySelectorAll("button"))b.setAttribute("aria-pressed",String(Number(b.dataset.compareGrade)===compareGrade));
+  const available=g=>g.kanji.every(k=>!!data?.characters[k]);
+  $("compareCatalogueList").replaceChildren(...groups.map(g=>{
+   const card=node("article","","compare-catalogue-card");card.dataset.comparisonId=g.id;
+   card.append(node("p",g.category+"・"+g.grade+"年","compare-category"));
+   const chars=node("div","","compare-catalogue-glyphs");
+   for(const k of g.kanji){
+    const cell=node("div","","compare-catalogue-glyph"),r=data?.characters[k];
+    if(r){const svg=diagram(r,r.strokeCount,"catalogue-mini-diagram");comparisonStyle(svg);cell.append(svg);}
+    cell.append(node("strong",k),node("span",curriculum.get(k)+"年","note"));chars.append(cell);
+   }
+   card.append(chars,node("p",g.prompt,"compare-catalogue-prompt"));
+   const actions=node("div","","compare-catalogue-actions"),view=node("button","見比べる"),add=node("button",g.representative+"のワークを追加");
+   view.type=add.type="button";view.dataset.catalogueAction="view";add.dataset.catalogueAction="add";add.disabled=!available(g);
+   view.setAttribute("aria-label",g.kanji.join("・")+"を見比べる");add.setAttribute("aria-label",g.kanji.join("・")+"の比較つき書き順ワークを追加（代表字："+g.representative+"）");
+   view.addEventListener("click",()=>{setSearchMode("kanji",false);$("query").value=g.representative;setGrade(0);$("comparePanel").scrollIntoView({block:"start"});$("comparePanel").querySelector(".compare-toggle")?.focus({preventScroll:true});});
+   add.addEventListener("click",()=>catalogueAdd([g]));actions.append(view,add);card.append(actions);return card;
+  }));
+  $("compareCatalogueAddAll").disabled=!groups.length||groups.length>12||groups.some(g=>!available(g));
+  if(!groups.length)$("compareCatalogueList").append(node("p","この学年で新しくそろう比較教材はありません。","note"));
+ }
+ function catalogueAdd(groups){
+  if(!groups.length||groups.some(g=>!g.kanji.every(k=>data?.characters[k])))return;
+  // Skip an entire comparison group when any of its characters is already queued.
+  const newGroups=groups.filter(g=>!g.kanji.some(k=>batchItems.includes(k)));
+  if(!newGroups.length){$("compareCatalogueStatus").textContent="この比較教材はすでに印刷リストにあります。";return;}
+  const ok=addToBatch(newGroups.map(g=>g.representative).join(""));
+  $("compareCatalogueStatus").textContent=ok?newGroups.length+"組の比較つき書き順ワークを追加しました。印刷リストで順番・解説を設定できます。":$("batchMessage").textContent;
+  if(ok)$("batchPanel").open=true;
  }
  function renderRadicals(){
   const groups=C.radicalGroups(data,curriculum,grade);
@@ -284,7 +317,7 @@
  function status(){
   const count=Object.keys(data?.characters??{}).length;
   $("dataStatus").textContent="教育漢字 1,026字 ｜ 筆順 "+count.toLocaleString("ja-JP")+" / 1,026字"+(data?.complete?"（全件）":"（一部データ）");
-  $("dataOptions").hidden=!!data?.complete;components.setData(data);renderBatch();
+  $("dataOptions").hidden=!!data?.complete;components.setData(data);renderBatch();renderComparisonCatalogue();
  }
  for(let g=0;g<=6;g++){
   const b=document.createElement("button");b.type="button";b.textContent=g?g+"年":"すべて";b.dataset.grade=String(g);b.setAttribute("aria-pressed",String(g===grade));
@@ -312,6 +345,10 @@
  for(const [id,v] of [["batchStudent","student"],["batchBoth","both"]])$(id).addEventListener("click",()=>{batchMode=v;renderBatch();});
  for(const [id,v] of [["batchColor","color"],["batchMono","mono"]])$(id).addEventListener("click",()=>{batchTone=v;renderBatch();});
  $("batchPrint").addEventListener("click",printBatch);renderBatch();
+ for(let g=0;g<=6;g++){const b=node("button",g?g+"年生":"全学年");b.type="button";b.dataset.compareGrade=String(g);b.setAttribute("aria-pressed",String(g===compareGrade));b.addEventListener("click",()=>{compareGrade=g;$("compareCatalogueStatus").textContent="";renderComparisonCatalogue();});$("compareGradeChoices").append(b);}
+ $("compareCatalogueAddAll").addEventListener("click",()=>catalogueAdd(C.comparisonCatalogue(curriculum,compareGrade)));
+ $("compareCatalogueOpenBatch").addEventListener("click",()=>{$("batchPanel").open=true;$("batchPanel").scrollIntoView({block:"start"});$("batchPanel").querySelector("summary")?.focus({preventScroll:true});});
+ renderComparisonCatalogue();
  window.addEventListener("afterprint",()=>{$("practicePrint").hidden=true;});
  $("pagePrev").addEventListener("click",()=>{page--;choices();});$("pageNext").addEventListener("click",()=>{page++;choices();});
  $("knownWords").addEventListener("click",()=>{wordScope="known";wordLimit=WORD_PAGE;revealedWords.clear();renderWords();});
