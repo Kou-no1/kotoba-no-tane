@@ -1,6 +1,7 @@
 "use strict";
 (async()=>{
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
+ const components=KanjiComponents.mount();
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
@@ -174,7 +175,7 @@
   updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
-  updateStudyNav();render();renderReadings();renderWords();renderCompare();
+  updateStudyNav();render();renderReadings();renderWords();renderCompare();components.select(k);
  }
  function updateStudyNav(){
   const index=currentKeys.indexOf(selected);$("studyIndex").textContent=index<0?"":(index+1)+" / "+currentKeys.length+"字";
@@ -204,7 +205,7 @@
   $("listCount").textContent=keys.length+"字（点線は筆順データ未読込）";
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
-  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;return;}
+  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;components.select("");return;}
   choose(shown.includes(preferred)?preferred:shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
@@ -215,7 +216,7 @@
  function status(){
   const count=Object.keys(data?.characters??{}).length;
   $("dataStatus").textContent="教育漢字 1,026字 ｜ 筆順 "+count.toLocaleString("ja-JP")+" / 1,026字"+(data?.complete?"（全件）":"（一部データ）");
-  $("dataOptions").hidden=!!data?.complete;
+  $("dataOptions").hidden=!!data?.complete;components.setData(data);
  }
  for(let g=0;g<=6;g++){
   const b=document.createElement("button");b.type="button";b.textContent=g?g+"年":"すべて";b.dataset.grade=String(g);b.setAttribute("aria-pressed",String(g===grade));
