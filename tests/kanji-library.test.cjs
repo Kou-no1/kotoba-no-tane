@@ -6,7 +6,7 @@ const rebuilt=makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(
 // Always test the regenerated pilot independently of the production bundle.
 const data=rebuilt;
 assert.deepEqual(rebuilt.source,bundled.source);
-if(bundled.complete){require("./kanji-study-full.test.cjs").audit(path.join(root,"data/kanjivg/strokes.json"));for(const [k,r] of Object.entries(rebuilt.characters))assert.deepEqual(bundled.characters[k],r,k+" pilot provenance");}
+if(bundled.complete){require("./kanji-library-full.test.cjs").audit(path.join(root,"data/kanjivg/strokes.json"));for(const [k,r] of Object.entries(rebuilt.characters))assert.deepEqual(bundled.characters[k],r,k+" pilot provenance");}
 else assert.deepEqual(rebuilt.characters,bundled.characters);
 assert.equal(Object.keys(data.characters).length,12);
 assert.equal(data.complete,false);

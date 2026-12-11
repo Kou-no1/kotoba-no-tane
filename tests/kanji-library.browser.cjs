@@ -134,12 +134,12 @@ async function main(){
    await page.close();
   }
   if(full){
-   require("./kanji-study-full.test.cjs").audit(full);
+   require("./kanji-library-full.test.cjs").audit(full);
    const allPage=await browser.newPage({viewport:{width:1440,height:900}}),allErrors=[];
    allPage.on("pageerror",e=>allErrors.push(e.message));
    await allPage.goto(origin+"/kanji-library.html");
    await allPage.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("（全件）"));
-   const audit=await allPage.evaluate(require("./kanji-study-all.browser.cjs"));
+   const audit=await allPage.evaluate(require("./kanji-library-all.browser.cjs"));
    console.log("Full browser audit:",JSON.stringify(audit));
    assert.deepEqual(allErrors,[]);assert.deepEqual(audit.failures,[]);
    assert.equal(audit.characters,1026);assert.equal(audit.strokes,9662);assert.equal(audit.steps,9662);assert.equal(audit.playbackSteps,9662);
