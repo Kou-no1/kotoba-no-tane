@@ -74,7 +74,7 @@
   const selected=new Set(focus??[]);
   for(const [i,p] of Array.from(svg.querySelectorAll("path")).entries()){
    const emphasis=focus!==null&&selected.has(i+1);
-   p.setAttribute("stroke",emphasis?(tone==="mono"?"#111111":"#17648e"):focus!==null&&selected.size?"#aab5be":"#23364c");
+   p.setAttribute("stroke",emphasis?(tone==="mono"?"#111111":"#17648e"):focus!==null&&selected.size?(tone==="mono"?"#b0b0b0":"#aab5be"):(tone==="mono"?"#222222":"#23364c"));
    p.setAttribute("stroke-width",emphasis?"5.5":"3.2");
    p.dataset.compareFocus=String(emphasis);
   }
