@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf),V=KanjiContrastVisuals;
  V.validate(groups,gradeOf);
- let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0,attempts=[],reviewMode=false;
+ let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0,attempts=[],reviewMode=false,paperPacket=null;
  const node=(tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,click,attrs={})=>{const b=node("button",text);b.type="button";for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener("click",click);return b;};
  function comparison(g,withVisuals=true){
@@ -26,7 +26,7 @@
  $("hideVisuals").addEventListener("click",()=>{showVisuals=false;renderComparison();});
  function choose(g,keepCourse=false){
   if(!keepCourse)activeCourse=null;
-  group=g;qs=[];index=0;answered=false;attempts=[];reviewMode=false;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
+  group=g;qs=[];index=0;answered=false;attempts=[];reviewMode=false;paperPacket=null;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
   $("sharedReading").textContent="「"+g.reading+"」";
   renderComparison();
   for(const b of $("groups").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===g.id));
@@ -99,7 +99,7 @@
  $("clearPack").addEventListener("click",()=>{pack=[];renderPack();$("packStatus").textContent="選択を解除しました。";});
  function renderQuestion(){
   const q=qs[index];answered=false;$("progress").textContent=(index+1)+" / "+qs.length+"問";$("progress").dataset.round=reviewMode?"review":"initial";
-  $("roundSummary").hidden=true;$("retryMissed").hidden=true;
+  $("roundSummary").hidden=true;$("retryMissed").hidden=true;$("reviewPaper").hidden=true;paperPacket=null;
   $("questionReading").textContent="読み：「"+q.reading+"」";$("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").className="feedback";$("feedbackVisual").replaceChildren();$("nextQuestion").hidden=true;$("retry").hidden=true;
   $("answers").replaceChildren(...q.choices.map(choice=>button(choice,()=>{
    if(answered)return;const result=C.judge(q,choice);if(!result)return;answered=true;attempts.push({id:q.id,choice});
@@ -120,6 +120,10 @@
    card.append(node("p","選んだことば："+q.chosen,"missed-choice"),node("h4","答え："+q.answer),node("p",q.full),node("p",q.reason,"note"));
    return card;
   }));
+  paperPacket=result.missed.length?C.reviewPacket(session,qs,attempts):null;
+  $("reviewPaper").hidden=!paperPacket||!!paperPacket.error;
+  $("reviewPrintStatus").textContent=paperPacket?.error||"";
+  if(paperPacket&&!paperPacket.error)$("reviewPaperCount").textContent=paperPacket.questions.length+"問　｜　問題 "+paperPacket.pages.length+"枚・解説 "+paperPacket.pages.length+"枚";
   $("retryMissed").hidden=!result.missed.length;$("retry").hidden=false;$("retry").textContent=reviewMode?"元の組をはじめから練習":"この組をはじめから練習";
  }
  function startRound(questions,isReview){
@@ -132,8 +136,44 @@
  $("retryMissed").addEventListener("click",()=>{const next=C.reviewQuestions(session,qs,attempts);if(next.length)startRound(next,true);});
  $("mixedQuiz").addEventListener("click",()=>{const plan=C.selectGroups(groups,pack);if(!plan.error){activeCourse=null;start(plan.groups);}});$("nextQuestion").addEventListener("click",()=>{if(answered&&index+1<qs.length){index++;renderQuestion();$("question").focus();}});
  $("backLearn").addEventListener("click",()=>choose(group,!!activeCourse));
- function setTone(t){tone=t;$("color").setAttribute("aria-pressed",String(t==="color"));$("mono").setAttribute("aria-pressed",String(t==="mono"));}
+ function setTone(t){tone=t;for(const id of ["color","reviewColor"])$(id).setAttribute("aria-pressed",String(t==="color"));for(const id of ["mono","reviewMono"])$(id).setAttribute("aria-pressed",String(t==="mono"));}
  $("color").addEventListener("click",()=>setTone("color"));$("mono").addEventListener("click",()=>setTone("mono"));
+ $("reviewColor").addEventListener("click",()=>setTone("color"));$("reviewMono").addEventListener("click",()=>setTone("mono"));
+ function printReview(includeAnswers){
+  const packet=paperPacket;
+  if(!packet||packet.error||!C.roundSummary(qs,attempts).complete)return;
+  const pages=[],root=$("contrastPrint");
+  for(const answer of includeAnswers?[false,true]:[false]){
+   for(const [i,items] of packet.pages.entries()){
+    const page=node("article","","contrast-sheet review-sheet");page.dataset.kind=answer?"answer":"student";page.dataset.packetPage=String(i+1);
+    page.append(node("p","ことばのたね　｜　"+packet.worksheetId,"print-brand"),
+      node("h1",answer?"ことばの使い分け　復習解説":"ことばの使い分け　復習ワーク"),
+      node("p",packet.questions.length+"問　"+(i+1)+" / "+packet.pages.length+"枚　"+(answer?"指導・確認用":"名前：________________"),"print-meta"),
+      node("p",answer?"正答・意味・図を照らし合わせよう。理由は一つの例です。":"場面に合う語を選んで書こう。文の手がかりに線を引き、選んだ理由を一つ書こう。","print-instruction"));
+    for(const q of items){
+     const item=node("section","","paper-question review-question");item.dataset.reviewQuestionId=q.id;item.dataset.reviewVariant=q.variant;item.dataset.number=String(q.number);
+     item.append(node("p","第"+q.number+"問　読み：「"+q.reading+"」　"+q.grade+"年配当まで","review-question-meta"));
+     if(answer){
+      const body=node("div","","review-answer-layout"),text=node("div","","review-answer-copy");
+      text.append(node("h3",q.full),node("p","答え："+q.answer,"paper-answer"),node("p",q.reason,"paper-reason"));
+      body.append(text);const fig=V.figure(document,q.groupId,q.answer);if(fig)body.append(fig);item.append(body);
+     }else{
+      item.append(node("h3",q.prompt));
+      const bank=node("div","","print-bank review-bank");for(const w of q.choices)bank.append(node("span",w));
+      const lines=node("div","","reason-lines");lines.append(node("div"),node("div"));
+      item.append(bank,node("p","理由：","paper-label"),lines);
+     }
+     page.append(item);
+    }
+    page.append(node("p",answer?"指導のヒント：手がかりを言葉にできるか確かめ、別の自然な説明も認めましょう。":"選択肢ありの練習です。解説を閉じて取り組みましょう。","print-note"),
+     node("p","出典：ことばのたね内蔵教材・独自の比較場面・模式図　｜　配当学年は文部科学省の教育漢字","print-credit"));
+    pages.push(page);
+   }
+  }
+  root.dataset.tone=tone;root.replaceChildren(...pages);root.hidden=false;window.print();
+  $("reviewPrintStatus").textContent="印刷画面を開きました。保存された練習記録はありません。";
+ }
+ $("reviewPrintBoth").addEventListener("click",()=>printReview(true));$("reviewPrintStudent").addEventListener("click",()=>printReview(false));
  function print(includeAnswers,selected=[group],course=null){
   if(!selected.length||selected.some(g=>!g))return;
   const root=$("contrastPrint"),pages=[];

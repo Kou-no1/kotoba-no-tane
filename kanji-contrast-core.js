@@ -61,6 +61,25 @@ const KanjiContrastCore=(()=>{
   }
   return shuffle(selected,rng);
  }
+ // Derive a deterministic paper packet from the completed round, not from a stored profile.
+ function reviewPacket(groups,qs,attempts){
+  const summary=roundSummary(qs,attempts);
+  if(!summary.complete)return {error:"練習を最後まで終えてください。"};
+  if(!summary.missed.length)return {error:"今回の復習対象はありません。"};
+  if(summary.missed.length>12)return {error:"一度に印刷できるのは12問までです。"};
+  const selected=reviewQuestions(groups,qs,attempts,()=>.35);
+  if(selected.length!==summary.missed.length)return {error:"復習対象の教材を確認できませんでした。"};
+  const lookup=new Map(selected.map(q=>[q.id,q]));
+  // Preserve the completed round's missed-item order; answer pages use exactly the same snapshot.
+  const questions=summary.missed.map((q,i)=>({...lookup.get(q.id),number:i+1,grade:groups.find(g=>g.id===q.groupId).grade}));
+  if(questions.some(q=>!q.id||!q.prompt||q.choices.some(w=>q.prompt.includes(w))))return {error:"復習文の内容を確認できませんでした。"};
+  const pages=[];
+  for(let i=0;i<questions.length;i+=3)pages.push(questions.slice(i,i+3));
+  let hash=2166136261;
+  for(const ch of questions.map(q=>q.id+"|"+q.variant+"|"+q.prompt).join("\u0002")){hash^=ch.codePointAt(0);hash=Math.imul(hash,16777619);}
+  const worksheetId="B48-REVIEW-"+(hash>>>0).toString(16).padStart(8,"0").toUpperCase();
+  return {worksheetId,questions,pages};
+ }
  // Short exact-grade sessions; partition every group without silently dropping any.
  function courses(groups,grade){
   if(!Number.isInteger(grade)||grade<1||grade>6)return [];
@@ -72,6 +91,6 @@ const KanjiContrastCore=(()=>{
   return result;
  }
  function judge(q,choice){return q.choices.includes(choice)?{correct:choice===q.answer,answer:q.answer,reason:q.reason}:null;}
- return {prepare,questions,selectGroups,mixedQuestions,roundSummary,reviewQuestions,courses,judge};
+ return {prepare,questions,selectGroups,mixedQuestions,roundSummary,reviewQuestions,reviewPacket,courses,judge};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiContrastCore;

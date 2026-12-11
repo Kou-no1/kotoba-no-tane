@@ -28,3 +28,21 @@
 @media print{.guide-step{border:1pt solid #888;margin:3mm 0;padding:3mm;break-inside:avoid}.guide-step p{font-size:12pt;margin:0}.course-guide h2{margin-top:4mm}.course-guide .print-note{margin-top:5mm}}
 
 .round-summary{margin-top:18px;border-top:2px solid #aab9c7;padding-top:14px}.round-summary h3{font-size:20px}.round-summary #summaryCount{font-size:26px;font-weight:750}.missed-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:10px 0}.missed-card{border:1px solid #b8c6d0;border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#f9fbfc}.missed-card h4{font-size:20px;margin:0 0 4px}.missed-choice{font-size:14px;color:#4e6170}#progress[data-round=review]::before{content:"復習　";font-weight:700}
+
+.review-paper{margin:14px 0 6px;padding:14px;border:1px solid #b9cfd0;border-radius:12px;background:#f4f8f8}.review-paper h4{font-size:18px;margin:0 0 6px}.review-paper .buttons button{flex:1 1 auto}#reviewPaperCount{font-weight:700;color:#23364c}.review-question-meta{font-weight:700}
+@media print{
+ .review-sheet .print-instruction{margin:2mm 0 3mm}
+ .review-sheet .paper-question{margin:0 0 2mm;padding:2.5mm 0;break-inside:avoid}
+ .review-question-meta{font-size:10pt;margin:0 0 1.5mm}
+ .review-sheet .review-bank{gap:2mm;margin:1mm 0 2mm}
+ .review-sheet .review-bank span{font-size:14pt;padding:1mm 3mm}
+ .review-sheet .paper-question h3{font-size:13pt;margin:0 0 1.5mm;line-height:1.5}
+ .review-sheet .paper-label{margin:0}
+ .review-sheet .reason-lines div{height:9mm}
+ .review-answer-layout{display:grid;grid-template-columns:minmax(0,1fr) 48mm;gap:3mm;align-items:start}
+ .review-answer-layout .meaning-visual{margin:0;width:48mm}
+ .review-answer-layout .meaning-visual svg{height:21mm}
+ .review-answer-layout .meaning-visual figcaption{font-size:8pt}
+ .review-answer-copy p{margin:1mm 0}
+ .review-sheet .print-note{margin:2mm 0;font-size:10pt}
+}

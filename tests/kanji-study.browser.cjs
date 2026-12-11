@@ -167,6 +167,29 @@ async function main(){
    assert.equal(await page.locator("#summaryCount").textContent(),"1 / 2問 正解");
    assert.equal(await page.locator("[data-review-word]").count(),1);
    assert.equal(await page.locator("[data-review-word]").getAttribute("data-review-word"),correct);
+   assert.match(await page.locator("#reviewPaperCount").textContent(),/1問.*問題 1枚・解説 1枚/);
+   if(width===1440){
+    await page.evaluate(()=>{window.print=()=>{};});
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
+    for(const tone of ["Color","Mono"]){
+     await page.locator("#review"+tone).click();await page.locator("#reviewPrintBoth").click();await page.emulateMedia({media:"print"});
+     assert.equal(await page.locator(".review-sheet").count(),2);
+     assert.equal(await page.locator('.review-sheet[data-kind="student"] .review-question').count(),1);
+     assert.equal(await page.locator('.review-sheet[data-kind="student"] .paper-answer').count(),0);
+     assert.equal(await page.locator('.review-sheet[data-kind="student"] .meaning-visual').count(),0);
+     assert.equal(await page.locator('.review-sheet[data-kind="answer"] .meaning-visual').count(),1);
+     assert.equal(await page.locator('.review-sheet[data-kind="answer"] .paper-answer').textContent(),"答え："+correct);
+     assert.equal(await page.locator('.review-sheet[data-kind="student"] .review-question').getAttribute("data-review-variant"),"alternate");
+     assert.ok(!(await page.locator('.review-sheet[data-kind="student"] h3').textContent()).includes(correct));
+     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+     if(qa)await fs.writeFile(path.join(qa,"contrast-review-"+tone.toLowerCase()+".pdf"),pdf);
+     await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+     assert.equal(await page.locator("#summaryCount").textContent(),"1 / 2問 正解");
+    }
+    await page.locator("#reviewPrintStudent").click();await page.emulateMedia({media:"print"});
+    assert.equal(await page.locator(".review-sheet").count(),1);assert.equal(await page.locator('.review-sheet[data-kind="answer"]').count(),0);
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   }
    await page.locator("#retryMissed").click();
    assert.equal(await page.locator("#progress").textContent(),"1 / 1問");assert.equal(await page.locator("#progress").getAttribute("data-round"),"review");
    assert.notEqual(await page.locator("#question").textContent(),prompt);
@@ -174,6 +197,7 @@ async function main(){
    await page.locator('[data-choice="'+correct+'"]').click();
    assert.equal(await page.locator("#summaryCount").textContent(),"1 / 1問 正解");
    assert.equal(await page.locator("#retryMissed").isVisible(),false);
+   assert.equal(await page.locator("#reviewPaper").isVisible(),false);
    assert.equal(await page.locator("#summaryTitle").textContent(),"復習のふり返り");
    await page.locator("#backLearn").click();assert.equal(await page.locator("#comparison .meaning-card").count(),2);
    await page.locator("#addGroup").click();
@@ -183,6 +207,31 @@ async function main(){
    await page.locator("#addGroup").click();assert.equal(await page.locator("[data-pack-remove]").count(),2);
    await page.locator("#mixedQuiz").click();assert.equal(await page.locator("#progress").textContent(),"1 / 5問");
    assert.ok((await page.locator("#questionReading").textContent()).includes("読み"));
+   if(width===1440){
+    // Five intentionally incorrect answers ensure the packet crosses a page boundary.
+    for(let i=0;i<5;i++){
+     const p=await page.locator("#question").textContent();
+     const right=p.includes("この市")?"人口":p.includes("公園に")?"人工":p.includes("食べ物")?"消化":p.includes("しょうぼう")?"消火":"唱歌";
+     const options=await page.locator("#answers button").evaluateAll(xs=>xs.map(x=>x.dataset.choice));
+     assert.ok(options.includes(right),p);
+     const incorrect=options.find(x=>x!==right);
+     await page.locator('[data-choice="'+incorrect+'"]').click();assert.match(await page.locator("#feedback").textContent(),/答え：/);
+     if(i<4)await page.locator("#nextQuestion").click();
+    }
+    assert.equal(await page.locator("#summaryCount").textContent(),"0 / 5問 正解");
+    assert.match(await page.locator("#reviewPaperCount").textContent(),/5問.*問題 2枚・解説 2枚/);
+    await page.locator("#reviewMono").click();await page.locator("#reviewPrintBoth").click();await page.emulateMedia({media:"print"});
+    assert.deepEqual(await page.locator(".review-sheet").evaluateAll(xs=>xs.map(x=>x.dataset.kind)),["student","student","answer","answer"]);
+    const student=await page.locator('.review-sheet[data-kind="student"] .review-question').evaluateAll(xs=>xs.map(x=>[x.dataset.reviewQuestionId,x.dataset.number]));
+    const answer=await page.locator('.review-sheet[data-kind="answer"] .review-question').evaluateAll(xs=>xs.map(x=>[x.dataset.reviewQuestionId,x.dataset.number]));
+    assert.equal(student.length,5);assert.deepEqual(student,answer);
+    assert.equal(await page.locator('.review-sheet[data-kind="student"] .meaning-visual').count(),0);
+    assert.equal(await page.locator('.review-sheet[data-kind="answer"] .meaning-visual').count(),5);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa)await fs.writeFile(path.join(qa,"contrast-review-batch-mono.pdf"),pdf);
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    assert.equal(await page.locator("#summaryCount").textContent(),"0 / 5問 正解");
+   }
    await page.locator("#backLearn").click();
    await page.locator("#addVisible").click();assert.equal(await page.locator("[data-pack-remove]").count(),2);
    assert.match(await page.locator("#packStatus").textContent(),/4組まで/);

@@ -84,3 +84,27 @@ assert.equal(C.reviewQuestions(groups,retry,[{id:retry[0].id,choice:retry[0].cho
 assert.equal(C.reviewQuestions(groups.filter(g=>g.id!==retry[0].groupId),a,attempts).length,0);
 assert.throws(()=>C.prepare([{...raw[0],entries:raw[0].entries.map(e=>[...e.slice(0,4),e[2],e[3]])}],ctx.builtins,ctx.gradeOf));
 console.log("52 alternate contexts and first-answer-only missed-word review validated");
+
+const reviewSource=C.mixedQuestions(groups.filter(g=>["shouka","heat-thickness","move-copy-project","stone-will-doctor"].includes(g.id)),()=>.4);
+assert.equal(reviewSource.length,12);
+for(const n of [0,1,3,4,12]){
+ const answers=reviewSource.map((q,i)=>({id:q.id,choice:i<n?q.choices.find(x=>x!==q.answer):q.answer}));
+ const before=JSON.stringify({reviewSource,answers});
+ const packet=C.reviewPacket(groups,reviewSource,answers);
+ if(!n){assert.ok(packet.error);continue;}
+ assert.ok(!packet.error,packet.error);
+ assert.equal(packet.questions.length,n);assert.equal(packet.pages.length,Math.ceil(n/3));
+ assert.ok(packet.pages.every(p=>p.length>=1&&p.length<=3));
+ assert.deepEqual(packet.pages.flat().map(q=>q.id),reviewSource.slice(0,n).map(q=>q.id));
+ for(const [i,q] of packet.questions.entries()){
+  assert.equal(q.number,i+1);assert.equal(q.variant,"alternate");assert.notEqual(q.prompt,reviewSource[i].prompt);assert.equal(q.answer,reviewSource[i].answer);
+  assert.ok(q.choices.every(w=>!q.prompt.includes(w)));assert.ok(q.grade>=1&&q.grade<=6);
+ }
+ assert.equal(JSON.stringify({reviewSource,answers}),before);
+ assert.deepEqual(packet,C.reviewPacket(groups,reviewSource,answers));
+ assert.match(packet.worksheetId,/^B48-REVIEW-[0-9A-F]{8}$/);
+}
+assert.ok(C.reviewPacket(groups,reviewSource,[]).error);
+const wholeWrong=allInitial.map(q=>({id:q.id,choice:q.choices.find(w=>w!==q.answer)}));
+assert.ok(C.reviewPacket(groups,allInitial,wholeWrong).error);
+console.log("Review worksheet snapshots: 1/3/4/12 items, stable page order and no scope expansion passed");
