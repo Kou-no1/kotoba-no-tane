@@ -77,7 +77,7 @@ const KanjiOrigins=(()=>{
  }
  function mount({curriculum,onNavigate=()=>{}}){
   const $=id=>document.getElementById(id);
-  let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true;
+  let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true,secondScenesReady=false;
   const current=()=>pack==="02"&&second?second:catalogue;
   const quiz=mountQuiz();
   function choosePack(next,k=""){if(next==="02"&&!second)return;pack=next;active=find(current(),k)?k:current()?.entries[0]?.kanji||"";revealed=false;}
@@ -90,26 +90,26 @@ const KanjiOrigins=(()=>{
    question.hidden=revealed;status.hidden=true;
    $("originSceneCaption").textContent=revealed?"学習用イメージ図（GPT Images）":"答えを開いてイメージ図を見よう";
    if(!revealed)return;
-   if(pack==="02"){status.hidden=false;status.textContent="第2集の情景イラストは準備中です。";$("originSceneCaption").textContent="学習用イメージ図・未制作";return;}
+   if(pack==="02"&&!secondScenesReady){status.hidden=false;status.textContent="第2集の情景イラストは準備中です。";$("originSceneCaption").textContent="学習用イメージ図・未同梱";return;}
    status.hidden=false;status.textContent="イメージ図を読み込んでいます。";
    img.alt=r.motif+"を描いた学習用イメージ図";
    img.dataset.sceneId=r.id;
    img.onload=()=>{if(!img.isConnected)return;img.hidden=false;status.hidden=true;};
    img.onerror=()=>{if(!img.isConnected)return;img.hidden=true;status.hidden=false;status.textContent="イメージ図は未同梱です。下の説明を読もう。";};
-   img.src="./data/origins/scenes/"+r.id+".webp";
+   img.src=(pack==="02"?"./data/origins/collection-02/scenes/":"./data/origins/scenes/")+r.id+".webp";
   }
   function render(){
    const set=current();
    quiz.setPack(pack,catalogue?set:null);
    $("originContent").hidden=!catalogue;
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
-   $("originCollectionCount").textContent=second?"古字形・解説10字／情景5字":"5字の成り立ち教材";
-   $("originPack02").disabled=!second;
+   $("originCollectionCount").textContent=second?"古字形・解説10字／情景"+(secondScenesReady?10:5)+"字":"5字の成り立ち教材";
+   $("originPack02").disabled=!second||secondLoading;
    $("originPack02").textContent=secondLoading?"第2集 読み込み中":second?"第2集 身近な形":"第2集 未読込";
    for(const id of ["01","02"])$("originPack"+id).setAttribute("aria-pressed",String(pack===id));
-   $("originPackStatus").textContent=pack==="02"?"第2集：古字形・解説・古字形くらべワークを収録。情景イラストつき教材は準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
-   $("originWorkControls").hidden=pack!=="01";
-   $("originWorkPending").hidden=pack!=="02";
+   $("originPackStatus").textContent=pack==="02"?(secondScenesReady?"第2集：古字形・情景イラスト・2種類のワークを収録。":"第2集：古字形・解説・古字形くらべワークを収録。情景イラストつき教材は準備中です。"):"第1集：画像・解説・印刷ワークが利用できます。";
+   $("originWorkControls").hidden=pack!=="01"&&!secondScenesReady;
+   $("originWorkPending").hidden=pack!=="02"||secondScenesReady;
    $("originGlyphWorkControls").hidden=pack!=="02"||!second;
    if(!catalogue||!set)return;
    if(!find(set,active))active=set.entries[0].kanji;
@@ -154,12 +154,17 @@ const KanjiOrigins=(()=>{
   }
   async function loadSecond(){
    try{const res=await fetch("./data/origins/collection-02.json",{cache:"no-cache"});if(!res.ok)throw Error("missing");second=validateSecond(await res.json(),curriculum);if(catalogue&&find(second,selected))choosePack("02",selected);}
-   catch{second=null;}finally{secondLoading=false;render();}
+   catch{second=null;}
+   if(second){
+    try{const response=await fetch("./data/origins/collection-02-scenes-ready.json",{cache:"no-cache"});if(!response.ok)throw Error("missing");const marker=await response.json();secondScenesReady=marker.schemaVersion===1&&marker.collectionId==="02"&&marker.lockSha256==="b4e69997976c051c1519902511abcb90f2ed3702a50305cabc6d09e700c047e2"&&Array.isArray(marker.ids)&&marker.ids.join(",")==="tree,water,person,eye,mouth";}
+    catch{secondScenesReady=false;}
+   }
+   secondLoading=false;render();
   }
   $("originPack01").addEventListener("click",()=>{if(!catalogue)return;choosePack("01");render();});
   $("originPack02").addEventListener("click",()=>{if(!second||!catalogue)return;choosePack("02");render();});
   load().then(loadSecond);
-  return {snapshot(){return {catalogue:pack==="01"?catalogue:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
+  return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
  return {validate,validateSecond,find,mount};
 })();

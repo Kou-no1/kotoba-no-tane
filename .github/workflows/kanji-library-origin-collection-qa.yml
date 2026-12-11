@@ -28,6 +28,7 @@ jobs:
           echo '042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  data/kanjivg/components.json' | sha256sum -c -
           python3 scripts/verify-origin-bundle.py
           python3 scripts/import-origin-scenes.py
+          python3 scripts/import-origin-collection-02-scenes.py
           for f in kanji-library-origin-work.js kanji-library.js kanji-library-core.js kanji-study-components.js kanji-study-writing.js kanji-study-direction.js kanji-study-endings.js kanji-study-origins.js; do node --check "$f"; done
           for f in tests/kanji-library*.test.cjs; do node "$f"; done
       - name: Install browser and print tools
@@ -62,6 +63,10 @@ jobs:
             pdfinfo "artifacts/library/$name" | grep -E "^Pages:[[:space:]]+$count$"
             pdfinfo "artifacts/library/$name" | grep -E '^Page size:.*\(A4\)'
           done
+          if [ -f data/origins/collection-02/scenes/tree.webp ]; then
+            pdfinfo artifacts/library/collection/collection02-scene-work.pdf | grep -E "^Pages:[[:space:]]+2$"
+            pdfinfo artifacts/library/collection/collection02-scene-work.pdf | grep -E '^Page size:.*\(A4\)'
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

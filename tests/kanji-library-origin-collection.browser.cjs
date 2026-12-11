@@ -10,6 +10,7 @@ async function main(){
   for(const width of [320,390,1024,1440]){
    const p=await browser.newPage({viewport:{width,height:900}}),errors=[],requests=[];
    p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>requests.push(r.url()));
+   await p.route("**/collection-02-scenes-ready.json",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schemaVersion:1,collectionId:"02",ready:false})}));
    await p.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
    await p.waitForFunction(()=>!document.getElementById("originPack02").disabled);
    assert.match(await p.locator("#originCollectionCount").textContent(),/10字.*5字/);
@@ -95,7 +96,7 @@ async function main(){
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.deepEqual(errors,[]);await p.close();
   }
-  const noGlyph=await browser.newPage();await noGlyph.route("**/collection-02/images/tree.png",r=>r.fulfill({status:404,body:""}));
+  const noGlyph=await browser.newPage();await noGlyph.route("**/collection-02-scenes-ready.json",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schemaVersion:1,collectionId:"02",ready:false})}));await noGlyph.route("**/collection-02/images/tree.png",r=>r.fulfill({status:404,body:""}));
   await noGlyph.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
   await noGlyph.waitForFunction(()=>document.getElementById("originPack02").getAttribute("aria-pressed")==="true"&&document.getElementById("originImageStatus").textContent.includes("同梱画像がありません"));
   await noGlyph.locator("#originReveal").click();assert.ok(await noGlyph.locator("#originAnswer").isVisible());assert.ok(await noGlyph.locator("#originWorkControls").isHidden());
@@ -126,6 +127,35 @@ async function main(){
   assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#originContent").isVisible());
   await missing.locator("#originReveal").click();await missing.locator("#originSceneImage").waitFor({state:"visible"});
   assert.ok(await missing.locator("#originWorkControls").isVisible());await missing.close();
+  // A real, imported collection must pass all five image decodes and the illustrated print path.
+  const ready=JSON.parse(await fs.readFile(path.join(root,"data/origins/collection-02-scenes-ready.json"),"utf8"));
+  if(ready.ready!==false){
+   for(const width of [320,390,1024,1440]){
+    const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
+    await page.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
+    await page.waitForFunction(()=>!document.getElementById("originPack02").disabled&&document.getElementById("originPack02").getAttribute("aria-pressed")==="true");
+    assert.match(await page.locator("#originCollectionCount").textContent(),/情景10字/);
+    assert.ok(await page.locator("#originWorkControls").isVisible());assert.ok(await page.locator("#originWorkPending").isHidden());
+    for(const [k,id] of Object.entries({"木":"tree","水":"water","人":"person","目":"eye","口":"mouth"})){
+     await page.locator('[data-origin-kanji="'+k+'"]').click();await page.locator("#originReveal").click();
+     const img=page.locator("#originSceneImage");await img.waitFor({state:"visible"});
+     assert.equal(await img.getAttribute("src"),"./data/origins/collection-02/scenes/"+id+".webp");
+     assert.deepEqual(await img.evaluate(e=>[e.naturalWidth,e.naturalHeight]),[508,508]);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+    }
+    await page.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+    await page.locator("#originWorkControls summary").click();
+    await page.evaluate(()=>{window.__printed=0;window.print=()=>window.__printed++;});
+    await page.locator("#originWorkPrint").click();
+    await page.waitForFunction(()=>window.__printed===1&&document.querySelectorAll('.origin-work-page[data-origin-collection="02"]').length===2);
+    const student=page.locator('.origin-work-page[data-kind="student"]'),answer=page.locator('.origin-work-page[data-kind="answer"]');
+    assert.equal(await student.locator(".origin-work-choice img").count(),5);
+    assert.deepEqual(await answer.locator("h2").allTextContents(),["C　木　｜　木の幹・枝・根","E　水　｜　流れる水と水滴","A　人　｜　横から見た人","D　目　｜　人の目","B　口　｜　開いた口"]);
+    assert.ok(await page.locator(".origin-work-page img").evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0)));
+    if(out&&width===1440){await page.emulateMedia({media:"print"});await page.pdf({path:path.join(out,"collection02-scene-work.pdf"),preferCSSPageSize:true,printBackground:true});}
+    assert.deepEqual(errors,[]);await page.close();
+   }
+  }
   console.log("Origins collections: 4 widths, review labels, exact set selection, preserved first workbook and invalid-second fallback passed");
  }finally{await browser.close();server.close();}
 }

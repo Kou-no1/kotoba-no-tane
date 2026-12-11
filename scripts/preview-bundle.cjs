@@ -27,6 +27,8 @@ const staticFiles=[
  "data/origins/catalogue.json",
  "data/origins/collection-02.json",
  "data/origins/collection-02-assets-lock.json",
+ "data/origins/collection-02-scenes-lock.json",
+ "data/origins/collection-02-scenes-ready.json",
  "data/origins/collection-02/image-report.json",
  "data/origins/collection-02/images/tree.png",
  "data/origins/collection-02/images/water.png",
@@ -59,6 +61,20 @@ const staticFiles=[
 const generated=["data/kanjivg/strokes.json","START.txt"];
 const entryPages=["kanji-home.html","kanji-study.html","kanji-contrast.html","index.html","test.html","guide.html","kanji-library.html"];
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
+function secondSceneFiles(dir){
+ const read=p=>fs.readFileSync(path.join(dir,p)),base="data/origins/";
+ const lockBytes=read(base+"collection-02-scenes-lock.json");
+ assert.equal(sha(lockBytes),"b4e69997976c051c1519902511abcb90f2ed3702a50305cabc6d09e700c047e2","second scene lock mismatch");
+ const marker=JSON.parse(read(base+"collection-02-scenes-ready.json")),lock=JSON.parse(lockBytes);
+ const ids=["tree","water","person","eye","mouth"],files=ids.map(id=>base+"collection-02/scenes/"+id+".webp");
+ assert.deepEqual(lock.entries.map(r=>r.id),ids);
+ if(marker.ready===false){assert.deepEqual(marker,{schemaVersion:1,collectionId:"02",ready:false});assert.ok(files.every(p=>!fs.existsSync(path.join(dir,p))),"staged collection has uncommitted images");return [];}
+ assert.deepEqual(marker,{schemaVersion:1,collectionId:"02",lockSha256:"b4e69997976c051c1519902511abcb90f2ed3702a50305cabc6d09e700c047e2",ids});
+ for(const [i,r] of lock.entries.entries()){
+  const b=read(files[i]);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);assert.equal(b.subarray(0,4).toString(),"RIFF");assert.equal(b.subarray(8,16).toString(),"WEBPVP8 ");assert.equal(b.readUInt16LE(26)&0x3fff,508);assert.equal(b.readUInt16LE(28)&0x3fff,508);
+ }
+ return files;
+}
 const walk=(dir,prefix="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{
  const rel=prefix+e.name,absolute=path.join(dir,e.name);
  if(e.isSymbolicLink())throw Error("unexpected symbolic link: "+rel);
@@ -108,6 +124,7 @@ function counts(dir){
   assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
   assert.equal(png.readUInt32BE(16),600);assert.equal(png.readUInt32BE(20),600);
  }
+ const extraScenes=secondSceneFiles(dir).length;
  const lock=json("data/origins/assets-lock.json"),scenes=json("data/origins/scenes-lock.json");
  assert.equal(sha(get("data/origins/catalogue.json")),lock.catalogueSha256);
  assert.equal(sha(get("data/origins/image-report.json")),lock.reportSha256);
@@ -117,8 +134,8 @@ function counts(dir){
   assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
  }
  for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
- result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length};
- assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5});
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5});
  return result;
 }
 function checkLinks(dir){
@@ -145,7 +162,7 @@ function verify(dir){
  assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.66-origin-collection");assert.equal(manifest.previewOnly,true);
  assert.match(manifest.sourceCommit,/^[0-9a-f]{40}$/);
  assert.deepEqual(manifest.entryPages,entryPages);
- const expected=[...staticFiles,...generated].sort();
+ const expected=[...staticFiles,...secondSceneFiles(dir),...generated].sort();
  assert.deepEqual(walk(dir).sort(),[...expected,"preview-manifest.json"].sort(),"unexpected or missing preview files");
  assert.deepEqual(manifest.files.map(f=>f.path),expected);
  for(const f of manifest.files){const bytes=fs.readFileSync(path.join(dir,f.path));assert.equal(bytes.length,f.bytes,"byte length "+f.path);assert.equal(sha(bytes),f.sha256,"SHA-256 "+f.path);}
@@ -159,12 +176,12 @@ function build(strokesPath,dir,revision){
  assert.equal(sha(fs.readFileSync(path.join(root,"data/kanjivg/strokes.json"))),STROKE_SHA,"refuse a repository with partial bundled stroke data");
  if(fs.existsSync(dir)&&fs.readdirSync(dir).length)throw Error("destination must be new or empty");
  fs.mkdirSync(dir,{recursive:true});
- for(const file of staticFiles){
+ for(const file of [...staticFiles,...secondSceneFiles(root)]){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
  fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.66 成り立ち図鑑第2集 開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
- const manifest={schemaVersion:1,release:"v0.66-origin-collection",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
+ const manifest={schemaVersion:1,release:"v0.66-origin-collection",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);
 }

@@ -7,41 +7,43 @@ const KanjiOriginWork=(()=>{
   const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 109 109");svg.setAttribute("role","img");svg.setAttribute("aria-label",r.kanji+"の手本");
   for(const s of record.strokes){const p=document.createElementNS(NS,"path");for(const [k,v] of Object.entries({d:s.d,fill:"none",stroke:"#222222","stroke-width":"3.5","stroke-linecap":"round","stroke-linejoin":"round"}))p.setAttribute(k,v);svg.append(p);}return svg;
  }
- async function image(r,kind){
+ async function image(r,kind,collection="01"){
   const img=el("img");img.alt=kind==="scene"?"学習用イメージ図":"甲骨文字の一例（描き起こし）";img.width=img.height=kind==="scene"?508:600;
-  img.src=kind==="scene"?"./data/origins/scenes/"+r.id+".webp":"./data/origins/images/"+r.id+".png";
+  const base=collection==="02"?"./data/origins/collection-02/":"./data/origins/";
+  img.src=base+(kind==="scene"?"scenes/"+r.id+".webp":"images/"+r.id+".png");
   await img.decode();if(img.naturalWidth!==img.width||img.naturalHeight!==img.height)throw Error("画像の寸法が違います。");return img;
  }
  function link(url,text){const a=el("a",text);a.href=url;return a;}
- function header(kind){
+ function header(kind,collection="01"){
   const page=el("article","","worksheet-page origin-work-page");page.dataset.kind=kind;page.dataset.originWork="true";
-  const h=el("header","","origin-work-head");h.append(el("p","ことばのたね ｜ 漢字まるごと図鑑 ｜ ORIGIN-01","origin-work-brand"),el("h1",kind==="student"?"かん字の なりたちワーク":"漢字の成り立ちワーク　解説"),el("p",kind==="student"?"小学1年　　名前：________________________":"小学1年　　先生・保護者用","origin-work-meta"));page.append(h);return page;
+  const h=el("header","","origin-work-head");h.append(el("p","ことばのたね ｜ 漢字まるごと図鑑 ｜ ORIGIN-"+collection,"origin-work-brand"),el("h1",kind==="student"?"かん字の なりたちワーク":"漢字の成り立ちワーク　解説"),el("p",kind==="student"?"小学1年　　名前：________________________":"小学1年　　先生・保護者用","origin-work-meta"));page.append(h);return page;
  }
- function footer(page,kind){
-  const f=el("footer","","origin-work-credit");f.append(el("p","昔の字形：Wargaz / Wikimedia Commons（古文字の描き起こし。史料写真ではありません）。日・月・川・火：CC0 1.0 / public domain、山：public domain (ancient script)。"),el("p","現代の手本：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0（抽出・再構成）。情景：GPT Images（学習用イメージ図）。"));
+ function footer(page,kind,collection="01"){
+  const f=el("footer","","origin-work-credit");f.append(el("p",collection==="02"?"昔の字形：木＝Yug（public domain / ancient script）、水・人・目・口＝Wargaz（CC0 1.0 / public domain）。Wikimedia Commons（古文字の描き起こし。史料写真ではありません）。":"昔の字形：Wargaz / Wikimedia Commons（古文字の描き起こし。史料写真ではありません）。日・月・川・火：CC0 1.0 / public domain、山：public domain (ancient script)。"),el("p","現代の手本：KanjiVG © Ulrich Apel and contributors / r20250816 / CC BY-SA 3.0（抽出・再構成）。情景：GPT Images（学習用イメージ図）。"));
   const refs=el("p","出典：");refs.append(link("https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/","香港中文大学 漢語多功能字庫"),document.createTextNode(" ／ "),link("https://kanjivg.tagaini.net/","KanjiVG"),document.createTextNode("。画像の個別出典は解説に掲載。"));f.append(refs);page.append(f);
  }
  async function makePages(snapshot,mode="both",tone="color"){
   if(!["student","both"].includes(mode)||!["color","mono"].includes(tone))throw Error("印刷設定が違います。");
-  const entries=snapshot?.catalogue?.entries,strokes=snapshot?.strokes;
-  if(!Array.isArray(entries)||entries.map(r=>r.kanji).join("")!=="日月山川火"||entries.some(r=>!strokes?.characters[r.kanji]))throw Error("5字の資料がそろっていません。");
-  const images=await Promise.all(entries.map(async r=>({scene:await image(r,"scene"),ancient:await image(r,"ancient")})));
-  const student=header("student");student.dataset.originTone=tone;
+  const entries=snapshot?.catalogue?.entries,strokes=snapshot?.strokes,collection=snapshot?.catalogue?.collectionId==="02"?"02":"01";
+  const expected=collection==="02"?"木:tree,水:water,人:person,目:eye,口:mouth":"日:sun,月:moon,山:mountain,川:river,火:fire";
+  if(!Array.isArray(entries)||entries.map(r=>r.kanji+":"+r.id).join(",")!==expected||entries.some(r=>!strokes?.characters?.[r.kanji]?.strokes?.length))throw Error("5字の資料がそろっていません。");
+  const images=await Promise.all(entries.map(async r=>({scene:await image(r,"scene",collection),ancient:await image(r,"ancient",collection)})));
+  const student=header("student",collection);student.dataset.originCollection=collection;student.dataset.originTone=tone;
   student.append(el("p","1　えを よく見よう。むかしの字と 今のかん字を見て、もとになったえの きごうを 書こう。","origin-work-instruction"));
   const choices=el("div","","origin-work-choices");order.forEach((i,j)=>{const box=el("div","","origin-work-choice");box.append(images[i].scene.cloneNode(),el("strong",letters[j]));box.dataset.choice=letters[j];choices.append(box);});student.append(choices);
   student.append(el("p","2　右のマスに、今のかん字を まねして 書こう。","origin-work-instruction"));
   const table=el("div","","origin-work-table");const head=el("div","","origin-work-row origin-work-row-head");for(const t of ["むかしの字","今のかん字","えの きごう","じぶんで書く"])head.append(el("div",t));table.append(head);
   entries.forEach((r,i)=>{const row=el("div","","origin-work-row");row.dataset.originWorkKanji=r.kanji;const a=el("div","","origin-work-old"),b=el("div","","origin-work-modern"),c=el("div","","origin-work-response"),d=el("div","","origin-work-write");a.append(images[i].ancient.cloneNode());b.append(model(r,strokes.characters[r.kanji]));c.append(el("span","","origin-work-letter"));d.append(el("div","","origin-work-cell"));row.append(a,b,c,d);table.append(row);});student.append(table);
-  student.append(el("p","3　むかしの字と 今のかん字の にているところを 一つ見つけよう。","origin-work-instruction"),el("div","","origin-work-line"));footer(student,"student");
+  student.append(el("p","3　むかしの字と 今のかん字の にているところを 一つ見つけよう。","origin-work-instruction"),el("div","","origin-work-line"));footer(student,"student",collection);
   await Promise.all([...student.querySelectorAll("img")].map(img=>img.decode()));
   if(mode==="student")return [student];
-  const answer=header("answer");answer.dataset.originTone=tone;answer.append(el("p","情景は現代の学習用イメージ図です。古字形は一例であり、唯一の変遷を示すものではありません。","origin-work-instruction"));
+  const answer=header("answer",collection);answer.dataset.originCollection=collection;answer.dataset.originTone=tone;answer.append(el("p","情景は現代の学習用イメージ図です。古字形は一例であり、唯一の変遷を示すものではありません。","origin-work-instruction"));
   for(const [i,r] of entries.entries()){
    const row=el("section","","origin-work-answer-row");row.dataset.originWorkKanji=r.kanji;
    const left=el("div","","origin-work-answer-art");left.append(images[i].scene.cloneNode(),images[i].ancient.cloneNode(),model(r,strokes.characters[r.kanji]));
    const right=el("div","","origin-work-answer-copy");right.append(el("h2",letters[order.indexOf(i)]+"　"+r.kanji+"　｜　"+r.motif),el("p",r.summary),el("p",r.prompt));const refs=el("p","資料：","origin-work-source");refs.append(link(r.source,"字源解説"),document.createTextNode(" ／ "),link(r.asset.page,r.asset.file));right.append(refs);row.append(left,right);answer.append(row);
   }
-  footer(answer,"answer");await Promise.all([...answer.querySelectorAll("img")].map(img=>img.decode()));return [student,answer];
+  footer(answer,"answer",collection);await Promise.all([...answer.querySelectorAll("img")].map(img=>img.decode()));return [student,answer];
  }
 
  // A separate observation worksheet for collection 02. No scene image or fabricated historical form.
@@ -123,7 +125,7 @@ const KanjiOriginWork=(()=>{
   const update=()=>{for(const [id,v] of [["originWorkStudent","student"],["originWorkBoth","both"]])$(id).setAttribute("aria-pressed",String(mode===v));for(const [id,v] of [["originWorkColor","color"],["originWorkMono","mono"]])$(id).setAttribute("aria-pressed",String(tone===v));button.textContent=mode==="both"?"成り立ちワークを印刷（2ページ）":"成り立ちワークを印刷（1ページ）";};
   for(const [id,v] of [["originWorkStudent","student"],["originWorkBoth","both"]])$(id).addEventListener("click",()=>{mode=v;update();});
   for(const [id,v] of [["originWorkColor","color"],["originWorkMono","mono"]])$(id).addEventListener("click",()=>{tone=v;update();});
-  button.addEventListener("click",async()=>{if(busy)return;busy=true;button.disabled=true;status.textContent="画像を確認しています。";try{const selectedTone=tone,pages=await makePages(getData(),mode,selectedTone);if(!onPrint(pages,selectedTone))throw Error("ほかの印刷を閉じてから作成してください。");status.textContent="印刷画面を開きました。";}catch(e){status.textContent="印刷できません："+e.message+" ページを読み直してください。";}finally{busy=false;button.disabled=false;}});update();
+  button.addEventListener("click",async()=>{if(busy)return;busy=true;button.disabled=true;status.textContent="画像を確認しています。";try{const selectedTone=tone,snapshot=getData(),pages=await makePages(snapshot,mode,selectedTone);if(getData().catalogue!==snapshot.catalogue)throw Error("シリーズを選び直してください。");if(!onPrint(pages,selectedTone))throw Error("ほかの印刷を閉じてから作成してください。");status.textContent="印刷画面を開きました。";}catch(e){status.textContent="印刷できません："+e.message+" ページを読み直してください。";}finally{busy=false;button.disabled=false;}});update();
  }
  return {makePages,makeGlyphPages,mount};
 })();

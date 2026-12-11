@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "02",
+  "purpose": "学習用イメージイラスト（古文字資料ではない）",
+  "creation": "GPT Images",
+  "sourceAtlasSha256": "b7bcb21fd55b697fcf25c424dc849aa8375d56d140ea8854bfa7bc9fd98ec0cf",
+  "sourceAtlasWidth": 1536,
+  "sourceAtlasHeight": 1024,
+  "entries": [
+    {
+      "kanji": "木",
+      "id": "tree",
+      "file": "tree.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 76690,
+      "sha256": "ed787a34be4a99f383e6be18192b93b0179d26fe7ff6b989fcb491a6bd73d165",
+      "crop": [
+        2,
+        2,
+        510,
+        510
+      ]
+    },
+    {
+      "kanji": "水",
+      "id": "water",
+      "file": "water.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 94574,
+      "sha256": "a011b80f58ef79e6cd7c4246fbbc5047ef66c66a899394919fa1e241b7dd3fe8",
+      "crop": [
+        514,
+        2,
+        1022,
+        510
+      ]
+    },
+    {
+      "kanji": "人",
+      "id": "person",
+      "file": "person.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 27892,
+      "sha256": "a91e55cf75050191b49afb9c95433788f0fe0656c0dfc0068bc1095d01315f55",
+      "crop": [
+        1026,
+        2,
+        1534,
+        510
+      ]
+    },
+    {
+      "kanji": "目",
+      "id": "eye",
+      "file": "eye.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 49152,
+      "sha256": "6ded03f220b3e8853e2059ecd531b01113d4dd9fe57ea7ef32c547e99dcaf68b",
+      "crop": [
+        2,
+        514,
+        510,
+        1022
+      ]
+    },
+    {
+      "kanji": "口",
+      "id": "mouth",
+      "file": "mouth.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 48248,
+      "sha256": "cf114cd6cef4c5fd2bc25f182de1d0caa7adc9ef879ab9edab098635c297294d",
+      "crop": [
+        514,
+        514,
+        1022,
+        1022
+      ]
+    }
+  ]
+}
