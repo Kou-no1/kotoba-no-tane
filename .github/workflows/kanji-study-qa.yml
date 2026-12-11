@@ -12,6 +12,13 @@ on:
       - 'test.html'
       - 'test-studio.js'
       - 'scripts/import-kanjivg.cjs'
+      - 'scripts/preview-bundle.cjs'
+      - 'tests/preview-bundle*.cjs'
+      - 'test-engine.js'
+      - 'test-pdf.js'
+      - 'test-studio.css'
+      - 'guide.css'
+      - 'favicon.svg'
       - 'data/kanjivg/**'
       - 'tests/kanji-study*.cjs'
       - 'scripts/check-worksheet-pdf.py'
@@ -74,13 +81,19 @@ jobs:
             pdftoppm -r 150 -gray -png "$f" "${f%.pdf}-gray"
           done
           python3 scripts/check-worksheet-pdf.py artifacts/worksheet-qa
-      - name: Assemble complete static preview (no deployment)
+      - name: Assemble and verify complete static preview (no deployment)
         run: |
-          mkdir -p artifacts/full-preview/data/kanjivg
-          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/full-preview/; done
-          cp artifacts/kanji-study/strokes.json data/kanjivg/NOTICE.md artifacts/full-preview/data/kanjivg/
-          cp README.md artifacts/full-preview/
-          printf 'Local preview: run python -m http.server 8000 from this folder, then open http://localhost:8000/kanji-study.html\n' > artifacts/full-preview/START.txt
+          node scripts/preview-bundle.cjs build artifacts/kanji-study/strokes.json artifacts/full-preview "$(git rev-parse HEAD)"
+          node tests/preview-bundle.test.cjs artifacts/full-preview
+      - name: Test the packaged site itself without external requests
+        run: node tests/preview-bundle.browser.cjs artifacts/full-preview artifacts/preview-bundle-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kotoba-preview-bundle-qa
+          path: artifacts/preview-bundle-qa/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: kanji-study-full-data
