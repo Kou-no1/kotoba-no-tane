@@ -37,6 +37,7 @@ jobs:
           echo "69a2944ec1183086fdee5ba9c1f48bc306b867480a95b2f337f3203bf50689a3  $work/source.zip" | sha256sum -c -
           unzip -q "$work/source.zip" -d "$work/source"
           python3 scripts/import-kanjivg-components.py "$work/source" data/kanjivg/strokes.json data/kanjivg/components.json | tee artifacts/components/import-report.json
+          echo '042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  data/kanjivg/components.json' | sha256sum -c -
           node --check kanji-study-components.js
           node --check kanji-study.js
           node tests/kanji-study-components.test.cjs | tee artifacts/components/test-report.json
@@ -71,3 +72,43 @@ jobs:
           name: kotoba-v050-full-preview
           path: artifacts/preview/
           retention-days: 14
+
+  bundle:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/kanji-study-v050'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: kanji-components-review
+          path: ${{ runner.temp }}/kanji-components-review
+      - name: Commit only the independently verified components JSON
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          branch='refs/heads/feature/kanji-study-v050'
+          test "$GITHUB_REF" = "$branch"
+          test "$(git ls-remote origin "$branch" | cut -f1)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          file="$RUNNER_TEMP/kanji-components-review/components.json"
+          echo "042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  $file" | sha256sum -c -
+          cmp "$RUNNER_TEMP/kanji-components-review/NOTICE.md" data/kanjivg/NOTICE.md
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  data/kanjivg/strokes.json' | sha256sum -c -
+          echo 'b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d  data/joyo/readings.json' | sha256sum -c -
+          if test -e data/kanjivg/components.json; then
+            cmp "$file" data/kanjivg/components.json
+            echo 'Already bundled; no change.'
+            exit 0
+          fi
+          cp "$file" data/kanjivg/components.json
+          git add -- data/kanjivg/components.json
+          test "$(git diff --cached --name-only)" = 'data/kanjivg/components.json'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle verified KanjiVG structure for all 1026 educational kanji (development only)'
+          git push origin "HEAD:$branch"
