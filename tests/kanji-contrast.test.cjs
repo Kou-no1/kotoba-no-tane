@@ -14,3 +14,10 @@ assert.throws(()=>C.prepare([{...raw[0],entries:raw[0].entries.map(e=>[e[0],e[1]
 console.log("24 curated comparison groups / 52 canonical vocabulary references validated");
 
 assert.deepEqual([...new Set(groups.map(g=>g.grade))].sort(),[1,2,3,4,5,6]);
+
+const plan=C.selectGroups(groups,["population","shouka","population"]);
+assert.equal(plan.groups.length,2);assert.equal(plan.groups[0].id,"population");
+assert.ok(C.selectGroups(groups,groups.slice(0,5).map(g=>g.id)).error);
+assert.ok(C.selectGroups(groups,["unknown"]).error);assert.ok(C.selectGroups(groups,[]).error);
+for(let n=0;n<100;n++){let seed=n+1;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const qs=C.mixedQuestions(plan.groups,rng);assert.equal(qs.length,5);assert.equal(new Set(qs.map(q=>q.id)).size,5);for(const q of qs){const g=plan.groups.find(g=>g.id===q.groupId);assert.equal(q.reading,g.reading);assert.ok(q.choices.every(w=>g.entries.some(e=>e.word===w)));assert.ok(C.judge(q,q.answer).correct);}}
+console.log("Mixed comparison pack: selection and 100 deterministic seeds passed");

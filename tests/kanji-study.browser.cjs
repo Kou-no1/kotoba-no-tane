@@ -139,7 +139,16 @@ async function main(){
    await page.locator("#nextQuestion").click();
    await page.locator('[data-choice="'+wrong+'"]').click();assert.match(await page.locator("#feedback").textContent(),/正解/);
    await page.locator("#backLearn").click();assert.equal(await page.locator("#comparison .meaning-card").count(),2);
+   await page.locator("#addGroup").click();
+   await page.locator("#scopeKnown").click();assert.equal(await page.locator("#groups button").count(),3);
+   await page.locator("#scopeExact").click();
    await page.locator('[data-grade="4"]').click();await page.locator('[data-group="shouka"]').click();
+   await page.locator("#addGroup").click();assert.equal(await page.locator("[data-pack-remove]").count(),2);
+   await page.locator("#mixedQuiz").click();assert.equal(await page.locator("#progress").textContent(),"1 / 5問");
+   assert.ok((await page.locator("#questionReading").textContent()).includes("読み"));
+   await page.locator("#backLearn").click();
+   await page.locator("#addVisible").click();assert.equal(await page.locator("[data-pack-remove]").count(),2);
+   assert.match(await page.locator("#packStatus").textContent(),/4組まで/);
    assert.equal(await page.locator("#comparison .meaning-card").count(),3);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);assert.equal(await page.evaluate(()=>localStorage.length),0);
    if(width===1440){
@@ -152,7 +161,17 @@ async function main(){
      const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"contrast-"+tone+".pdf"),pdf);}
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
     }
+    await page.locator("#printPack").click();await page.emulateMedia({media:"print"});
+    const packPages=await page.locator(".contrast-sheet").evaluateAll(xs=>xs.map(x=>[x.dataset.kind,x.dataset.printGroup]));
+    assert.deepEqual(packPages,[["student","population"],["student","shouka"],["answer","population"],["answer","shouka"]]);
+    assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .paper-answer').count(),0);
+    assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .paper-answer').count(),5);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa)await fs.writeFile(path.join(qa,"contrast-batch-mono.pdf"),pdf);
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    }
+   await page.locator('[data-pack-remove="population"]').click();assert.equal(await page.locator("[data-pack-remove]").count(),1);
+   await page.locator("#clearPack").click();assert.equal(await page.locator("#mixedQuiz").isDisabled(),true);
    assert.deepEqual(errors,[]);await page.close();
   }
   if(full){

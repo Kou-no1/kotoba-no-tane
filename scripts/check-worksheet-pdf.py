@@ -9,14 +9,14 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf", "contrast-batch-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
 for pdf in sorted(folder.glob("*.pdf")):
     info = subprocess.check_output(["pdfinfo", str(pdf)], text=True)
     (pdf.with_suffix(".info.txt")).write_text(info, encoding="utf-8")
-    page_count = 8 if pdf.name == "staged-mono.pdf" else 4 if pdf.name == "batch-mono.pdf" else 2
+    page_count = 8 if pdf.name == "staged-mono.pdf" else 4 if pdf.name in ("batch-mono.pdf", "contrast-batch-mono.pdf") else 2
     if not re.search(r"^Pages:\s+" + str(page_count) + r"\s*$", info, re.M):
         raise SystemExit(f"{pdf.name}: expected {page_count} pages")
     bounds = subprocess.check_output(["pdftotext", "-bbox-layout", str(pdf), "-"])
@@ -58,8 +58,8 @@ for pdf in sorted(folder.glob("*.pdf")):
         if pdf.name.startswith("contrast-"):
             if "B48-CONTRAST-" not in text or "内蔵教材" not in text:
                 raise SystemExit(f"{pdf.name} page {i+1}: missing contrast source or ID")
-            cues = ("選ぶことば", "理由") if i == 0 else ("解説", "答え", "意味")
-            if i == 0 and "答え：" in text:
+            cues = ("選ぶことば", "理由") if i < page_count // 2 else ("解説", "答え", "意味")
+            if i < page_count // 2 and "答え：" in text:
                 raise SystemExit(f"{pdf.name}: answer on student page")
         elif stage:
             if "B48-STAGE-" not in text or "内蔵教材" not in text:

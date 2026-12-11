@@ -13,3 +13,4 @@
  .comparison{display:flex;gap:2mm;margin:2mm 0}.meaning-card{flex:1;padding:2mm;border:1pt solid #777;border-radius:0}.meaning-card h3{font-size:17pt!important}.meaning-card p{font-size:10pt;margin:1mm 0}.sound{font-size:14pt;background:none;padding:1mm}.example{background:none;padding:0}
  #contrastPrint[data-tone=mono] .paper-answer{color:#111}#contrastPrint[data-tone=mono] .meaning-card{border-color:#333}
 }
+.pack-panel{border-left:5px solid #23364c}#packGroups button{font-size:18px}#packSummary,#packStatus{overflow-wrap:anywhere}button:disabled{opacity:.55}#questionReading{font-size:18px;text-align:left;background:transparent;border:0;padding:0}

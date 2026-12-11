@@ -23,7 +23,18 @@ const KanjiContrastCore=(()=>{
  function questions(g,rng=Math.random){
   return shuffle(g.entries,rng).map(e=>({id:e.id,prompt:e.template.replace("{}","（　　　　）"),choices:shuffle(g.entries.map(v=>v.word),rng),answer:e.word,reason:e.reason,full:e.template.replace("{}",e.word)}));
  }
+ function selectGroups(groups,ids,limit=4){
+  const keys=[...new Set(Array.isArray(ids)?ids:[])];
+  if(!keys.length)return {error:"学習する組を選んでください。"};
+  if(keys.length>limit)return {error:"一度に選べるのは"+limit+"組までです。"};
+  const map=new Map(groups.map(g=>[g.id,g])),selected=keys.map(k=>map.get(k));
+  if(selected.some(g=>!g))return {error:"登録されていない組があります。"};
+  return {groups:selected};
+ }
+ function mixedQuestions(groups,rng=Math.random){
+  return shuffle(groups.flatMap(g=>questions(g,rng).map(q=>({...q,reading:g.reading,groupId:g.id}))),rng);
+ }
  function judge(q,choice){return q.choices.includes(choice)?{correct:choice===q.answer,answer:q.answer,reason:q.reason}:null;}
- return {prepare,questions,judge};
+ return {prepare,questions,selectGroups,mixedQuestions,judge};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiContrastCore;
