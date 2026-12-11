@@ -553,9 +553,17 @@ const KanjiStudyCore=(()=>{
   }
 ];
  function comparisonFor(k,curriculum){return comparisons.filter(x=>x.kanji.includes(k)).map(x=>({category:x.category,prompt:x.prompt,hint:x.hint,kanji:x.kanji.filter(v=>curriculum.has(v)),focus:Object.fromEntries(x.kanji.filter(v=>curriculum.has(v)).map(v=>[v,[...x.focus[v]]]))})).filter(x=>x.kanji.length>=2);}
+ function comparisonCatalogue(curriculum,grade=0){
+  if(!Number.isInteger(grade)||grade<0||grade>6)return [];
+  return comparisons.filter(g=>g.kanji.every(k=>curriculum.has(k))).map(g=>{
+   const latest=Math.max(...g.kanji.map(k=>curriculum.get(k)));
+   const representative=g.kanji.find(k=>curriculum.get(k)===latest);
+   return {id:g.kanji.join(""),grade:latest,representative,kanji:[...g.kanji],category:g.category,prompt:g.prompt};
+  }).filter(g=>grade===0||g.grade===grade);
+ }
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,wordLookup,validateReadings,readingLookup,addBatch,moveBatch,radicalKeys,radicalGroups,comparisonFor,step};
+ return {validate,list,catalogue,examples,wordLookup,validateReadings,readingLookup,addBatch,moveBatch,radicalKeys,radicalGroups,comparisonFor,comparisonCatalogue,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;
