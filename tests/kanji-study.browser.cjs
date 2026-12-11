@@ -338,6 +338,15 @@ async function main(){
     assert.equal(await page.locator("#homeContrast").getAttribute("href"),"./kanji-contrast.html?grade="+g);
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   // The grade selector and first usable purpose must appear without scrolling on common devices.
+   await page.locator('[data-home-grade="4"]').click();
+   const geometry=await page.evaluate(()=>({first:document.querySelector(".purpose").getBoundingClientRect().top,grades:[...document.querySelectorAll(".grade")].map(e=>e.getBoundingClientRect().height),cards:[...document.querySelectorAll(".purpose")].map(e=>e.getBoundingClientRect().height)}));
+   assert.ok(geometry.first<600,"purpose cards too far below the top: "+geometry.first);
+   assert.ok(geometry.grades.every(h=>h>=48)&&geometry.cards.every(h=>h>=96));
+   assert.equal(await page.locator("#testSample").textContent(),"機械");
+   assert.equal(await page.locator(".test-sample .answer-line").count(),1);
+   assert.equal(await page.locator(".test-sample .answer-box").count(),0);
+   await page.locator('[data-home-grade="6"]').click();
    await page.locator("#homeStudy").click();await page.locator('#grades [data-grade="6"][aria-pressed="true"]').waitFor();
    assert.match(await page.locator("#listCount").textContent(),/^191字/);
    await page.locator("#studyHome").click();await page.locator('[data-home-grade="6"][aria-pressed="true"]').waitFor();

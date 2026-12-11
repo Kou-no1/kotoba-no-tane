@@ -6,15 +6,19 @@
  const format=n=>n.toLocaleString("ja-JP");
  function render(){
   const keys=GRADES[grade-1],course=KanjiContrastCore.courses(groups,grade),first=course[0]?.groups[0];
-  const chosen=Array.from(keys).find(k=>builtins.some(w=>w.w.includes(k)&&gradeOf(w.w)===grade))||Array.from(keys)[0];
-  const sample=builtins.find(w=>w.w.includes(chosen)&&gradeOf(w.w)===grade);
+  // Use familiar, explicit curriculum-checked examples instead of the arbitrary first dictionary match.
+  const preferred=[["木","木","き"],["海","海","うみ"],["漢","漢字","かんじ"],["機","機械","きかい"],["技","技術","ぎじゅつ"],["宇","宇宙","うちゅう"]][grade-1];
+  const [k,w,r]=preferred;
+  const exemplar=builtins.find(v=>v.w===w&&v.r===r&&gradeOf(v.w)===grade&&gradeMap.get(k)===grade);
+  const chosen=exemplar?k:Array.from(keys)[0];
+  const sample=exemplar||builtins.find(v=>v.w.includes(chosen)&&gradeOf(v.w)===grade);
   for(const b of $("homeGrades").children)b.setAttribute("aria-pressed",String(Number(b.dataset.homeGrade)===grade));
   $("gradeStatus").textContent=grade+"年配当　"+Array.from(keys).length+"字　｜　使い分け "+course.length+"コース";
   $("previewKanji").textContent=chosen;$("practiceWord").textContent=chosen;$("practiceTrace").textContent=chosen;
-  $("testSample").textContent=(sample?.r||"読み")+" →";
+  $("testSample").textContent=sample?.w||chosen;
   $("previewReading").textContent=first?.reading||"使い分け";
   $("previewWords").replaceChildren(...(first?.entries||[]).map(e=>node("span",e.word)));
-  $("contrastDescription").textContent=course.length+"コースの意味比較・文での選択・別文復習。家庭学習プリントも作れます。";
+  $("contrastDescription").textContent=course.length+"コース。図で比べて、文で練習。";
   $("homeStudy").href="./kanji-study.html?grade="+grade;
   $("homeContrast").href="./kanji-contrast.html?grade="+grade;
   $("homeFamily").href="./kanji-contrast.html?grade="+grade+"#familyCourse";
