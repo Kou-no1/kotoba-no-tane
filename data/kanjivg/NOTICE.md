@@ -14,3 +14,5 @@ SHA-256: 69a2944ec1183086fdee5ba9c1f48bc306b867480a95b2f337f3203bf50689a3
 
 The complete strokes.json contains all 1,026 curriculum characters. SHA-256: 8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6.
 The historical 12-character derivative is preserved as tests/fixtures/kanjivg-pilot.json for regression tests, under the same CC BY-SA 3.0 licence. The associated original SVGs remain in pilot-source/.
+
+The optional component observation data (components.json) is derived from the same source SVG groups and is distributed under CC BY-SA 3.0. The expanded library uses the original stroke paths and source radical membership, recoloured and labelled for structural observation; these labels do not establish etymology or semantic categories.

@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "status": "pilot",
+  "category": "象形文字",
+  "entries": [
+    {
+      "kanji": "日",
+      "id": "sun",
+      "grade": 1,
+      "motif": "太陽",
+      "summary": "空に見える太陽の形をもとにした漢字です。古い字には丸みのある外側と、内側の印が見られます。",
+      "prompt": "外側の形と、中の印を今の「日」と見比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E6%97%A5",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「日」",
+      "asset": {
+        "file": "日-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/%E6%97%A5-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E6%97%A5-oracle.svg&oldid=453256808",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-03-26T07:45:00Z"
+      }
+    },
+    {
+      "kanji": "月",
+      "id": "moon",
+      "grade": 1,
+      "motif": "欠けた月",
+      "summary": "欠けて見える月の姿をもとにした漢字です。月の満ち欠けの周期と関わり、月を数えることにも使われるようになりました。",
+      "prompt": "月の輪郭が、今の「月」のどの部分に似ているか見よう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E6%9C%88",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「月」",
+      "asset": {
+        "file": "月-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/%E6%9C%88-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E6%9C%88-oracle.svg&oldid=453256932",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-05-15T21:31:00Z"
+      }
+    },
+    {
+      "kanji": "山",
+      "id": "mountain",
+      "grade": 1,
+      "motif": "山の峰",
+      "summary": "いくつかの山の峰が並ぶ様子を表した漢字です。古い字形には、山の起伏を思わせる線が残っています。",
+      "prompt": "古い字に見える山の峰と、今の「山」の縦の画を比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/oraclePiece.php?piece=%E5%B1%B1&sub=1",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「山」甲骨部件分析",
+      "asset": {
+        "file": "山-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/%E5%B1%B1-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E5%B1%B1-oracle.svg&oldid=318110029",
+        "author": "Wargaz",
+        "license": "Public domain (ancient script)",
+        "revision": "2018-05-17T07:09:00Z"
+      }
+    },
+    {
+      "kanji": "川",
+      "id": "river",
+      "grade": 1,
+      "motif": "流れる水",
+      "summary": "川を流れる水の様子をかたどった漢字です。古い字の複数の線に注目すると、水の流れを思い浮かべられます。",
+      "prompt": "流れを表す線と、今の「川」の三画を見比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E5%B7%9D",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「川」",
+      "asset": {
+        "file": "川-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/%E5%B7%9D-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E5%B7%9D-oracle.svg&oldid=1180605888",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2019-05-08T05:32:00Z",
+        "sha1": "4fb66d7cd667533592107c6ea69f339784a94572"
+      }
+    },
+    {
+      "kanji": "火",
+      "id": "fire",
+      "grade": 1,
+      "motif": "燃える炎",
+      "summary": "燃え上がる炎の姿を表した漢字です。古い字では山と火が似た形になることもあり、研究では書かれた文の意味も手がかりにします。",
+      "prompt": "炎の立ち上がる形を思い浮かべながら、今の「火」を見よう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E7%81%AB",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「火」",
+      "asset": {
+        "file": "火-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/%E7%81%AB-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E7%81%AB-oracle.svg&oldid=457651154",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-05-17T06:33:00Z"
+      }
+    }
+  ]
+}
