@@ -120,3 +120,5 @@
 /* Collection 02: historical-to-modern worksheet. Reuse the A4 layout without scene images. */
 #originGlyphWorkControls[hidden]{display:none!important}#originGlyphWorkPrint{width:100%;margin:6px 0;min-height:48px}#originGlyphWorkStatus{overflow-wrap:anywhere;margin-bottom:0}
 @media print{.origin-glyph-work .origin-work-choice svg{width:26mm;height:26mm;display:block}.origin-glyph-work .origin-work-row{grid-template-columns:repeat(3,minmax(0,1fr))}.origin-glyph-work .origin-work-answer-art{grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm}.origin-glyph-work .origin-work-answer-row{grid-template-columns:58mm minmax(0,1fr);padding:2.5mm 0}.origin-glyph-work .origin-work-answer-art img,.origin-glyph-work .origin-work-answer-art svg{height:23mm}.origin-glyph-work .origin-work-credit{font-size:7.4pt}}
+
+.origin-glyph-work-controls{border:1px solid #d9cbb8;border-radius:10px;padding:12px;margin:10px 0;background:white}.origin-glyph-work-controls summary{font-weight:700;cursor:pointer}.origin-glyph-work-controls[open] summary{margin-bottom:10px}.origin-glyph-work-controls .choices{margin:6px 0}
