@@ -3,6 +3,7 @@
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const components=KanjiComponents.mount({onNavigate:k=>{setSearchMode("kanji",false);$("query").value=k;setGrade(0);$("selectedKanji").scrollIntoView({block:"start"});}});
  const writing=KanjiWriting.mount();
+ const endings=KanjiEndings.mount({onNavigate:(k,n)=>{stop();setSearchMode("kanji",false);$("query").value=k;setGrade(0);position=C.step(record(),0,n);render();$("strokePanel").scrollIntoView({block:"start"});$("directionToggle").focus({preventScroll:true});}});
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
@@ -18,6 +19,7 @@
   for(const s of r.strokes)svg.append(path(s.d,"#d2dae0",3));
   r.strokes.slice(0,position).forEach((s,i)=>svg.append(path(s.d,i===position-1?"#b64b23":"#23364c",i===position-1?4:3.5)));
   if(showDirection&&position>0)KanjiDirection.add(svg,r.strokes[position-1].d,{strokeNumber:position});
+  if(showDirection&&KanjiEndings.examples(selected,r).some(v=>v.stroke===position))KanjiEndings.marker(svg,r.strokes[position-1].d);
   $("directionToggle").setAttribute("aria-pressed",String(showDirection));$("directionLegend").hidden=!showDirection;
   svg.setAttribute("aria-label",selected+"の筆順："+position+"画目まで表示"+(showDirection&&position>0?"、書き始めと方向の目印あり":""));
   $("stepText").textContent=position===0?"まだ書いていません（0 / "+r.strokeCount+"画）":position+" / "+r.strokeCount+"画"+(position===r.strokeCount?"　完成！":"");
@@ -119,6 +121,7 @@
   }
   const student=sheetPage("漢字の形・書き順ワーク","student");
   student.dataset.size=size;
+  const endingExamples=KanjiEndings.examples(k,r);
   const observe=section("1","書き順をたしかめよう","太い線が今書く画。○から始め、矢印の向きへ（短い画は丸印のみの場合あり）。");
   const sequence=node("div","","print-sequence");
   for(let i=1;i<=r.strokeCount;i++){
@@ -128,9 +131,12 @@
     p.setAttribute("stroke-width",j===i-1?"5":"2.8");
    }
    KanjiDirection.add(svg,r.strokes[i-1].d,{tone,strokeNumber:i});
+   if(endingExamples.some(v=>v.stroke===i))KanjiEndings.marker(svg,r.strokes[i-1].d,tone);
    cell.append(svg,node("span",i+"画目"));sequence.append(cell);
   }
-  observe.append(sequence);student.append(observe);
+  observe.append(sequence);
+  if(endingExamples.length)observe.append(node("p","□は終わりの位置。この手本の終筆："+endingExamples.map(v=>v.stroke+"画目 "+v.label).join("／"),"ending-print-note"));
+  student.append(observe);
   const write=section("2","なぞって、自分で書こう","最初の2マスはなぞり書き。あとの6マスは自分で書こう。");
   const grid=node("div","","print-grid");
   for(let i=0;i<8;i++){
@@ -156,7 +162,9 @@
    }
    check.append(pair,node("p","部首（参考）："+(C.radicalKeys(r).join("・")||"資料上の分類なし")));teacher.append(check);
    const feedback=section("2","書き方を確かめる視点","なぞり書きと自力で書いた字を別々に見ます。画の交わり、長さ、中心からの位置を見本と比べます。できない理由は一つに決めつけません。");
-   feedback.append(node("p","支援例：一画ずつ見本を指でなぞる → 手本を見ながら書く → 手本を隠して書く。","worksheet-tip"));teacher.append(feedback);
+   feedback.append(node("p","支援例：一画ずつ見本を指でなぞる → 手本を見ながら書く → 手本を隠して書く。","worksheet-tip"));
+   if(endingExamples.length)feedback.append(node("p","終筆の観察："+endingExamples.map(v=>v.stroke+"画目 "+v.label).join("／")+"。"+(KanjiEndings.variation(k)||"手本を観察する練習例です。細かな字形差だけで誤字と判断しません。"),"ending-print-note"));
+   teacher.append(feedback);
    const contrast=section("3","観察の答え・解説",comparison?comparison.hint:"記述例：横画の長さや、画が交わる場所を見本と比べる。自分の字をもとにした妥当な気づきを認めます。");
    if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k));contrast.append(row);}
    teacher.append(contrast);
@@ -212,7 +220,7 @@
   updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
-  updateStudyNav();render();renderReadings();renderWords();renderCompare();components.select(k);writing.select(k,r);
+  updateStudyNav();render();renderReadings();renderWords();renderCompare();components.select(k);writing.select(k,r);endings.select(k,data);
  }
  function updateStudyNav(){
   const index=currentKeys.indexOf(selected);$("studyIndex").textContent=index<0?"":(index+1)+" / "+currentKeys.length+"字";
@@ -242,7 +250,7 @@
   $("listCount").textContent=keys.length+"字（点線は筆順データ未読込）";
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
-  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;components.select("");writing.select("",null);return;}
+  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;components.select("");writing.select("",null);endings.select("",data);return;}
   choose(shown.includes(preferred)?preferred:shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
