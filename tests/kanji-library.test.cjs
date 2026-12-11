@@ -1,0 +1,58 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");
+const {makeDataset,parseKanjiSVG}=require("../scripts/import-kanjivg.cjs"),C=require("../kanji-library-core.js");
+const bundled=JSON.parse(fs.readFileSync(path.join(root,"data/kanjivg/strokes.json"),"utf8"));
+const rebuilt=makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js"),true);
+// Always test the regenerated pilot independently of the production bundle.
+const data=rebuilt;
+assert.deepEqual(rebuilt.source,bundled.source);
+if(bundled.complete){require("./kanji-study-full.test.cjs").audit(path.join(root,"data/kanjivg/strokes.json"));for(const [k,r] of Object.entries(rebuilt.characters))assert.deepEqual(bundled.characters[k],r,k+" pilot provenance");}
+else assert.deepEqual(rebuilt.characters,bundled.characters);
+assert.equal(Object.keys(data.characters).length,12);
+assert.equal(data.complete,false);
+assert.equal(C.validate(data),data);
+assert.equal(data.characters["一"].strokeCount,1);assert.equal(data.characters["木"].strokeCount,4);assert.equal(data.characters["学"].strokeCount,8);assert.equal(data.characters["海"].strokeCount,9);
+assert.equal(C.list(data,2).join(""),"海");
+assert.equal(C.list(data,6).length,0);
+assert.deepEqual(C.list(data,0,"海"),["海"]);
+assert.equal(C.step(data.characters["木"],0,-1),0);assert.equal(C.step(data.characters["木"],4,1),4);assert.equal(C.step(data.characters["木"],1,1),2);
+assert.throws(()=>C.validate({...data,complete:true}));
+assert.throws(()=>C.validate({...data,characters:{...data.characters,"一":{...data.characters["一"],strokeCount:2}}}));
+const xml=fs.readFileSync(path.join(root,"data/kanjivg/pilot-source/04e00.svg"),"utf8");
+assert.throws(()=>parseKanjiSVG(xml,"二",1));
+assert.throws(()=>parseKanjiSVG(xml.replace("kvg:04e00-s1","kvg:04e00-s2"),"一",1));
+assert.throws(()=>makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js")));
+const relative=fs.readFileSync(path.join(root,"tests/fixtures/kanjivg-06163.svg"),"utf8"),record=parseKanjiSVG(relative,"慣",5);
+assert.equal(record.strokeCount,14);
+assert.ok(record.strokes[3].d.startsWith("m"));
+assert.ok(C.validate({...data,characters:{...data.characters,"慣":record}}));
+assert.throws(()=>parseKanjiSVG(relative.replace('d="m51.6','d="x51.6'),"慣",5));
+const vm=require("node:vm"),ctx=vm.runInNewContext(fs.readFileSync(path.join(root,"kotoba-core.js"),"utf8")+"\n({gradeMap,builtins,gradeOf})");
+assert.equal(ctx.gradeMap.size,1026);
+assert.deepEqual(Array.from({length:6},(_,i)=>C.catalogue(ctx.gradeMap,i+1).length),[80,160,200,202,193,191]);
+assert.equal(C.catalogue(ctx.gradeMap,0,"海").join(""),"海");
+assert.equal(C.catalogue(ctx.gradeMap,1,"海").length,0);
+assert.equal(C.catalogue(ctx.gradeMap,0,"abc").length,0);
+assert.equal(C.validate(data,ctx.gradeMap),data);
+assert.throws(()=>C.validate({...data,characters:{...data.characters,"海":{...data.characters["海"],grade:1}}},ctx.gradeMap));
+const examples=C.examples(ctx.builtins,"海",2,ctx.gradeOf);
+assert.ok(examples.length>0);assert.ok(examples.every(w=>w.word.includes("海")&&ctx.gradeOf(w.word)<=2));
+assert.ok(examples.every(w=>!w.example||ctx.gradeOf(w.example)<=2));
+assert.ok(C.examples(ctx.builtins,"海",7,ctx.gradeOf).length>=examples.length);
+assert.equal(C.radicalKeys(data.characters["海"]).join(""),"水");
+assert.ok(C.radicalGroups(data,ctx.gradeMap,0).find(g=>g.radical==="水").kanji.includes("海"));
+assert.ok(C.radicalGroups(data,ctx.gradeMap,1).find(g=>g.radical==="水").kanji.includes("水"));
+assert.ok(C.radicalGroups(data,ctx.gradeMap,2).every(g=>g.kanji.every(k=>ctx.gradeMap.get(k)===2)));
+assert.deepEqual(C.comparisonFor("未",ctx.gradeMap)[0].kanji,["未","末"]);
+assert.equal(C.comparisonFor("海",ctx.gradeMap)[0].kanji.includes("毎"),true);
+for(const q of ["うみ","ウミ","ｳﾐ"]){
+ const result=C.wordLookup(ctx.builtins,q,ctx.gradeMap);
+ assert.ok(result.keys.has("海"));
+ assert.ok(result.matches.some(w=>w.w==="海"&&w.r==="うみ"));
+}
+const coastal=C.wordLookup(ctx.builtins,"かいがん",ctx.gradeMap);
+assert.ok(coastal.keys.has("海")&&coastal.keys.has("岸"));
+assert.ok([...coastal.keys].every(k=>ctx.gradeMap.has(k)));
+assert.equal(C.wordLookup(ctx.builtins,"",ctx.gradeMap).matches.length,0);
+assert.equal(C.wordLookup(ctx.builtins,"zzzzzz",ctx.gradeMap).matches.length,0);
+console.log("Kanji study catalogue, radical grouping, comparison and vocabulary lookup checks passed");
