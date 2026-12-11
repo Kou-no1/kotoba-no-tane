@@ -16,6 +16,21 @@ const KanjiOrigins=(()=>{
   const $=id=>document.getElementById(id);
   let catalogue=null,strokes=null,selected="",active="",revealed=false,loading=true;
   function el(tag,value,cls){const e=document.createElement(tag);e.textContent=value??"";if(cls)e.className=cls;return e;}
+  function renderScene(r){
+   const img=$("originSceneImage"),question=$("originSceneQuestion"),status=$("originSceneStatus");
+   // Cancel stale handlers before changing a character. The artwork is illustrative only.
+   img.onload=img.onerror=null;img.hidden=true;img.removeAttribute("src");img.alt="";
+   question.hidden=revealed;status.hidden=true;
+   $("originSceneCaption").textContent=revealed?"学習用イメージ図（GPT Images）":"答えを開いてイメージ図を見よう";
+   if(!revealed)return;
+   const token=r.id;
+   status.hidden=false;status.textContent="イメージ図を読み込んでいます。";
+   img.alt=r.motif+"を描いた学習用イメージ図";
+   img.onload=()=>{if(active!==r.kanji||!revealed||img.dataset.sceneId!==token)return;img.hidden=false;status.hidden=true;};
+   img.onerror=()=>{if(active!==r.kanji||!revealed||img.dataset.sceneId!==token)return;img.hidden=true;status.hidden=false;status.textContent="イメージ図は未同梱です。下の説明を読もう。";};
+   img.dataset.sceneId=token;
+   img.src="./data/origins/scenes/"+r.id+".webp";
+  }
   function render(){
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。下の5字から選べます。";
    $("originContent").hidden=!catalogue;
@@ -40,6 +55,7 @@ const KanjiOrigins=(()=>{
    img.addEventListener("load",()=>{if(img.isConnected){img.hidden=false;$("originImageStatus").hidden=true;}});
    img.addEventListener("error",()=>{if(img.isConnected){img.hidden=true;$("originImageStatus").hidden=false;$("originImageStatus").textContent="同梱画像がありません。下の出典から古い字形を確認できます。";}});
    img.src="./data/origins/images/"+r.id+".png";
+   renderScene(r);
    $("originPrompt").textContent=r.prompt;
    $("originMotif").textContent="もとになった形："+r.motif;
    $("originSummary").textContent=r.summary;
@@ -51,7 +67,7 @@ const KanjiOrigins=(()=>{
    $("originOpenStudy").textContent=active+"の筆順を学ぶ";
   }
   $("originReveal").addEventListener("click",()=>{
-   if(!catalogue)return;revealed=!revealed;
+   if(!catalogue)return;revealed=!revealed;renderScene(find(catalogue,active));
    $("originAnswer").hidden=!revealed;$("originReveal").setAttribute("aria-expanded",String(revealed));$("originReveal").textContent=revealed?"説明をかくす":"何の形からできたか見る";
   });
   $("originOpenStudy").addEventListener("click",()=>{if(find(catalogue,active))onNavigate(active);});
