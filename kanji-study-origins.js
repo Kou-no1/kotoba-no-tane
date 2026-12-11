@@ -76,7 +76,7 @@ const KanjiOrigins=(()=>{
    catch{catalogue=null;}finally{loading=false;render();}
   }
   load();
-  return {select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k)){active=k;revealed=false;}render();}};
+  return {snapshot(){return {catalogue,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k)){active=k;revealed=false;}render();}};
  }
  return {validate,find,mount};
 })();

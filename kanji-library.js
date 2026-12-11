@@ -237,6 +237,7 @@
   if(!pages.length)return;
   stop();const sheet=$("practicePrint");sheet.dataset.tone=tone;sheet.replaceChildren(...pages);sheet.hidden=false;window.print();
  }
+ KanjiOriginWork.mount({getData:()=>origins.snapshot(),onPrint:(pages,tone)=>{if(!$("practicePrint").hidden)return false;showPrint(pages,tone);return true;}});
  function practicePrint(){showPrint(practicePages(selected,printMode,printTone,printSize),printTone);}
  function renderBatch(focus=null){
   $("batchSummary").textContent=batchItems.length+"字選択中";
