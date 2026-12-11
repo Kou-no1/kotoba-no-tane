@@ -34,7 +34,17 @@ const KanjiContrastCore=(()=>{
  function mixedQuestions(groups,rng=Math.random){
   return shuffle(groups.flatMap(g=>questions(g,rng).map(q=>({...q,reading:g.reading,groupId:g.id}))),rng);
  }
+ // Short exact-grade sessions; partition every group without silently dropping any.
+ function courses(groups,grade){
+  if(!Number.isInteger(grade)||grade<1||grade>6)return [];
+  const list=groups.filter(g=>g.grade===grade),result=[];
+  for(let i=0;i<list.length;i+=3){
+   const selected=list.slice(i,i+3);
+   result.push({id:"g"+grade+"-"+(result.length+1),grade,number:result.length+1,groups:selected,questions:selected.reduce((sum,g)=>sum+g.entries.length,0)});
+  }
+  return result;
+ }
  function judge(q,choice){return q.choices.includes(choice)?{correct:choice===q.answer,answer:q.answer,reason:q.reason}:null;}
- return {prepare,questions,selectGroups,mixedQuestions,judge};
+ return {prepare,questions,selectGroups,mixedQuestions,courses,judge};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiContrastCore;

@@ -130,6 +130,27 @@ async function main(){
   for(const width of [320,390,1024,1440]){
    const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(origin+"/kanji-contrast.html");
+   await page.locator('[data-course-grade="4"]').click();
+   assert.equal(await page.locator(".course-card").count(),3);
+   await page.locator('[data-course-start="g4-1"]').click();
+   assert.match(await page.locator("#coursePosition").textContent(),/1 \/ 3組/);
+   await page.locator("#courseNext").click();assert.match(await page.locator("#coursePosition").textContent(),/2 \/ 3組/);
+   await page.locator("#coursePrev").click();assert.match(await page.locator("#coursePosition").textContent(),/1 \/ 3組/);
+   await page.locator("#courseQuiz").click();assert.equal(await page.locator("#progress").textContent(),"1 / 7問");
+   await page.locator("#backLearn").click();assert.ok(await page.locator("#courseProgress").isVisible());
+   if(width===1440){
+    await page.evaluate(()=>{window.print=()=>{};});
+    await page.locator("#mono").click();await page.locator('[data-course-print="g4-1"]').click();
+    await page.emulateMedia({media:"print"});
+    const kinds=await page.locator(".contrast-sheet").evaluateAll(xs=>xs.map(x=>x.dataset.kind));
+    assert.deepEqual(kinds,["student","student","student","guide","answer","answer","answer"]);
+    assert.equal(await page.locator(".course-guide .guide-step").count(),4);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"contrast-course-mono.pdf"),pdf);}
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   }
+   await page.locator("#courseLeave").click();
+   await page.locator('[data-grade="0"]').click();
    await page.locator('[data-group="population"]').click();
    assert.equal(await page.locator("#comparison .meaning-card").count(),2);
    assert.equal(await page.locator("#comparison .meaning-visual svg[role=img]").count(),2);

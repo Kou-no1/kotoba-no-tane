@@ -9,14 +9,14 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf", "contrast-batch-mono.pdf", "contrast-visual-color.pdf", "contrast-visual-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf", "contrast-batch-mono.pdf", "contrast-visual-color.pdf", "contrast-visual-mono.pdf", "contrast-course-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
 for pdf in sorted(folder.glob("*.pdf")):
     info = subprocess.check_output(["pdfinfo", str(pdf)], text=True)
     (pdf.with_suffix(".info.txt")).write_text(info, encoding="utf-8")
-    page_count = 8 if pdf.name == "staged-mono.pdf" else 4 if pdf.name in ("batch-mono.pdf", "contrast-batch-mono.pdf") else 2
+    page_count = 7 if pdf.name == "contrast-course-mono.pdf" else 8 if pdf.name == "staged-mono.pdf" else 4 if pdf.name in ("batch-mono.pdf", "contrast-batch-mono.pdf") else 2
     if not re.search(r"^Pages:\s+" + str(page_count) + r"\s*$", info, re.M):
         raise SystemExit(f"{pdf.name}: expected {page_count} pages")
     bounds = subprocess.check_output(["pdftotext", "-bbox-layout", str(pdf), "-"])
@@ -55,7 +55,11 @@ for pdf in sorted(folder.glob("*.pdf")):
                 raise SystemExit(f"{pdf.name} page {i+1}: rendered ink outside 11 mm margin")
         text = "".join("".join(word.itertext()) for word in words)
         stage = pdf.name == "staged-mono.pdf" and i in (2, 3, 6, 7)
-        if pdf.name.startswith("contrast-"):
+        if pdf.name == "contrast-course-mono.pdf" and i == 3:
+            if "B48-COURSE-" not in text or "内蔵教材" not in text:
+                raise SystemExit(f"{pdf.name}: missing family course ID or source")
+            cues = ("家庭学習", "理由", "見比べる")
+        elif pdf.name.startswith("contrast-"):
             if "B48-CONTRAST-" not in text or "内蔵教材" not in text:
                 raise SystemExit(f"{pdf.name} page {i+1}: missing contrast source or ID")
             cues = ("選ぶことば", "理由") if i < page_count // 2 else ("解説", "答え", "意味")

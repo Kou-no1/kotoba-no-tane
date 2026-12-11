@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf),V=KanjiContrastVisuals;
  V.validate(groups,gradeOf);
- let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true;
+ let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0;
  const node=(tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,click,attrs={})=>{const b=node("button",text);b.type="button";for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener("click",click);return b;};
  function comparison(g,withVisuals=true){
@@ -24,12 +24,13 @@
  }
  $("showVisuals").addEventListener("click",()=>{showVisuals=true;renderComparison();});
  $("hideVisuals").addEventListener("click",()=>{showVisuals=false;renderComparison();});
- function choose(g){
+ function choose(g,keepCourse=false){
+  if(!keepCourse)activeCourse=null;
   group=g;qs=[];index=0;answered=false;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
   $("sharedReading").textContent="「"+g.reading+"」";
   renderComparison();
   for(const b of $("groups").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===g.id));
-  renderPack();
+  renderPack();renderCourseProgress();
  }
  function renderGroups(){
   const list=groups.filter(g=>!grade||(scope==="known"?g.grade<=grade:g.grade===grade));visible=list;
@@ -41,6 +42,41 @@
   if(list.length)choose(list.find(g=>g.id===group?.id)||list[0]);else{group=null;$("learn").hidden=true;$("quiz").hidden=true;$("paper").hidden=true;renderPack();}
  }
  for(const g of [0,1,2,3,4,5,6])$("gradeChoices").append(button(g?g+"年":"すべて",()=>{grade=g;for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));renderGroups();},{"data-grade":g,"aria-pressed":String(g===0)}));
+ function renderCourseProgress(){
+  $("courseProgress").hidden=!activeCourse;
+  if(!activeCourse)return;
+  $("coursePosition").textContent=activeCourse.grade+"年配当・第"+activeCourse.number+"回　"+(courseIndex+1)+" / "+activeCourse.groups.length+"組";
+  $("coursePrev").disabled=courseIndex===0;
+  $("courseNext").disabled=courseIndex===activeCourse.groups.length-1;
+ }
+ function openCourse(c){
+  // Align free-choice filters to the course, then retain an independent in-memory course.
+  grade=c.grade;scope="exact";
+  for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));
+  $("scopeExact").setAttribute("aria-pressed","true");$("scopeKnown").setAttribute("aria-pressed","false");
+  renderGroups();
+  activeCourse=c;courseIndex=0;choose(c.groups[0],true);
+  $("learn").scrollIntoView({block:"start"});
+ }
+ function renderCourses(){
+  for(const b of $("courseGrades").children)b.setAttribute("aria-pressed",String(Number(b.dataset.courseGrade)===courseGrade));
+  $("courseCards").replaceChildren(...C.courses(groups,courseGrade).map(c=>{
+   const card=node("article","","course-card");card.dataset.course=c.id;
+   card.append(node("p","第"+c.number+"回　"+c.groups.length+"組・"+c.questions+"問","course-kicker"),
+    node("h3",c.groups.map(g=>g.reading).join("・")),
+    node("p",c.groups.map(g=>g.entries.map(e=>e.word).join("／")).join("　"),"course-words"));
+   const actions=node("div","","buttons");
+   actions.append(button("見比べて学ぶ",()=>openCourse(c),{"class":"primary","data-course-start":c.id}),
+    button("まとめ練習",()=>{openCourse(c);start(c.groups);},{"data-course-quiz":c.id}),
+    button("家庭学習プリント",()=>print(true,c.groups,c),{"data-course-print":c.id}));
+   card.append(actions,node("p","問題 "+c.groups.length+"枚・保護者用ガイド1枚・解説 "+c.groups.length+"枚","note"));return card;
+  }));
+ }
+ for(let g=1;g<=6;g++)$("courseGrades").append(button(g+"年",()=>{courseGrade=g;renderCourses();},{"data-course-grade":g,"aria-pressed":String(g===courseGrade)}));
+ $("coursePrev").addEventListener("click",()=>{if(activeCourse&&courseIndex>0){courseIndex--;choose(activeCourse.groups[courseIndex],true);}});
+ $("courseNext").addEventListener("click",()=>{if(activeCourse&&courseIndex+1<activeCourse.groups.length){courseIndex++;choose(activeCourse.groups[courseIndex],true);}});
+ $("courseQuiz").addEventListener("click",()=>{if(activeCourse)start(activeCourse.groups);});
+ $("courseLeave").addEventListener("click",()=>{activeCourse=null;renderCourseProgress();});
  function renderPack(){
   const selected=pack.map(id=>groups.find(g=>g.id===id));
   $("packGroups").replaceChildren(...selected.map(g=>button(g.reading+"　×",()=>{pack=pack.filter(id=>id!==g.id);renderPack();$("packStatus").textContent="選択から外しました。";},{"data-pack-remove":g.id,"aria-label":g.reading+"を外す"})));
@@ -75,11 +111,11 @@
  }
  function start(selected){if(!selected?.length)return;session=selected.slice();qs=C.mixedQuestions(session);index=0;$("learn").hidden=true;$("quiz").hidden=false;renderQuestion();$("question").setAttribute("tabindex","-1");$("question").focus();}
  $("startQuiz").addEventListener("click",()=>start([group]));$("retry").addEventListener("click",()=>start(session));
- $("mixedQuiz").addEventListener("click",()=>{const plan=C.selectGroups(groups,pack);if(!plan.error)start(plan.groups);});$("nextQuestion").addEventListener("click",()=>{if(answered&&index+1<qs.length){index++;renderQuestion();$("question").focus();}});
- $("backLearn").addEventListener("click",()=>choose(group));
+ $("mixedQuiz").addEventListener("click",()=>{const plan=C.selectGroups(groups,pack);if(!plan.error){activeCourse=null;start(plan.groups);}});$("nextQuestion").addEventListener("click",()=>{if(answered&&index+1<qs.length){index++;renderQuestion();$("question").focus();}});
+ $("backLearn").addEventListener("click",()=>choose(group,!!activeCourse));
  function setTone(t){tone=t;$("color").setAttribute("aria-pressed",String(t==="color"));$("mono").setAttribute("aria-pressed",String(t==="mono"));}
  $("color").addEventListener("click",()=>setTone("color"));$("mono").addEventListener("click",()=>setTone("mono"));
- function print(includeAnswers,selected=[group]){
+ function print(includeAnswers,selected=[group],course=null){
   if(!selected.length||selected.some(g=>!g))return;
   const root=$("contrastPrint"),pages=[];
   for(const g of selected){
@@ -105,11 +141,21 @@
   }
   }
   pages.sort((a,b)=>Number(a.dataset.kind==="answer")-Number(b.dataset.kind==="answer"));
+  if(course&&includeAnswers){
+   const guide=node("article","","contrast-sheet course-guide");guide.dataset.kind="guide";
+   guide.append(node("p","ことばのたね　｜　B48-COURSE-"+course.id.toUpperCase(),"print-brand"),node("h1","家庭学習の進め方"),node("p",course.grade+"年配当・第"+course.number+"回　"+course.groups.length+"組・"+course.questions+"問","print-meta"),
+    node("h2","今日のことば"),node("p",course.groups.map(g=>g.reading+"："+g.entries.map(e=>e.word).join("・")).join("　")));
+   for(const [n,title,body] of [["1","図と例文を見比べる","解説の図を見せ、何がちがうか子どもに話してもらいます。"],["2","問題用紙で確かめる","解説は閉じます。選んだ語を書き、手がかりに線を引きます。選択肢ありの練習です。"],["3","理由を話す","書いた理由と解説を見比べます。別の自然な理由も認めましょう。"],["4","身近な場面で使う","家庭の会話や本の中から、同じ読みの別の語を探してみます。"]]){
+    const step=node("section","","guide-step");step.append(node("h3",n+"　"+title),node("p",body));guide.append(step);
+   }
+   guide.append(node("p","支援：必要なら解説に戻って確認します。見本を使ったか、自分で選べたかを分けて振り返りましょう。能力や学力はこの教材だけで判断できません。","print-note"),node("p","出典：ことばのたね内蔵教材・独自の比較場面・模式図　｜　配当学年は文部科学省の教育漢字","print-credit"));
+   pages.splice(course.groups.length,0,guide);
+  }
   root.dataset.tone=tone;root.replaceChildren(...pages);root.hidden=false;window.print();
  }
  $("printBoth").addEventListener("click",()=>print(true));$("printStudent").addEventListener("click",()=>print(false));
  function printSelected(includeAnswers){const plan=C.selectGroups(groups,pack);if(plan.error){$("packStatus").textContent=plan.error;return;}print(includeAnswers,plan.groups);}
  $("printPack").addEventListener("click",()=>printSelected(true));$("printPackStudent").addEventListener("click",()=>printSelected(false));
  window.addEventListener("afterprint",()=>{$("contrastPrint").hidden=true;});
- renderGroups();
+ renderCourses();renderGroups();
 })();

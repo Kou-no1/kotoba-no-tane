@@ -704,7 +704,7 @@ const KanjiContrastVisuals=(()=>{
     box(15,23,77,45);path("M22 57 H85",{"stroke-dasharray":"5 4"});label(53,83,L[0]);arrow(99,45,140,45);label(120,30,L[2],11);box(148,23,77,45);box(158,34,57,23,{rx:0,...accent});path("M163 43 Q170 39 177 43 T191 43 T205 43");label(186,83,L[1]);break;
    case "decimal":
     for(let i=0;i<v.params.total;i++)box(18+i*10,32,9,26,{rx:0,...(i<v.params.filled?accent:{})});
-    line(18,66,218,66);for(const [x,t] of [[118,L[0]],[168,L[1]],[218,L[2]]]){line(x,62,x,71);label(x,86,t,12);}break;
+    line(18,66,218,66);for(const [x,t] of [[18,"0"],[118,L[0]],[168,L[1]],[218,L[2]]]){line(x,62,x,71);label(x,86,t,12);}break;
    case "minority":
     for(let i=0;i<v.params.total;i++){const x=20+i*28;dot(x,36,9,i<v.params.selected?accent:{});if(i<v.params.selected)tick(x,36);}
     path("M9 54 V63 H60 V54");label(34,80,L[0],12);path("M9 84 V92 H225 V84");label(120,105,L[1],11);break;
@@ -734,14 +734,17 @@ const KanjiContrastVisuals=(()=>{
     label(154,94,L[0],12);label(67,19,L[1],12);break;
    case "thickness":
     box(51,20,100,57,{rx:1});for(let y=28;y<77;y+=8)line(57,y,145,y,{"stroke-width":1});line(51,20,151,20,{"stroke-width":4});line(51,77,151,77,{"stroke-width":4});line(160,20,182,20);line(160,77,182,77);arrow(173,49,173,21);arrow(173,49,173,76);label(30,23,L[0],12);label(30,80,L[1],12);label(203,53,L[2],12);break;
-   case "move":case "post":
-    box(12,22,78,52);box(150,22,78,52);person(51,34,true);person(189,34,true);arrow(99,48,141,48);label(51,91,L[0],12);label(189,91,L[1],12);if(v.kind==="post"){line(18,70,84,70,{"stroke-dasharray":"3 3"});line(156,70,222,70,{"stroke-width":3});}break;
+   case "move":
+    box(12,22,78,52);box(150,22,78,52);person(51,34,true);person(189,34,true);arrow(99,48,141,48);label(51,91,L[0],12);label(189,91,L[1],12);break;
+   case "post":
+    person(29,29,true);person(165,29,true);box(46,20,45,50);for(let y=31;y<=57;y+=12){tick(55,y);line(65,y,83,y);}box(181,20,45,50);path("M190 32 H217 M190 44 H217 M190 56 H217");dot(204,67,2,{fill:"currentColor"});arrow(99,48,141,48);label(51,91,L[0],12);label(189,91,L[1],12);break;
    case "transfer":
-    box(13,25,78,47);book(32,34);box(149,25,78,47);book(168,34);arrow(98,48,142,48);label(52,87,L[0]);label(188,87,L[1]);break;
+    for(const x of [9,147]){box(x,23,84,49,{rx:0});line(x+42,23,x+42,72);}
+    book(15,33,30,27);book(195,33,30,27);arrow(99,48,141,48);label(51,91,L[0]);label(189,91,L[1]);break;
    case "project":
     box(15,36,42,30);dot(57,51,4);path("M61 51 L160 21 M61 51 L160 79",{"stroke-dasharray":"4 4"});box(160,17,63,66);path("M171 65 L191 35 L211 65 Z",accent);label(109,43,L[0],12);label(191,98,L[1],12);break;
    case "copy":
-    box(12,22,78,54);box(150,22,78,54);for(const x of [51,189])path("M"+(x-16)+" 61 L"+x+" 33 L"+(x+16)+" 61 Z",accent);arrow(99,48,141,48);label(51,91,L[0],12);label(189,91,L[1],12);break;
+    box(12,22,78,54);box(150,22,78,54);for(const x of [51,189])path("M"+(x-16)+" 61 L"+x+" 33 L"+(x+16)+" 61 Z",accent);path("M205 49 L218 34 L224 39 L211 54 Z",{"stroke-width":1.5});arrow(99,48,141,48);label(51,91,L[0],12);label(189,91,L[1],12);break;
    case "divide":
     box(20,22,65,50,{rx:0});line(52.5,22,52.5,72,{"stroke-dasharray":"4 4"});arrow(97,47,135,47);box(145,22,30,50,{rx:0,...accent});box(183,22,30,50,{rx:0,...accent});label(52,91,L[0]);label(179,91,L[1]);break;
    case "wear":

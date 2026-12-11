@@ -49,3 +49,14 @@ assert.equal(minority.length,8);assert.equal(minority.filter(e=>e.attrs.class===
 assert.equal(V.figure(doc,"kikan","期間").children[0].children.filter(e=>e.tag==="rect").length,7);
 assert.ok(V.figure(doc,"routes","回路").children[0].children.some(e=>e.tag==="path"&&e.attrs.d==="M34 20 H206 V44 M206 64 V82 H132 M108 82 H34 V20"));
 console.log("24 complete visual groups / 52 original diagrams, numeric primitives and circuit continuity checks passed");
+
+const expectedCourses=[1,1,1,3,3,1];
+for(let grade=1;grade<=6;grade++){
+ const course=C.courses(groups,grade),expected=groups.filter(g=>g.grade===grade);
+ assert.equal(course.length,expectedCourses[grade-1]);
+ assert.deepEqual(course.flatMap(c=>c.groups.map(g=>g.id)),expected.map(g=>g.id));
+ assert.ok(course.every(c=>c.groups.length>=1&&c.groups.length<=3&&c.groups.every(g=>g.grade===grade)&&c.questions===c.groups.reduce((n,g)=>n+g.entries.length,0)));
+}
+assert.equal(C.courses(groups,0).length,0);
+assert.equal(C.courses(groups,7).length,0);
+console.log("10 exact-grade family courses cover all 24 groups without omissions");

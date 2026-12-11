@@ -23,3 +23,6 @@
  #contrastPrint[data-tone=mono] .visual-accent-stroke{stroke:#111}
  #contrastPrint .meaning-card{color:#111}
 }
+
+.family-course{border-left:5px solid #2d626b}.family-course summary{font-weight:650;cursor:pointer;margin:12px 0 6px}.course-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}.course-card{border:1px solid #b8c6d0;background:#f9fbfc;border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}.course-card h3{font-size:20px}.course-kicker{font-size:13px;font-weight:700;color:#2d626b}.course-words{font-size:15px}.course-progress{background:#f0f6f6;border:1px solid #b9cfd0;border-radius:12px;padding:12px;margin-bottom:12px}.course-progress p{font-weight:700}.course-card .buttons button{flex:1 1 100%;text-align:center}
+@media print{.guide-step{border:1pt solid #888;margin:3mm 0;padding:3mm;break-inside:avoid}.guide-step p{font-size:12pt;margin:0}.course-guide h2{margin-top:4mm}.course-guide .print-note{margin-top:5mm}}
