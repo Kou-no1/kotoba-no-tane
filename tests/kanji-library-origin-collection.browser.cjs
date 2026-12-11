@@ -79,6 +79,24 @@ async function main(){
    await p.locator("#originQuizStart").click();
    await p.locator("#originQuizPicture img").waitFor({state:"visible"});
    assert.ok((await p.locator("#originQuizPicture img").getAttribute("src")).startsWith("./data/origins/images/"));
+   // Mixed practice uses both independently verified collections, five options at a time.
+   await p.locator("#originQuizMixed").click();
+   const all={sun:"日",moon:"月",mountain:"山",river:"川",fire:"火",...byId},mixedSeen=new Set();
+   for(let i=0;i<10;i++){
+    const img=p.locator("#originQuizPicture img");await img.waitFor({state:"visible"});
+    const src=await img.getAttribute("src"),id=src.split("/").pop().replace(".png",""),k=all[id];
+    assert.ok(k&&!mixedSeen.has(k));mixedSeen.add(k);
+    assert.equal(src.includes("/collection-02/"),Object.hasOwn(byId,id));
+    assert.equal(await p.locator("#originQuizProgress").textContent(),(i+1)+" / 10 もん");
+    const options=await p.locator("#originQuizChoices button").allTextContents();
+    assert.equal(options.length,5);assert.equal(new Set(options).size,5);assert.ok(options.includes(k));
+    await p.locator('[data-quiz-kanji="'+k+'"]').click();assert.match(await p.locator("#originQuizStatus").textContent(),/せいかい/);
+    await p.locator("#originQuizNext").click();
+   }
+   assert.equal(mixedSeen.size,10);assert.match(await p.locator("#originQuizStatus").textContent(),/10もん ぜんぶ/);
+   await p.locator("#originQuizMixed").click();await p.locator("#originQuizPicture img").waitFor({state:"visible"});
+   await p.locator("#originPack02").click();assert.ok(await p.locator("#originQuizBody").isHidden());
+   await p.locator("#originPack01").click();
    await p.locator("#originPack02").click();assert.ok(await p.locator("#originQuizBody").isHidden());
    await p.locator('[data-origin-kanji="口"]').click();
    await p.locator("#originOpenStudy").click();assert.equal(await p.locator("#selectedKanji").textContent(),"口");
@@ -124,7 +142,7 @@ async function main(){
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
   await missing.waitForFunction(()=>document.getElementById("originPack02").textContent.includes("未読込"));
-  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#originContent").isVisible());
+  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
   await missing.locator("#originReveal").click();await missing.locator("#originSceneImage").waitFor({state:"visible"});
   assert.ok(await missing.locator("#originWorkControls").isVisible());await missing.close();
   // A real, imported collection must pass all five image decodes and the illustrated print path.

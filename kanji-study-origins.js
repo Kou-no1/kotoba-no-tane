@@ -27,32 +27,48 @@ const KanjiOrigins=(()=>{
   return data;
  }
  function find(data,k){return data?.entries.find(r=>r.kanji===k)??null;}
+ // Each question retains its actual collection and asset path. Mixed review never depends on scene images.
+ function shuffle(rows,random=Math.random){
+  const out=[...rows];
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+  return out;
+ }
+ function makeQuizQuestions(sets,random=Math.random){
+  const rows=sets.flatMap(({pack,data})=>data.entries.map(entry=>({pack,entry})));
+  if(![5,10].includes(rows.length)||new Set(rows.map(r=>r.entry.kanji)).size!==rows.length||new Set(rows.map(r=>r.entry.id)).size!==rows.length||rows.some(r=>!["01","02"].includes(r.pack)))throw Error("クイズの資料がそろっていません。");
+  return shuffle(rows,random).map(row=>({
+   ...row,
+   choices:rows.length===5?rows.map(r=>r.entry):shuffle([row,...shuffle(rows.filter(r=>r!==row),random).slice(0,4)],random).map(r=>r.entry)
+  }));
+ }
  // Local, untimed visual recognition practice; uses only reviewed historical raster copies.
  function mountQuiz(){
   const $=id=>document.getElementById(id),root=$("originQuiz");
   if(!root)return {setPack(){}};
-  const start=$("originQuizStart"),body=$("originQuizBody"),picture=$("originQuizPicture"),choices=$("originQuizChoices"),status=$("originQuizStatus"),progress=$("originQuizProgress"),next=$("originQuizNext"),explain=$("originQuizExplain");
-  let data=null,pack="",queue=[],index=0,learned=0,skipped=0,phase="idle";
+  const start=$("originQuizStart"),mixed=$("originQuizMixed"),body=$("originQuizBody"),picture=$("originQuizPicture"),choices=$("originQuizChoices"),status=$("originQuizStatus"),progress=$("originQuizProgress"),next=$("originQuizNext"),explain=$("originQuizExplain");
+  let data=null,pack="",first=null,second=null,queue=[],index=0,learned=0,skipped=0,phase="idle",mixedMode=false;
   function clear(){
    picture.replaceChildren();choices.replaceChildren();explain.textContent="";next.hidden=true;
    body.hidden=true;progress.textContent="";status.textContent="";start.textContent="5もん チャレンジ";
-   queue=[];index=learned=skipped=0;phase="idle";
+   mixed.textContent="10もん まとめて";queue=[];index=learned=skipped=0;phase="idle";mixedMode=false;
   }
-  function setPack(id,set){
-   if(id===pack&&set===data)return;
+  function setPack(id,set,one,two){
+   const changed=id!==pack||set!==data;
+   first=one;second=two;mixed.hidden=!first||!second;mixed.disabled=mixed.hidden;
+   if(!changed&&!(mixedMode&&(!first||!second)))return;
    pack=id;data=set;clear();root.hidden=!set;start.disabled=!set;
   }
   function show(){
    picture.replaceChildren();choices.replaceChildren();explain.textContent="";next.hidden=true;body.hidden=false;
    if(index===queue.length){
     phase="done";progress.textContent="おわり！";
-    status.textContent=skipped?"5もん おわり！ "+learned+"もん かくにんできたよ。"+skipped+"もんは がぞうが よめませんでした。":"5もん ぜんぶ かくにんできたよ！";
-    start.textContent="もういちど チャレンジ";start.focus();return;
+    status.textContent=skipped?queue.length+"もん おわり！ "+learned+"もん かくにんできたよ。"+skipped+"もんは がぞうが よめませんでした。":queue.length+"もん ぜんぶ かくにんできたよ！";
+    const again=mixedMode?mixed:start;again.textContent="もういちど "+queue.length+"もん";again.focus();return;
    }
-   phase="loading";const row=queue[index];progress.textContent=(index+1)+" / "+queue.length+" もん";
+   phase="loading";const question=queue[index],row=question.entry;progress.textContent=(index+1)+" / "+queue.length+" もん";
    status.textContent="むかしの 字を よみこんでいます。";
    const img=document.createElement("img");img.width=600;img.height=600;img.alt="むかしの字の形（甲骨文字の一例）";img.hidden=true;picture.append(img);
-   for(const entry of data.entries){
+   for(const entry of question.choices){
     const b=document.createElement("button");b.type="button";b.textContent=entry.kanji;b.disabled=true;b.dataset.quizKanji=entry.kanji;
     b.addEventListener("click",()=>{
      if(phase!=="answering")return;
@@ -65,13 +81,17 @@ const KanjiOrigins=(()=>{
    const currentImage=()=>img.isConnected&&picture.firstElementChild===img&&phase==="loading";
    img.onload=()=>{if(!currentImage())return;if(img.naturalWidth!==600||img.naturalHeight!==600){img.onerror();return;}phase="answering";img.hidden=false;status.textContent="どの かん字かな？";for(const b of choices.children)b.disabled=false;};
    img.onerror=()=>{if(!currentImage())return;phase="unavailable";skipped++;status.textContent="がぞうが よめませんでした。この もんだいは とばせます。";next.hidden=false;next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";};
-   img.src=(pack==="02"?"./data/origins/collection-02/images/":"./data/origins/images/")+row.id+".png";
+   img.src=(question.pack==="02"?"./data/origins/collection-02/images/":"./data/origins/images/")+row.id+".png";
   }
-  start.addEventListener("click",()=>{
-   if(!data)return;clear();queue=[...data.entries];
-   for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
-   start.textContent="はじめから";show();
-  });
+  function begin(mix){
+   if(!data||(mix&&(!first||!second)))return;
+   const sets=mix?[{pack:"01",data:first},{pack:"02",data:second}]:[{pack,data}];
+   const questions=makeQuizQuestions(sets);
+   clear();mixedMode=mix;queue=questions;
+   (mix?mixed:start).textContent=mix?"10もん はじめから":"5もん はじめから";show();
+  }
+  start.addEventListener("click",()=>begin(false));
+  mixed.addEventListener("click",()=>begin(true));
   next.addEventListener("click",()=>{if(!["solved","unavailable"].includes(phase))return;index++;show();});
   return {setPack};
  }
@@ -100,7 +120,7 @@ const KanjiOrigins=(()=>{
   }
   function render(){
    const set=current();
-   quiz.setPack(pack,catalogue?set:null);
+   quiz.setPack(pack,catalogue?set:null,catalogue,secondLoading?null:second);
    $("originContent").hidden=!catalogue;
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
    $("originCollectionCount").textContent=second?"古字形・解説10字／情景"+(secondScenesReady?10:5)+"字":"5字の成り立ち教材";
@@ -166,6 +186,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;

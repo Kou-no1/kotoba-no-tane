@@ -15,3 +15,13 @@ bad(d=>d.entries[0].asset.url="https://other.example/wood.svg");bad(d=>d.entries
 bad(d=>d.entries[0].asset.revision="not a date");bad(d=>d.entries[0].asset.sha1="not-a-digest");
 bad(d=>d.status="published");
 console.log(JSON.stringify({first:5,second:5,totalExplanations:10,completeImages:5,sourceValidation:"passed"}));
+
+const sets=[{pack:"01",data:first},{pack:"02",data:second}];
+for(let seed=1;seed<=100;seed++){
+ let n=seed;const rng=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+ const questions=O.makeQuizQuestions(sets,rng);assert.equal(questions.length,10);assert.equal(new Set(questions.map(q=>q.entry.kanji)).size,10);
+ for(const q of questions){assert.ok(sets.find(s=>s.pack===q.pack).data.entries.includes(q.entry));assert.equal(q.choices.length,5);assert.equal(new Set(q.choices.map(r=>r.kanji)).size,5);assert.ok(q.choices.includes(q.entry));}
+ assert.equal(O.makeQuizQuestions([sets[0]],rng).length,5);
+}
+assert.throws(()=>O.makeQuizQuestions([sets[0],sets[0]]));
+console.log("Mixed quiz: 100 deterministic shuffles, 10 unique questions, exact source pack and five unique options.");
