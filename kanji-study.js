@@ -6,7 +6,7 @@
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
- let batchItems=[],batchMode="student",batchTone="color";
+ let batchItems=[],batchMode="student",batchTone="color",showDirection=true;
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -17,7 +17,9 @@
   if(!r)return;
   for(const s of r.strokes)svg.append(path(s.d,"#d2dae0",3));
   r.strokes.slice(0,position).forEach((s,i)=>svg.append(path(s.d,i===position-1?"#b64b23":"#23364c",i===position-1?4:3.5)));
-  svg.setAttribute("aria-label",selected+"の筆順："+position+"画目まで表示");
+  if(showDirection&&position>0)KanjiDirection.add(svg,r.strokes[position-1].d,{strokeNumber:position});
+  $("directionToggle").setAttribute("aria-pressed",String(showDirection));$("directionLegend").hidden=!showDirection;
+  svg.setAttribute("aria-label",selected+"の筆順："+position+"画目まで表示"+(showDirection&&position>0?"、書き始めと方向の目印あり":""));
   $("stepText").textContent=position===0?"まだ書いていません（0 / "+r.strokeCount+"画）":position+" / "+r.strokeCount+"画"+(position===r.strokeCount?"　完成！":"");
   $("prev").disabled=position===0;$("next").disabled=position===r.strokeCount;$("reset").disabled=position===0;
   $("all").disabled=position===r.strokeCount;
@@ -117,7 +119,7 @@
   }
   const student=sheetPage("漢字の形・書き順ワーク","student");
   student.dataset.size=size;
-  const observe=section("1","書き順をたしかめよう","太い線が、いま書く画です。番号の順に見て、指でなぞろう。");
+  const observe=section("1","書き順をたしかめよう","太い線が今書く画。○から始め、矢印の向きへ（短い画は丸印のみの場合あり）。");
   const sequence=node("div","","print-sequence");
   for(let i=1;i<=r.strokeCount;i++){
    const cell=node("div","","print-step"),svg=diagram(r,i,"print-diagram");
@@ -125,6 +127,7 @@
     p.setAttribute("stroke",j===i-1?(tone==="mono"?"#111111":"#b64b23"):j<i-1?"#555555":"#d0d0d0");
     p.setAttribute("stroke-width",j===i-1?"5":"2.8");
    }
+   KanjiDirection.add(svg,r.strokes[i-1].d,{tone,strokeNumber:i});
    cell.append(svg,node("span",i+"画目"));sequence.append(cell);
   }
   observe.append(sequence);student.append(observe);
@@ -143,11 +146,12 @@
   const pages=[student];
   if(mode==="both"){
    const teacher=sheetPage("漢字の形・書き順　解説","answer");
-   const check=section("1","形と筆順の確認","画数は "+r.strokeCount+" 画。最初と最後の画を照らし合わせ、順序・向き・位置を確認します。");
+   const check=section("1","形と筆順の確認","画数は "+r.strokeCount+" 画。○は始点、矢印は途中の進行方向。最初と最後の画を確認します。");
    const pair=node("div","","worksheet-comparison");
    for(const [n,label] of [[1,"最初の画"],[r.strokeCount,"最後の画"]]){
     const item=node("div","","worksheet-glyph"),svg=diagram(r,n,"worksheet-full");
     for(const [j,p] of Array.from(svg.querySelectorAll("path")).entries()){p.setAttribute("stroke",j===n-1?(tone==="mono"?"#111111":"#b64b23"):j<n-1?"#555555":"#d0d0d0");p.setAttribute("stroke-width",j===n-1?"5":"2.8");}
+    KanjiDirection.add(svg,r.strokes[n-1].d,{tone,strokeNumber:n});
     item.append(svg,node("p",n+"画目（"+(label==="最初の画"?"最初":"最後")+"）"));pair.append(item);
    }
    check.append(pair,node("p","部首（参考）："+(C.radicalKeys(r).join("・")||"資料上の分類なし")));teacher.append(check);
@@ -285,6 +289,7 @@
  $("moreWords").addEventListener("click",()=>{wordLimit+=WORD_PAGE;renderWords();});
  const change=delta=>{const r=record();if(!r)return;stop();position=C.step(r,position,delta);render();};
  $("prev").addEventListener("click",()=>change(-1));$("next").addEventListener("click",()=>change(1));$("reset").addEventListener("click",()=>change(-100));$("all").addEventListener("click",()=>change(100));
+ $("directionToggle").addEventListener("click",()=>{showDirection=!showDirection;render();});
  $("play").addEventListener("click",()=>{const r=record();if(!r)return;if(timer!==null){stop();return;}if(position===r.strokeCount)position=0;render();$("play").textContent="停止";timer=setInterval(()=>{position=C.step(r,position,1);render();if(position===r.strokeCount)stop();},650);});
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
  $("fullData").addEventListener("change",async e=>{
