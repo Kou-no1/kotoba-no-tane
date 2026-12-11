@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "status": "review",
+  "category": "象形文字",
+  "collectionId": "02",
+  "title": "身近な形",
+  "entries": [
+    {
+      "kanji": "木",
+      "id": "tree",
+      "grade": 1,
+      "motif": "木の幹・枝・根",
+      "summary": "木の枝が上に広がり、根が下に伸びる形を表した漢字です。",
+      "prompt": "昔の字の上の枝と下の根を、今の「木」と見比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/oraclePiece.php?piece=%E6%9C%A8",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「木」",
+      "asset": {
+        "file": "木-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/%E6%9C%A8-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E6%9C%A8-oracle.svg&oldid=1151497772",
+        "author": "Yug",
+        "license": "Public domain (ancient script)",
+        "revision": "2007-04-10T16:09:00Z",
+        "sha1": "d97f2cd67316e2c49bcab91980e889db9393d9bb"
+      }
+    },
+    {
+      "kanji": "水",
+      "id": "water",
+      "grade": 1,
+      "motif": "流れる水と水滴",
+      "summary": "水の流れをかたどった漢字です。古い字には、中央の流れと、その両側の水滴を表す形があります。水滴の数は字形によって異なります。",
+      "prompt": "中央の流れと両側の形を、今の「水」と比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E6%B0%B4",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「水」",
+      "asset": {
+        "file": "水-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/%E6%B0%B4-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E6%B0%B4-oracle.svg&oldid=453257122",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-06-05T21:48:00Z"
+      }
+    },
+    {
+      "kanji": "人",
+      "id": "person",
+      "grade": 1,
+      "motif": "横から見た人",
+      "summary": "横を向いて立ち、腕を下ろしている人の姿をもとにした漢字です。今の二画を、昔の人の姿と見比べてみましょう。",
+      "prompt": "昔の字の体や腕に当たる形を見つけよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E4%BA%BA",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「人」",
+      "asset": {
+        "file": "人-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/%E4%BA%BA-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E4%BA%BA-oracle.svg&oldid=453254846",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-06-05T16:44:00Z"
+      }
+    },
+    {
+      "kanji": "目",
+      "id": "eye",
+      "grade": 1,
+      "motif": "人の目",
+      "summary": "人の目をかたどった漢字です。古い字には横向きの目の形があり、縦向きの形も現れました。",
+      "prompt": "昔の目の外側と内側の形を、今の「目」と比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E7%9B%AE",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「目」",
+      "asset": {
+        "file": "目-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/%E7%9B%AE-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E7%9B%AE-oracle.svg&oldid=894087468",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-05-14T02:09:00Z"
+      }
+    },
+    {
+      "kanji": "口",
+      "id": "mouth",
+      "grade": 1,
+      "motif": "開いた口",
+      "summary": "人が口を開いた形をもとにした漢字です。口は話したり、食べたりするときに使います。",
+      "prompt": "昔の字の輪郭と、今の「口」の囲む形を見比べよう。",
+      "source": "https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=%E5%8F%A3",
+      "sourceTitle": "香港中文大学 漢語多功能字庫「口」",
+      "asset": {
+        "file": "口-oracle.svg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/99/%E5%8F%A3-oracle.svg",
+        "page": "https://commons.wikimedia.org/w/index.php?title=File:%E5%8F%A3-oracle.svg&oldid=453255727",
+        "author": "Wargaz",
+        "license": "CC0 1.0 / public domain",
+        "revision": "2018-05-20T18:21:00Z"
+      }
+    }
+  ]
+}
