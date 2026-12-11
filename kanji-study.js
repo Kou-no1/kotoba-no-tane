@@ -189,7 +189,7 @@
    if(endingExamples.length)feedback.append(node("p","終筆の観察："+endingExamples.map(v=>v.stroke+"画目 "+v.label).join("／")+"。"+(KanjiEndings.variation(k)||"手本を観察する練習例です。細かな字形差だけで誤字と判断しません。"),"ending-print-note"));
    teacher.append(feedback);
    const contrast=section("3","観察の答え・解説",comparison?comparison.hint:"記述例：横画の長さや、画が交わる場所を見本と比べる。自分の字をもとにした妥当な気づきを認めます。");
-   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k,comparison.focus[k]));contrast.append(row,node("p","太い画が注目する部分です。追加の画がない字は全体を示します。","ending-print-note"));}
+   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k,comparison.focus[k]));contrast.append(row,node("p","太い画が注目する部分です。追加の画がない字は全体を示します。","comparison-print-note"));}
    teacher.append(contrast);
    const language=section("4","別の言葉で使う","熟語全体の読みと意味を確認し、別の例文でも使えるか確かめましょう。");
    for(const w of words){const item=node("div","","worksheet-word-answer");item.append(node("strong",w.word+"（"+w.reading+"）"),node("p",w.meaning));if(w.example)item.append(node("p",w.example));language.append(item);}
