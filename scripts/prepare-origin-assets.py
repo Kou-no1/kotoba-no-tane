@@ -21,12 +21,20 @@ def require(ok,message):
     if not ok:
         raise ValueError(message)
 
+class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self,host):
+        self.host=host
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        p=urllib.parse.urlparse(newurl)
+        require(p.scheme=="https" and p.hostname==self.host and not p.username and not p.password,"Cross-host or unsafe redirect")
+        return super().redirect_request(req,fp,code,msg,headers,newurl)
+
 def get(url,host,limit):
     require(urllib.parse.urlparse(url).scheme=="https" and urllib.parse.urlparse(url).hostname==host,"Unexpected download URL")
     for attempt in range(3):
         try:
             req=urllib.request.Request(url,headers={"User-Agent":UA,"Accept":"*/*"})
-            with urllib.request.urlopen(req,timeout=30) as response:
+            with urllib.request.build_opener(SameHostRedirect(host)).open(req,timeout=30) as response:
                 p=urllib.parse.urlparse(response.geturl())
                 require(p.scheme=="https" and p.hostname==host,"Unexpected redirect")
                 raw=response.read(limit+1)
@@ -80,16 +88,16 @@ def main():
         require(page["title"]==title,"Unexpected file title")
         info=page["imageinfo"][0]
         require(info["timestamp"][:16]==a["revision"][:16],"Source revision changed: "+title)
-        # Commons may return a different canonical storage URL after a file move.
-        # The file title, pinned upload minute, uploader, media hash and byte length
-        # remain independently checked; the URL must name this exact file.
-        source_url=info["url"]
+        # Use only the original URL pinned from the reviewed Commons file page.
+        # API URLs are advisory (they may name a storage route or a redirect);
+        # verify the downloaded original against the API's revision and byte digest.
+        source_url=a["url"]
         parsed=urllib.parse.urlparse(source_url)
-        require(parsed.scheme=="https" and parsed.hostname=="upload.wikimedia.org" and parsed.port is None and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment,"Unexpected canonical URL: "+title)
+        require(parsed.scheme=="https" and parsed.hostname=="upload.wikimedia.org" and parsed.port is None and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment,"Unexpected pinned URL: "+title)
         parts=urllib.parse.unquote(parsed.path).split("/")
-        require(parts[:3]==["","wikipedia","commons"] and parts[-1]==a["file"] and ".." not in parts,"Unexpected canonical file path: "+title)
+        require(parts[:3]==["","wikipedia","commons"] and parts[-1]==a["file"] and ".." not in parts,"Unexpected pinned file path: "+title)
         require(info.get("user")==a["author"],"Source uploader changed: "+title)
-        print(title,"canonical URL:",source_url,"revision:",info["timestamp"],flush=True)
+        print(title,"pinned original:",source_url,"API URL:",repr(info.get("url")),"revision:",info["timestamp"],flush=True)
         expected=sha1hex(info["sha1"])
         if "sha1" in a:
             require(expected==a["sha1"],"Pinned SHA-1 mismatch: "+title)
@@ -104,7 +112,7 @@ def main():
         require(struct.unpack(">II",png[16:24])==(600,600),"Wrong raster dimensions")
         require(not target.exists() or target.read_bytes()==png,"Refusing to overwrite reviewed raster")
         target.write_bytes(png)
-        report.append({"kanji":row["kanji"],"file":a["file"],"sourceRevision":info["timestamp"],"resolvedUrl":source_url,"sourceUploader":info["user"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"rasterSHA256":hashlib.sha256(png).hexdigest(),"license":a["license"],"sourcePage":a["page"]})
+        report.append({"kanji":row["kanji"],"file":a["file"],"sourceRevision":info["timestamp"],"resolvedUrl":source_url,"apiUrl":info.get("url"),"sourceUploader":info["user"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"rasterSHA256":hashlib.sha256(png).hexdigest(),"license":a["license"],"sourcePage":a["page"]})
         print(row["kanji"],"source and raster checked")
         (out/"image-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Historical glyphs rasterized:",len(report))
