@@ -34,6 +34,30 @@ async function main(){
    }
    assert.equal(requests.filter(u=>/\/scenes\/(tree|water|person|eye|mouth)\./.test(u)).length,0,"Do not request unavailable scene assets");
    if(out&&width===390)await p.locator("#originPanel").screenshot({path:path.join(out,"collection02-mobile.png")});
+   // Independent collection-02 print path uses verified old glyphs and modern stroke models only.
+   assert.ok(await p.locator("#originGlyphWorkControls").isVisible());
+   await p.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+   await p.locator("#originGlyphWorkControls summary").click();
+   await p.evaluate(()=>{window.__glyphPrinted=0;window.print=()=>window.__glyphPrinted++;});
+   await p.locator("#originGlyphWorkPrint").click();
+   await p.waitForFunction(()=>window.__glyphPrinted===1&&document.querySelectorAll(".origin-glyph-work").length===2);
+   const student=p.locator(".origin-glyph-work[data-kind=student]"),answer=p.locator(".origin-glyph-work[data-kind=answer]");
+   assert.equal(await student.locator(".origin-work-choice svg").count(),5);
+   assert.equal(await student.locator(".origin-work-old img").count(),5);
+   assert.equal(await student.locator(".origin-work-row .origin-work-letter").count(),5);
+   assert.equal(await student.locator(".origin-work-cell").count(),5);
+   assert.deepEqual(await answer.locator("h2").allTextContents(),["C　木　｜　木の幹・枝・根","E　水　｜　流れる水と水滴","A　人　｜　横から見た人","D　目　｜　人の目","B　口　｜　開いた口"]);
+   assert.equal(await answer.locator(".origin-work-source a").count(),10);
+   assert.ok(await student.locator("img").evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth===600)));
+   assert.match(await answer.locator(".origin-work-credit").textContent(),/Yug.*Wargaz/);
+   assert.equal(await student.getAttribute("data-origin-tone"),"mono");
+   if(out&&width===1440){await p.emulateMedia({media:"print"});await p.pdf({path:path.join(out,"collection02-glyph-work.pdf"),preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:"screen"});}
+   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   await p.locator("#originGlyphWorkStudent").click();await p.locator("#originGlyphWorkColor").click();await p.locator("#originGlyphWorkPrint").click();
+   await p.waitForFunction(()=>window.__glyphPrinted===2&&document.querySelectorAll(".origin-glyph-work").length===1);
+   assert.equal(await p.locator(".origin-glyph-work").getAttribute("data-origin-tone"),"color");
+   if(out&&width===1440){await p.emulateMedia({media:"print"});await p.pdf({path:path.join(out,"collection02-glyph-student.pdf"),preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:"screen"});}
+   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    // Quiz uses the same pinned glyphs, not pending scene images. All five questions are playable.
    await p.locator("#originQuizStart").click();
    const byId={tree:"木",water:"水",person:"人",eye:"目",mouth:"口"},seen=new Set();
@@ -50,7 +74,7 @@ async function main(){
    }
    assert.equal(seen.size,5);assert.match(await p.locator("#originQuizStatus").textContent(),/5もん ぜんぶ/);
    await p.locator("#originQuizStart").click();
-   await p.locator("#originPack01").click();assert.ok(await p.locator("#originQuizBody").isHidden());
+   await p.locator("#originPack01").click();assert.ok(await p.locator("#originQuizBody").isHidden());assert.ok(await p.locator("#originGlyphWorkControls").isHidden());
    await p.locator("#originQuizStart").click();
    await p.locator("#originQuizPicture img").waitFor({state:"visible"});
    assert.ok((await p.locator("#originQuizPicture img").getAttribute("src")).startsWith("./data/origins/images/"));
@@ -75,6 +99,13 @@ async function main(){
   await noGlyph.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
   await noGlyph.waitForFunction(()=>document.getElementById("originPack02").getAttribute("aria-pressed")==="true"&&document.getElementById("originImageStatus").textContent.includes("同梱画像がありません"));
   await noGlyph.locator("#originReveal").click();assert.ok(await noGlyph.locator("#originAnswer").isVisible());assert.ok(await noGlyph.locator("#originWorkControls").isHidden());
+  await noGlyph.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+  await noGlyph.locator("#originGlyphWorkControls summary").click();
+  await noGlyph.evaluate(()=>{window.__glyphPrinted=0;window.print=()=>window.__glyphPrinted++;});
+  await noGlyph.locator("#originGlyphWorkPrint").click();
+  await noGlyph.waitForFunction(()=>document.getElementById("originGlyphWorkStatus").textContent.includes("印刷できません"));
+  assert.equal(await noGlyph.evaluate(()=>window.__glyphPrinted),0);assert.equal(await noGlyph.locator(".origin-glyph-work").count(),0);
+  assert.ok(await noGlyph.locator("#originGlyphWorkPrint").isEnabled());
   await noGlyph.locator("#originQuizStart").click();
   // The missing tree question may occur at any position. Skip only that unavailable raster.
   let skipped=0;

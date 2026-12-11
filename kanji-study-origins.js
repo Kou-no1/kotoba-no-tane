@@ -107,9 +107,10 @@ const KanjiOrigins=(()=>{
    $("originPack02").disabled=!second;
    $("originPack02").textContent=secondLoading?"第2集 読み込み中":second?"第2集 身近な形":"第2集 未読込";
    for(const id of ["01","02"])$("originPack"+id).setAttribute("aria-pressed",String(pack===id));
-   $("originPackStatus").textContent=pack==="02"?"第2集：古字形と解説を収録。情景イラスト・印刷ワークは準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
+   $("originPackStatus").textContent=pack==="02"?"第2集：古字形・解説・古字形くらべワークを収録。情景イラストつき教材は準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
    $("originWorkControls").hidden=pack!=="01";
    $("originWorkPending").hidden=pack!=="02";
+   $("originGlyphWorkControls").hidden=pack!=="02"||!second;
    if(!catalogue||!set)return;
    if(!find(set,active))active=set.entries[0].kanji;
    $("originChoices").replaceChildren(...set.entries.map(r=>{
@@ -158,7 +159,7 @@ const KanjiOrigins=(()=>{
   $("originPack01").addEventListener("click",()=>{if(!catalogue)return;choosePack("01");render();});
   $("originPack02").addEventListener("click",()=>{if(!second||!catalogue)return;choosePack("02");render();});
   load().then(loadSecond);
-  return {snapshot(){return {catalogue:pack==="01"?catalogue:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
+  return {snapshot(){return {catalogue:pack==="01"?catalogue:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
  return {validate,validateSecond,find,mount};
 })();
