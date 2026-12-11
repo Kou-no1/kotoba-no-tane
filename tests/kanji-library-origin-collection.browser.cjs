@@ -152,9 +152,34 @@ async function main(){
     assert.equal(await student.locator(".origin-work-choice img").count(),5);
     assert.deepEqual(await answer.locator("h2").allTextContents(),["C　木　｜　木の幹・枝・根","E　水　｜　流れる水と水滴","A　人　｜　横から見た人","D　目　｜　人の目","B　口　｜　開いた口"]);
     assert.ok(await page.locator(".origin-work-page img").evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0)));
-    if(out&&width===1440){await page.emulateMedia({media:"print"});await page.pdf({path:path.join(out,"collection02-scene-work.pdf"),preferCSSPageSize:true,printBackground:true});}
+    if(out&&width===1440){await page.emulateMedia({media:"print"});await page.pdf({path:path.join(out,"collection02-scene-work.pdf"),preferCSSPageSize:true,printBackground:true});await page.emulateMedia({media:"screen"});}
+    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    await page.locator("#originWorkStudent").click();await page.locator("#originWorkMono").click();await page.locator("#originWorkPrint").click();
+    await page.waitForFunction(()=>window.__printed===2&&document.querySelectorAll('.origin-work-page[data-origin-collection="02"]').length===1);
+    assert.equal(await page.locator(".origin-work-page").getAttribute("data-origin-tone"),"mono");
+    if(out&&width===1440){await page.emulateMedia({media:"print"});await page.pdf({path:path.join(out,"collection02-scene-student-mono.pdf"),preferCSSPageSize:true,printBackground:true});await page.emulateMedia({media:"screen"});}
+    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
     assert.deepEqual(errors,[]);await page.close();
    }
+   const missingScene=await browser.newPage();
+   await missingScene.route("**/collection-02/scenes/tree.webp",r=>r.fulfill({status:404,body:""}));
+   await missingScene.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
+   await missingScene.waitForFunction(()=>!document.getElementById("originPack02").disabled&&document.getElementById("originPack02").getAttribute("aria-pressed")==="true");
+   await missingScene.locator("#originReveal").click();
+   await missingScene.waitForFunction(()=>document.getElementById("originSceneStatus").textContent.includes("未同梱"));
+   assert.ok(await missingScene.locator("#originAnswer").isVisible());
+   await missingScene.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("1,026 / 1,026字"));
+   await missingScene.locator("#originWorkControls summary").click();
+   await missingScene.evaluate(()=>{window.__printed=0;window.print=()=>window.__printed++;});
+   await missingScene.locator("#originWorkPrint").click();
+   await missingScene.waitForFunction(()=>document.getElementById("originWorkStatus").textContent.includes("印刷できません"));
+   assert.equal(await missingScene.evaluate(()=>window.__printed),0);assert.equal(await missingScene.locator(".origin-work-page").count(),0);
+   assert.ok(await missingScene.locator("#originWorkPrint").isEnabled());
+   await missingScene.locator("#printPractice").click();
+   await missingScene.waitForFunction(()=>window.__printed===1&&document.querySelectorAll(".worksheet-page").length===1);
+   assert.equal(await missingScene.locator(".origin-work-page").count(),0);
+   await missingScene.close();
   }
   console.log("Origins collections: 4 widths, review labels, exact set selection, preserved first workbook and invalid-second fallback passed");
  }finally{await browser.close();server.close();}

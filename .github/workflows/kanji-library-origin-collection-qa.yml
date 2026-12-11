@@ -66,6 +66,8 @@ jobs:
           if [ -f data/origins/collection-02/scenes/tree.webp ]; then
             pdfinfo artifacts/library/collection/collection02-scene-work.pdf | grep -E "^Pages:[[:space:]]+2$"
             pdfinfo artifacts/library/collection/collection02-scene-work.pdf | grep -E '^Page size:.*\(A4\)'
+            pdfinfo artifacts/library/collection/collection02-scene-student-mono.pdf | grep -E "^Pages:[[:space:]]+1$"
+            pdfinfo artifacts/library/collection/collection02-scene-student-mono.pdf | grep -E '^Page size:.*\(A4\)'
           fi
       - uses: actions/upload-artifact@v4
         if: always()
