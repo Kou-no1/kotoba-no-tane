@@ -74,17 +74,26 @@ def main():
         a=row["asset"]
         require(re.fullmatch(r"[a-z]+",row["id"]),"Unsafe ID")
         title="File:"+a["file"]
-        query=urllib.parse.urlencode({"action":"query","titles":title,"prop":"imageinfo","iiprop":"url|timestamp|sha1|size","format":"json","formatversion":"2"})
+        query=urllib.parse.urlencode({"action":"query","titles":title,"prop":"imageinfo","iiprop":"url|timestamp|sha1|size|user","format":"json","formatversion":"2"})
         meta=json.loads(get("https://commons.wikimedia.org/w/api.php?"+query,"commons.wikimedia.org",250000))
         page=meta["query"]["pages"][0]
         require(page["title"]==title,"Unexpected file title")
         info=page["imageinfo"][0]
         require(info["timestamp"][:16]==a["revision"][:16],"Source revision changed: "+title)
-        require(urllib.parse.unquote(info["url"])==urllib.parse.unquote(a["url"]),"Source URL changed: "+title)
+        # Commons may return a different canonical storage URL after a file move.
+        # The file title, pinned upload minute, uploader, media hash and byte length
+        # remain independently checked; the URL must name this exact file.
+        source_url=info["url"]
+        parsed=urllib.parse.urlparse(source_url)
+        require(parsed.scheme=="https" and parsed.hostname=="upload.wikimedia.org" and parsed.port is None and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment,"Unexpected canonical URL: "+title)
+        parts=urllib.parse.unquote(parsed.path).split("/")
+        require(parts[:3]==["","wikipedia","commons"] and parts[-1]==a["file"] and ".." not in parts,"Unexpected canonical file path: "+title)
+        require(info.get("user")==a["author"],"Source uploader changed: "+title)
+        print(title,"canonical URL:",source_url,"revision:",info["timestamp"],flush=True)
         expected=sha1hex(info["sha1"])
         if "sha1" in a:
             require(expected==a["sha1"],"Pinned SHA-1 mismatch: "+title)
-        raw=get(a["url"],"upload.wikimedia.org",100000)
+        raw=get(source_url,"upload.wikimedia.org",100000)
         require(len(raw)==info["size"] and hashlib.sha1(raw).hexdigest()==expected,"Source bytes mismatch: "+title)
         verify_svg(raw)
         original=originals/(row["id"]+".svg")
@@ -95,7 +104,7 @@ def main():
         require(struct.unpack(">II",png[16:24])==(600,600),"Wrong raster dimensions")
         require(not target.exists() or target.read_bytes()==png,"Refusing to overwrite reviewed raster")
         target.write_bytes(png)
-        report.append({"kanji":row["kanji"],"file":a["file"],"sourceRevision":info["timestamp"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"rasterSHA256":hashlib.sha256(png).hexdigest(),"license":a["license"],"sourcePage":a["page"]})
+        report.append({"kanji":row["kanji"],"file":a["file"],"sourceRevision":info["timestamp"],"resolvedUrl":source_url,"sourceUploader":info["user"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"rasterSHA256":hashlib.sha256(png).hexdigest(),"license":a["license"],"sourcePage":a["page"]})
         print(row["kanji"],"source and raster checked")
         (out/"image-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Historical glyphs rasterized:",len(report))
