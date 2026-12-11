@@ -70,6 +70,38 @@ async function main(){
     await p.locator("#originCompounds").screenshot({path:path.join(out,"collection04-compounds-mobile.png")});
    }
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   // Meaning and sound are two distinct roles, not a single arbitrary component match.
+   assert.ok(await p.locator("#originPhonetics").isVisible());
+   const phonetics={"町":["田","丁","チョウ"],"晴":["日","青","セイ"],"語":["言","吾","ゴ"],"清":["氵","青","セイ"],"銅":["金","同","ドウ"]};
+   assert.deepEqual(await p.locator("#phoneticExamples button").allTextContents(),Object.keys(phonetics));
+   for(const [k,[meaning,sound,reading]] of Object.entries(phonetics)){
+    await p.locator('[data-phonetic-example="'+k+'"]').click();
+    assert.equal(await p.locator("#phoneticTarget").textContent(),k);
+    assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"meaning");
+    const opts=await p.locator("#phoneticChoices button").allTextContents();assert.equal(opts.length,4);assert.equal(new Set(opts).size,4);
+    await p.locator('[data-phonetic-part="'+sound+'"]').click();assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"meaning");assert.match(await p.locator("#phoneticStatus").textContent(),/もういちど/);
+    await p.locator('[data-phonetic-part="'+meaning+'"]').click();
+    assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"sound");assert.ok(await p.locator('[data-phonetic-part="'+meaning+'"]').isDisabled());
+    assert.ok(await p.locator("#phoneticResult").isHidden());
+    await p.locator('[data-phonetic-part="'+sound+'"]').click();
+    assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"done");
+    assert.equal(await p.locator('[data-role="meaning"] .phonetic-part').textContent(),meaning);
+    assert.equal(await p.locator('[data-role="sound"] .phonetic-part').textContent(),sound);
+    assert.match(await p.locator('[data-role="sound"] small').textContent(),new RegExp(reading));
+    assert.ok(await p.locator("#phoneticResult").isVisible());
+    assert.equal(await p.locator("#phoneticSeries").isVisible(),sound==="青");
+    if(out&&width===390&&k==="晴")await p.locator("#originPhonetics").screenshot({path:path.join(out,"collection05-phonetics-mobile.png")});
+    await p.locator("#phoneticReset").click();assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"meaning");assert.ok(await p.locator("#phoneticResult").isHidden());
+   }
+   await p.locator("#phoneticQuizStart").click();const phoneticSeen=new Set();
+   for(let i=0;i<5;i++){
+    const k=await p.locator("#phoneticTarget").textContent();assert.ok(phonetics[k]&&!phoneticSeen.has(k));phoneticSeen.add(k);
+    assert.equal(await p.locator("#phoneticProgress").textContent(),(i+1)+" / 5 もん");
+    for(const part of phonetics[k].slice(0,2))await p.locator('[data-phonetic-part="'+part+'"]').click();
+    await p.locator("#phoneticNext").click();
+   }
+   assert.equal(phoneticSeen.size,5);assert.match(await p.locator("#phoneticStatus").textContent(),/5もん ぜんぶ/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.match(await p.locator("#originCollectionCount").textContent(),/10字.*5字/);
    assert.deepEqual(await p.locator("#originChoices button").allTextContents(),["日","月","山","川","火"]);
    assert.ok(await p.locator("#originWorkControls").isVisible());

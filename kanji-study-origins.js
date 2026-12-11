@@ -246,9 +246,95 @@ const KanjiOrigins=(()=>{
   study.addEventListener("click",()=>{if(mode!=="done"&&solved())onNavigate(row.kanji);});
   show();
  }
+
+ // Collection 05: meaning and historical sound components, with modern Japanese reading examples.
+ const PHONETICS=Object.freeze([
+  {kanji:"町",grade:1,meaning:"田",sound:"丁",reading:"チョウ",meaningHint:"田に 関係する しるし",explanation:"もとは田を区切るあぜ道を表した字。今は町や町内などに使うよ。",word:"町内（ちょうない）",source:"https://www.kanjipedia.jp/kanji/0004781400"},
+  {kanji:"晴",grade:2,meaning:"日",sound:"青",reading:"セイ",meaningHint:"日や 天気の しるし",explanation:"日と青を組み合わせ、空が晴れることを表すよ。",word:"晴天（せいてん）",source:"https://www.kanjipedia.jp/kanji/0003900400"},
+  {kanji:"語",grade:2,meaning:"言",sound:"吾",reading:"ゴ",meaningHint:"ことばの しるし",explanation:"言と吾を組み合わせ、話したり言葉を交わしたりすることを表すよ。",word:"国語（こくご）",source:"https://www.kanjipedia.jp/kanji/0002110200"},
+  {kanji:"清",grade:4,meaning:"氵",sound:"青",reading:"セイ",meaningHint:"水の しるし（さんずい）",explanation:"水を表すさんずいと青。水が澄むことから、きよいという意味を表すよ。",word:"清流（せいりゅう）",source:"https://www.kanjipedia.jp/kanji/0003887800"},
+  {kanji:"銅",grade:5,meaning:"金",sound:"同",reading:"ドウ",meaningHint:"金属の しるし",explanation:"金属を表す金と同を組み合わせ、金属の一つである銅を表すよ。",word:"銅線（どうせん）",source:"https://www.kanjipedia.jp/kanji/0005279900"}
+ ].map(Object.freeze));
+ const PHONETIC_PARTS=Object.freeze([...new Set(PHONETICS.flatMap(r=>[r.meaning,r.sound]))]);
+ function phoneticExamples(curriculum){
+  if(PHONETICS.some(r=>curriculum.get(r.kanji)!==r.grade||r.meaning===r.sound||!r.reading||!r.word))throw Error("形声文字の配当・部品を確認してください。");
+  return PHONETICS;
+ }
+ function phoneticOptions(row,random=Math.random){
+  if(!PHONETICS.includes(row))throw Error("形声文字の教材が違います。");
+  return shuffle([row.meaning,row.sound,...shuffle(PHONETIC_PARTS.filter(p=>p!==row.meaning&&p!==row.sound),random).slice(0,2)],random);
+ }
+ function matchesPhoneticRole(row,role,part){
+  return PHONETICS.includes(row)&&["meaning","sound"].includes(role)&&row[role]===part;
+ }
+ function mountPhonetics({curriculum,onNavigate}){
+  const $=id=>document.getElementById(id),root=$("originPhonetics");
+  if(!root)return;
+  let rows;try{rows=phoneticExamples(curriculum);}catch{root.hidden=true;return;}
+  root.hidden=false;
+  const examples=$("phoneticExamples"),quiz=$("phoneticQuizStart"),target=$("phoneticTarget"),prompt=$("phoneticPrompt"),board=$("phoneticBoard"),choices=$("phoneticChoices"),status=$("phoneticStatus"),result=$("phoneticResult"),explain=$("phoneticExplain"),word=$("phoneticWord"),series=$("phoneticSeries"),source=$("phoneticSource"),study=$("phoneticStudy"),next=$("phoneticNext"),reset=$("phoneticReset");
+  let mode="learn",row=rows[0],phase="meaning",queue=[],index=0,opts=[];
+  const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+  function paint(){
+   const meaningDone=phase!=="meaning",done=phase==="done";
+   board.dataset.phase=phase;board.replaceChildren();
+   for(const [role,label,filled] of [["meaning","意味のヒント",meaningDone],["sound","音のヒント",done]]){
+    const tile=el("div","","phonetic-role");tile.dataset.role=role;tile.dataset.filled=String(filled);tile.dataset.active=String(role===phase);
+    tile.append(el("strong",label),el("span",filled?row[role]:"？","phonetic-part"));
+    if(filled)tile.append(el("small",role==="meaning"?row.meaningHint:row.reading+"（音読みの例）"));
+    board.append(tile);
+   }
+   for(const b of choices.children)b.disabled=done||(meaningDone&&b.dataset.phoneticPart===row.meaning);
+   prompt.textContent=done?"できた！":phase==="meaning"?"意味の ヒントになる 部品は？":"音の ヒントになる 部品は？";
+   result.hidden=!done;study.hidden=!done;next.hidden=mode!=="quiz"||!done;
+   if(done){
+    explain.textContent=row.explanation;word.textContent="読みの例："+row.word;
+    const same=rows.filter(r=>r!==row&&r.sound===row.sound);
+    series.hidden=!same.length;
+    series.textContent=same.length?"音の仲間："+[row,...same].map(r=>r.kanji+"（"+r.reading+"）").join("・")+"。同じ音の部品でも意味の部品が違うね。":"";
+    source.href=row.source;source.textContent="「"+row.kanji+"」の出典（漢字ペディア）";study.textContent=row.kanji+"の筆順を学ぶ";
+    next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";
+   }else{explain.textContent="";word.textContent="";series.hidden=true;series.textContent="";source.removeAttribute("href");source.textContent="";}
+  }
+  function show(){
+   phase="meaning";opts=phoneticOptions(row);target.hidden=false;target.textContent=row.kanji;board.hidden=false;choices.hidden=false;reset.hidden=false;status.textContent="";
+   $("phoneticProgress").textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん":row.grade+"年の かん字";
+   for(const b of examples.children)b.setAttribute("aria-pressed",String(mode==="learn"&&b.dataset.phoneticExample===row.kanji));
+   choices.replaceChildren(...opts.map(part=>{
+    const b=el("button",part);b.type="button";b.dataset.phoneticPart=part;
+    if(part==="氵")b.setAttribute("aria-label","さんずい");
+    b.addEventListener("click",()=>{
+     if(mode==="finished"||phase==="done")return;
+     if(!matchesPhoneticRole(row,phase,part)){status.textContent="もういちど、意味と音を 考えよう。";return;}
+     phase=phase==="meaning"?"sound":"done";paint();
+     status.textContent=phase==="sound"?"せいかい！ つぎは 音のヒント。":"せいかい！ 二つの 部品を 見つけたよ。";
+     if(phase==="done")(mode==="quiz"?next:study).focus();
+     else choices.querySelector("button:not(:disabled)")?.focus();
+    });return b;
+   }));paint();
+  }
+  for(const r of rows){
+   const b=el("button",r.kanji);b.type="button";b.dataset.phoneticExample=r.kanji;b.setAttribute("aria-label",r.kanji+"（"+r.grade+"年）");
+   b.addEventListener("click",()=>{mode="learn";row=r;quiz.textContent="5もん チャレンジ";show();});examples.append(b);
+  }
+  quiz.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows);index=0;row=queue[0];quiz.textContent="はじめから";show();});
+  reset.addEventListener("click",()=>{if(mode!=="finished"){show();choices.querySelector("button")?.focus();}});
+  next.addEventListener("click",()=>{
+   if(mode!=="quiz"||phase!=="done")return;
+   index++;
+   if(index===queue.length){
+    mode="finished";target.hidden=true;board.hidden=true;choices.hidden=true;reset.hidden=true;result.hidden=true;study.hidden=true;next.hidden=true;
+    $("phoneticProgress").textContent="おわり！";prompt.textContent="";status.textContent="5もん ぜんぶ 意味と音を 見つけたよ！";quiz.textContent="もういちど 5もん";quiz.focus();return;
+   }
+   row=queue[index];show();choices.querySelector("button")?.focus();
+  });
+  study.addEventListener("click",()=>{if(mode!=="finished"&&phase==="done")onNavigate(row.kanji);});
+  show();
+ }
  function mount({curriculum,onNavigate=()=>{}}){
   mountSigns({curriculum,onNavigate});
   mountCompounds({curriculum,onNavigate});
+  mountPhonetics({curriculum,onNavigate});
   const $=id=>document.getElementById(id);
   let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true,secondScenesReady=false;
   const current=()=>pack==="02"&&second?second:catalogue;
@@ -339,6 +425,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticOptions,matchesPhoneticRole,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;

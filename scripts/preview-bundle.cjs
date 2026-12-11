@@ -107,7 +107,7 @@ function counts(dir){
  const originCore=require(path.join(dir,"kanji-study-origins.js"));
  const origins=originCore.validate(json("data/origins/catalogue.json"),ctx.gradeMap);
  const second=originCore.validateSecond(json("data/origins/collection-02.json"),ctx.gradeMap);
- const signCount=originCore.signExamples(ctx.gradeMap).length,compoundCount=originCore.compoundExamples(ctx.gradeMap).length;
+ const signCount=originCore.signExamples(ctx.gradeMap).length,compoundCount=originCore.compoundExamples(ctx.gradeMap).length,phoneticCount=originCore.phoneticExamples(ctx.gradeMap).length;
  assert.equal(new Set([...origins.entries,...second.entries].map(r=>r.kanji)).size,10);
  const lock02=json("data/origins/collection-02-assets-lock.json"),base02="data/origins/collection-02/";
  const report02=json(base02+"image-report.json");
@@ -135,8 +135,8 @@ function counts(dir){
   assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
  }
  for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
- result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount};
- assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5,signModels:5,compoundModels:5});
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount,phoneticModels:phoneticCount};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5,signModels:5,compoundModels:5,phoneticModels:5});
  return result;
 }
 function checkLinks(dir){
