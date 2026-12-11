@@ -110,3 +110,6 @@
  #practicePrint .origin-work-answer-copy h2{font-size:13pt;line-height:1.4;margin:0 0 1mm}#practicePrint .origin-work-answer-copy p{font-size:10pt;line-height:1.45;margin:0 0 1mm}#practicePrint .origin-work-answer-copy .origin-work-source{font-size:8pt;margin:0}
  #practicePrint .origin-work-credit{font-size:7.4pt;line-height:1.35;margin:2mm 0 0;overflow-wrap:anywhere}#practicePrint .origin-work-credit p{margin:0 0 1mm}#practicePrint .origin-work-page a{color:#222;text-decoration:underline}#practicePrint .origin-work-page[data-origin-tone=mono] img{filter:grayscale(1)}
 }
+
+/* v0.66 collection tabs: keep five large character choices per pack. */
+.origin-packs{gap:8px;margin:10px 0 6px}.origin-packs button{flex:1 1 150px;min-height:48px;font-weight:700}.origin-packs button[aria-pressed=true]{background:#735334;color:#fff;border-color:#735334}#originPackStatus{margin:5px 0 10px}#originWorkControls[hidden],#originWorkPending[hidden]{display:none!important}#originWorkPending{background:#fff5e6;border-left:3px solid #9a7049;padding:10px;margin:10px 0}.origin-form #originImageStatus{max-width:100%}
