@@ -174,6 +174,42 @@ async function main(){
     }
     assert.equal(allSeen.size,50);assert.match(await p.locator("#masterSummaryText").textContent(),/50もん/);
    }
+   // Grade cards, scoped review and printable material never pull a character from another grade.
+   const expectedGrades={1:"日月山川火木水人目口田雨一二三上下本林森休男町校",2:"魚鳥馬牛岩明鳴晴語時",3:"畑品意詩待持洋油",4:"末信好清",5:"銅精情",6:"宙"};
+   const counts=[50,24,10,8,4,3,1];
+   await p.locator(".master-grade-catalogue summary").click();
+   for(let g=1;g<=6;g++){
+    await p.locator('[data-master-grade="'+g+'"]').click();
+    assert.equal(await p.locator("#masterGradeCatalogue button").count(),counts[g]);
+    assert.deepEqual((await p.locator("#masterGradeCatalogue button").allTextContents()).sort(),Array.from(expectedGrades[g]).sort());
+    assert.equal(await p.locator("#masterStartAll").textContent(),counts[g]+"もん ぜんぶ");
+    assert.equal(await p.locator("#masterStart8").isHidden(),counts[g]<=8);
+    assert.ok(await p.locator("#masterBody").isHidden());
+    await p.locator("#masterGradeCatalogue button").first().click();
+    assert.ok(await p.locator("#masterGradeDetail").isVisible());
+   }
+   await p.locator("#masterStartAll").click();assert.equal(await p.locator("#masterTarget").textContent(),"宙");
+   await p.locator('[data-master-kind="phonetic"]').click();await p.locator("#masterNext").click();
+   assert.match(await p.locator("#masterSummaryText").textContent(),/1もん/);
+   await p.locator('[data-master-grade="2"]').click();await p.locator("#masterStart8").click();
+   const gradeSeen=new Set();for(let i=0;i<8;i++){
+    const k=await p.locator("#masterTarget").textContent();assert.ok(expectedGrades[2].includes(k)&&!gradeSeen.has(k));gradeSeen.add(k);
+    await p.locator('[data-master-kind="'+kindOf(k)+'"]').click();await p.locator("#masterNext").click();
+   }
+   assert.equal(gradeSeen.size,8);
+   await p.locator('[data-master-grade="4"]').click();
+   await p.locator(".origin-master-work-controls summary").click();
+   await p.evaluate(()=>{window.__gradePrinted=0;window.print=()=>window.__gradePrinted++;});
+   await p.locator("#masterPrint").click();await p.waitForFunction(()=>window.__gradePrinted===1&&document.querySelectorAll(".master-work-page").length===2);
+   assert.equal(await p.locator('.master-work-page[data-kind="student"] .master-work-row').count(),4);
+   assert.deepEqual((await p.locator('.master-work-page[data-kind="student"] [data-master-work-kanji]').evaluateAll(es=>es.map(e=>e.dataset.masterWorkKanji))).sort(),Array.from(expectedGrades[4]).sort());
+   assert.equal(await p.locator('.master-work-page[data-kind="answer"]').getAttribute("data-master-grade"),"4");
+   if(out&&width===1440){await p.emulateMedia({media:"print"});await p.pdf({path:path.join(out,"master-grade4-work.pdf"),preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:"screen"});}
+   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   await p.locator(".origin-master-work-controls summary").click();
+   await p.locator('[data-master-grade="0"]').click();
+   assert.equal(await p.locator("#masterGradeCatalogue button").count(),50);
+   await p.locator(".master-grade-catalogue summary").click();
    // Fixed eight-question print path; key never appears in the student page.
    await p.locator(".origin-master-work-controls summary").click();
    await p.evaluate(()=>{window.__masterPrinted=0;window.print=()=>window.__masterPrinted++;});
@@ -317,7 +353,7 @@ async function main(){
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
   await missing.waitForFunction(()=>document.getElementById("originPack02").textContent.includes("未読込"));
-  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#masterStart8").isDisabled());assert.ok(await missing.locator("#masterStartAll").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
+  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#masterStart8").isDisabled());assert.ok(await missing.locator("#masterStartAll").isDisabled());assert.ok(await missing.locator("#masterPrint").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
   await missing.locator("#originReveal").click();await missing.locator("#originSceneImage").waitFor({state:"visible"});
   assert.ok(await missing.locator("#originWorkControls").isVisible());await missing.close();
   // A real, imported collection must pass all five image decodes and the illustrated print path.

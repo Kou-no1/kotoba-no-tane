@@ -468,7 +468,35 @@ const KanjiOrigins=(()=>{
   if(mode==="full")return shuffle(rows,random);
   return shuffle(MASTER_KINDS.flatMap(k=>shuffle(rows.filter(r=>r.kind===k.id),random).slice(0,2)),random);
  }
- function masterWorksheetRows(rows){
+ function masterGradeRows(rows,grade=0){
+  if(!Array.isArray(rows)||!Number.isInteger(grade)||grade<0||grade>6)throw Error("学年の指定が違います。");
+  return rows.filter(r=>!grade||r.grade===grade);
+ }
+ function masterGradeQuestions(rows,grade,mode,random=Math.random){
+  if(!["quick","full"].includes(mode))throw Error("問題数の指定が違います。");
+  if(grade===0)return masterQuestions(rows,mode,random);
+  const selected=masterGradeRows(rows,grade);
+  if(mode==="full"||selected.length<=8)return shuffle(selected,random);
+  // Spread the short round across the types that actually exist in this grade.
+  const groups=MASTER_KINDS.map(k=>shuffle(selected.filter(r=>r.kind===k.id),random));
+  const sample=[];
+  while(sample.length<8){
+   for(const group of groups){if(group.length&&sample.length<8)sample.push(group.shift());}
+  }
+  return shuffle(sample,random);
+ }
+ function masterWorksheetRows(rows,grade=0){
+  if(grade!==0){
+   const selected=masterGradeRows(rows,grade);
+   if(!selected.length)throw Error("この学年には収録教材がありません。");
+   // Fixed, repeatable worksheet order; do not borrow a different grade's characters.
+   const groups=MASTER_KINDS.map(k=>selected.filter(r=>r.kind===k.id));
+   const result=[];
+   while(result.length<Math.min(8,selected.length)){
+    for(const group of groups){if(group.length&&result.length<Math.min(8,selected.length))result.push(group.shift());}
+   }
+   return result;
+  }
   const order=["山","二","林","語","上","木","銅","岩"];
   const result=order.map(k=>rows.find(r=>r.kanji===k));
   if(result.some(r=>!r)||MASTER_KINDS.some(k=>result.filter(r=>r.kind===k.id).length!==2))throw Error("まとめワークの資料がそろっていません。");
@@ -476,21 +504,52 @@ const KanjiOrigins=(()=>{
  }
  function mountMaster(curriculum,onNavigate){
   const $=id=>document.getElementById(id),root=$("originMaster");
-  let rows=[],firstSeen=null,secondSeen=null,queue=[],index=0,phase="idle",missed=new Set(),retryRows=[];
-  if(!root)return {setData(){},rows(){return [];}};
+  let rows=[],grade=0,firstSeen=null,secondSeen=null,queue=[],index=0,phase="idle",missed=new Set(),retryRows=[];
+  if(!root)return {setData(){},rows(){return [];},grade(){return 0;}};
   const quick=$("masterStart8"),full=$("masterStartAll"),retry=$("masterRetry"),body=$("masterBody"),progress=$("masterProgress"),target=$("masterTarget"),clue=$("masterClue"),choices=$("masterChoices"),status=$("masterStatus"),answer=$("masterAnswer"),answerKind=$("masterAnswerKind"),explain=$("masterExplain"),source=$("masterSource"),study=$("masterStudy"),next=$("masterNext"),summary=$("masterSummary"),ready=$("masterReady");
   const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
   function reset(){
    queue=[];index=0;phase="idle";missed=new Set();retryRows=[];
    body.hidden=true;summary.hidden=true;retry.hidden=true;status.textContent="";choices.replaceChildren();answer.hidden=true;next.hidden=true;study.hidden=true;
   }
+  const gradeButtons=$("masterGrades"),catalogue=$("masterGradeCatalogue"),detail=$("masterGradeDetail");
+  function renderScope(){
+   const selected=masterGradeRows(rows,grade),scope=grade?grade+"年":"全学年";
+   for(const b of gradeButtons.children){
+    const g=Number(b.dataset.masterGrade),count=masterGradeRows(rows,g).length;
+    b.textContent=(g?g+"年":"全学年")+"（"+count+"字）";b.disabled=!rows.length||!count;b.setAttribute("aria-pressed",String(g===grade));
+   }
+   ready.textContent=rows.length?scope+"・"+selected.length+"字から 出題します。":"第1〜6集の資料がそろうと、まとめクイズが使えます。";
+   full.textContent=selected.length?selected.length+"もん ぜんぶ":"ぜんぶ";
+   quick.disabled=full.disabled=!selected.length;quick.hidden=grade!==0&&selected.length<=8;
+   $("masterCount").textContent=rows.length?"4種類・全"+rows.length+"字":"4種類";
+   $("masterPrint").disabled=!selected.length;
+   $("masterPrintScope").textContent=selected.length?scope+"・"+Math.min(8,selected.length)+"問（A4白黒）":"教材を読み込んでいます。";
+   $("masterPrintStatus").textContent="";
+   detail.hidden=true;catalogue.replaceChildren();
+   $("masterCatalogueCount").textContent=scope+" "+selected.length+"字";
+   for(const r of selected){
+    const b=el("button",r.kanji);b.type="button";b.dataset.masterCatalogueKanji=r.kanji;b.setAttribute("aria-label",r.kanji+"（"+r.grade+"年）");b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{
+     for(const option of catalogue.children)option.setAttribute("aria-pressed",String(option===b));
+     detail.hidden=false;$("masterDetailTitle").textContent=r.kanji+"・"+r.grade+"年";
+     $("masterDetailKind").textContent=MASTER_KINDS.find(k=>k.id===r.kind).label;
+     $("masterDetailExplain").textContent=r.explanation;
+     $("masterDetailSource").href=r.source;
+     $("masterDetailStudy").onclick=()=>onNavigate(r.kanji);
+    });catalogue.append(b);
+   }
+  }
+  for(let g=0;g<=6;g++){
+   const b=el("button",g?g+"年":"全学年");b.type="button";b.dataset.masterGrade=String(g);b.disabled=true;b.setAttribute("aria-pressed",String(g===0));
+   b.addEventListener("click",()=>{if(g===grade)return;grade=g;reset();renderScope();});gradeButtons.append(b);
+  }
   function setData(first,second){
    if(first===firstSeen&&second===secondSeen)return;
    firstSeen=first;secondSeen=second;rows=[];
    if(first&&second){try{rows=masterExamples(first,second,curriculum);}catch{rows=[];}}
-   reset();quick.disabled=full.disabled=!rows.length;
-   ready.textContent=rows.length?"4つの でき方・全"+rows.length+"字から 出題します。":"第1〜5集の資料がそろうと、まとめクイズが使えます。";
-   full.textContent=rows.length?rows.length+"もん ぜんぶ":"ぜんぶ";$("masterCount").textContent=rows.length?"4種類・"+rows.length+"字":"4種類";
+   if(!masterGradeRows(rows,grade).length)grade=0;
+   reset();renderScope();
   }
   function show(){
    phase="answer";const row=queue[index];
@@ -515,8 +574,8 @@ const KanjiOrigins=(()=>{
    if(!nextQueue.length)return;
    queue=[...nextQueue];index=0;missed=new Set();retryRows=[];show();
   }
-  quick.addEventListener("click",()=>{if(rows.length)start(masterQuestions(rows,"quick"));});
-  full.addEventListener("click",()=>{if(rows.length)start(masterQuestions(rows,"full"));});
+  quick.addEventListener("click",()=>{if(rows.length)start(masterGradeQuestions(rows,grade,"quick"));});
+  full.addEventListener("click",()=>{if(rows.length)start(masterGradeQuestions(rows,grade,"full"));});
   retry.addEventListener("click",()=>{if(retryRows.length)start(shuffle(retryRows));});
   next.addEventListener("click",()=>{
    if(phase!=="solved")return;
@@ -526,10 +585,10 @@ const KanjiOrigins=(()=>{
    $("masterSummaryText").textContent=queue.length+"もん ぜんぶ かくにんできたよ！";
    $("masterSummaryDetail").textContent=retryRows.length?"もういちど たしかめる字："+retryRows.map(r=>r.kanji).join("・"):"すべて さいしょの えらび方で せいかいしたよ。";
    retry.hidden=!retryRows.length;retry.textContent=retryRows.length+"もん もういちど";
-   (retryRows.length?retry:quick).focus();
+   (retryRows.length?retry:quick.hidden?full:quick).focus();
   });
   study.addEventListener("click",()=>{if(phase==="solved")onNavigate(queue[index].kanji);});
-  return {setData,rows:()=>rows};
+  return {setData,rows:()=>rows,grade:()=>grade};
  }
  function mount({curriculum,onNavigate=()=>{}}){
   const master=mountMaster(curriculum,onNavigate);
@@ -626,8 +685,8 @@ const KanjiOrigins=(()=>{
   $("originPack01").addEventListener("click",()=>{if(!catalogue)return;choosePack("01");render();});
   $("originPack02").addEventListener("click",()=>{if(!second||!catalogue)return;choosePack("02");render();});
   load().then(loadSecond);
-  return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
+  return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),masterGrade:master.grade(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,compoundOptions,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,pictureExamples,pictureOptions,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,compoundOptions,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,pictureExamples,pictureOptions,masterExamples,masterQuestions,masterGradeRows,masterGradeQuestions,masterWorksheetRows,MASTER_KINDS,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;

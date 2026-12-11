@@ -33,9 +33,12 @@ jobs:
           for f in tests/kanji-library*.test.cjs; do node "$f"; done
       - name: Install browser and print tools
         run: |
+          # The ephemeral runner's Microsoft prod repository is unrelated to these Ubuntu dependencies.
+          # A 403 from that source previously prevented Playwright's apt update from starting the tests.
+          sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
-          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+          sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y fonts-noto-cjk poppler-utils
       - name: Library browser regression
         run: |
           set -euo pipefail
@@ -57,7 +60,7 @@ jobs:
       - name: Verify PDF page counts
         run: |
           set -euo pipefail
-          for pair in 'collection/master-review-work.pdf:2' 'collection/master-review-student.pdf:1' 'collection/collection02-glyph-work.pdf:2' 'collection/collection02-glyph-student.pdf:1' 'origin-work/origin-work.pdf:2' 'origin-work/origin-work-mono.pdf:1' 'catalogue/grade1-comparison.pdf:14' 'comparison/compare-mono.pdf:2' 'endings/wood-mono.pdf:2' 'batch/sample.pdf:6' 'batch/max.pdf:24'; do
+          for pair in 'collection/master-grade4-work.pdf:2' 'collection/master-review-work.pdf:2' 'collection/master-review-student.pdf:1' 'collection/collection02-glyph-work.pdf:2' 'collection/collection02-glyph-student.pdf:1' 'origin-work/origin-work.pdf:2' 'origin-work/origin-work-mono.pdf:1' 'catalogue/grade1-comparison.pdf:14' 'comparison/compare-mono.pdf:2' 'endings/wood-mono.pdf:2' 'batch/sample.pdf:6' 'batch/max.pdf:24'; do
             name="${pair%:*}"
             count="${pair##*:}"
             pdfinfo "artifacts/library/$name" | grep -E "^Pages:[[:space:]]+$count$"
@@ -108,9 +111,12 @@ jobs:
           node tests/preview-bundle.test.cjs artifacts/full-preview
       - name: Install browser and print tools
         run: |
+          # The ephemeral runner's Microsoft prod repository is unrelated to these Ubuntu dependencies.
+          # A 403 from that source previously prevented Playwright's apt update from starting the tests.
+          sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
-          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+          sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y fonts-noto-cjk poppler-utils
       - name: Existing functional regression and integrated preview
         run: |
           set -euo pipefail

@@ -122,12 +122,13 @@ const KanjiOriginWork=(()=>{
 
  function makeMasterPages(snapshot,mode="both"){
   if(!["student","both"].includes(mode))throw Error("印刷設定が違います。");
-  const rows=KanjiOrigins.masterWorksheetRows(snapshot?.masterRows||[]),kinds=KanjiOrigins.MASTER_KINDS;
+  const grade=snapshot?.masterGrade??0,rows=KanjiOrigins.masterWorksheetRows(snapshot?.masterRows||[],grade),kinds=KanjiOrigins.MASTER_KINDS;
   const marks=["ア","イ","ウ","エ"],label=r=>kinds.find(k=>k.id===r.kind),mark=r=>marks[kinds.findIndex(k=>k.id===r.kind)];
   const page=kind=>{
    const p=header(kind,"MASTER");p.classList.add("master-work-page");p.dataset.originTone="mono";
    p.querySelector("h1").textContent=kind==="student"?"かん字の なりたち まとめワーク":"漢字の成り立ち まとめワーク　解説";
-   p.querySelector(".origin-work-meta").textContent=kind==="student"?"年・組：__________　名前：________________________":"先生・保護者用｜教材で学んだ4種類";
+   p.dataset.masterGrade=String(grade);
+   const scope=grade?grade+"年":"全学年";p.querySelector(".origin-work-meta").textContent=kind==="student"?scope+"・"+rows.length+"問　組：_____　名前：__________________":"先生・保護者用｜"+scope+"・"+rows.length+"問";
    return p;
   };
   const credit=p=>{
