@@ -111,3 +111,9 @@ console.log("Review worksheet snapshots: 1/3/4/12 items, stable page order and n
 
 assert.equal(groups.filter(g=>g.guidance.length>0).length,24);
 assert.equal(groups.find(g=>g.id==="decimal-few").prerequisite,"算数で小数を学んだ後に取り組む。");
+
+const reviewInventory=require("../scripts/contrast-review.cjs").inventory();
+assert.equal(reviewInventory.length,104);assert.equal(new Set(reviewInventory.map(r=>r.id)).size,104);
+assert.ok(reviewInventory.every(r=>r.reviewStatus==="要教員確認"&&r.reviewDecision===""&&r.reviewComment===""&&r.fingerprint.length===64&&r.distractors.length>=1));
+assert.deepEqual(reviewInventory,require("../scripts/contrast-review.cjs").inventory());
+console.log("24 teaching notes and 104 reviewable contexts validated");

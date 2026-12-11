@@ -13,6 +13,7 @@ on:
       - 'test-studio.js'
       - 'scripts/import-kanjivg.cjs'
       - 'scripts/preview-bundle.cjs'
+      - 'scripts/contrast-review.cjs'
       - 'tests/preview-bundle*.cjs'
       - 'test-engine.js'
       - 'test-pdf.js'
@@ -91,6 +92,13 @@ jobs:
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/full-preview "$(git rev-parse HEAD)"
           node tests/preview-bundle.test.cjs artifacts/full-preview
+      - name: Generate educator review inventory (not an approval)
+        run: node scripts/contrast-review.cjs artifacts/contrast-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-contrast-educator-review
+          path: artifacts/contrast-review/
+          retention-days: 14
       - name: Test the packaged site itself without external requests
         run: node tests/preview-bundle.browser.cjs artifacts/full-preview artifacts/preview-bundle-qa
       - uses: actions/upload-artifact@v4
