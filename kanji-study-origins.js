@@ -27,10 +27,59 @@ const KanjiOrigins=(()=>{
   return data;
  }
  function find(data,k){return data?.entries.find(r=>r.kanji===k)??null;}
+ // Local, untimed visual recognition practice; uses only reviewed historical raster copies.
+ function mountQuiz(){
+  const $=id=>document.getElementById(id),root=$("originQuiz");
+  if(!root)return {setPack(){}};
+  const start=$("originQuizStart"),body=$("originQuizBody"),picture=$("originQuizPicture"),choices=$("originQuizChoices"),status=$("originQuizStatus"),progress=$("originQuizProgress"),next=$("originQuizNext"),explain=$("originQuizExplain");
+  let data=null,pack="",queue=[],index=0,learned=0,skipped=0,phase="idle";
+  function clear(){
+   picture.replaceChildren();choices.replaceChildren();explain.textContent="";next.hidden=true;
+   body.hidden=true;progress.textContent="";status.textContent="";start.textContent="5もん チャレンジ";
+   queue=[];index=learned=skipped=0;phase="idle";
+  }
+  function setPack(id,set){
+   if(id===pack&&set===data)return;
+   pack=id;data=set;clear();root.hidden=!set;start.disabled=!set;
+  }
+  function show(){
+   picture.replaceChildren();choices.replaceChildren();explain.textContent="";next.hidden=true;body.hidden=false;
+   if(index===queue.length){
+    phase="done";progress.textContent="おわり！";
+    status.textContent=skipped?"5もん おわり！ "+learned+"もん かくにんできたよ。"+skipped+"もんは がぞうが よめませんでした。":"5もん ぜんぶ かくにんできたよ！";
+    start.textContent="もういちど チャレンジ";start.focus();return;
+   }
+   phase="loading";const row=queue[index];progress.textContent=(index+1)+" / "+queue.length+" もん";
+   status.textContent="むかしの 字を よみこんでいます。";
+   const img=document.createElement("img");img.width=600;img.height=600;img.alt="むかしの字の形（甲骨文字の一例）";img.hidden=true;picture.append(img);
+   for(const entry of data.entries){
+    const b=document.createElement("button");b.type="button";b.textContent=entry.kanji;b.disabled=true;b.dataset.quizKanji=entry.kanji;
+    b.addEventListener("click",()=>{
+     if(phase!=="answering")return;
+     if(entry.kanji!==row.kanji){status.textContent="もういちど、形を よく見よう。";return;}
+     phase="solved";learned++;status.textContent="せいかい！ "+row.kanji+" だね。";explain.textContent=row.motif+" ｜ "+row.summary;
+     for(const choice of choices.children)choice.disabled=true;
+     b.classList.add("origin-quiz-correct");next.hidden=false;next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";next.focus();
+    });choices.append(b);
+   }
+   const currentImage=()=>img.isConnected&&picture.firstElementChild===img&&phase==="loading";
+   img.onload=()=>{if(!currentImage())return;if(img.naturalWidth!==600||img.naturalHeight!==600){img.onerror();return;}phase="answering";img.hidden=false;status.textContent="どの かん字かな？";for(const b of choices.children)b.disabled=false;};
+   img.onerror=()=>{if(!currentImage())return;phase="unavailable";skipped++;status.textContent="がぞうが よめませんでした。この もんだいは とばせます。";next.hidden=false;next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";};
+   img.src=(pack==="02"?"./data/origins/collection-02/images/":"./data/origins/images/")+row.id+".png";
+  }
+  start.addEventListener("click",()=>{
+   if(!data)return;clear();queue=[...data.entries];
+   for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
+   start.textContent="はじめから";show();
+  });
+  next.addEventListener("click",()=>{if(!["solved","unavailable"].includes(phase))return;index++;show();});
+  return {setPack};
+ }
  function mount({curriculum,onNavigate=()=>{}}){
   const $=id=>document.getElementById(id);
   let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true;
   const current=()=>pack==="02"&&second?second:catalogue;
+  const quiz=mountQuiz();
   function choosePack(next,k=""){if(next==="02"&&!second)return;pack=next;active=find(current(),k)?k:current()?.entries[0]?.kanji||"";revealed=false;}
   function el(tag,value,cls){const e=document.createElement(tag);e.textContent=value??"";if(cls)e.className=cls;return e;}
   function renderScene(r){
@@ -51,6 +100,7 @@ const KanjiOrigins=(()=>{
   }
   function render(){
    const set=current();
+   quiz.setPack(pack,catalogue?set:null);
    $("originContent").hidden=!catalogue;
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
    $("originCollectionCount").textContent=second?"古字形・解説10字／情景5字":"5字の成り立ち教材";

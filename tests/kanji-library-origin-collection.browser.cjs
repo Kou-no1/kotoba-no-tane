@@ -34,6 +34,28 @@ async function main(){
    }
    assert.equal(requests.filter(u=>/\/scenes\/(tree|water|person|eye|mouth)\./.test(u)).length,0,"Do not request unavailable scene assets");
    if(out&&width===390)await p.locator("#originPanel").screenshot({path:path.join(out,"collection02-mobile.png")});
+   // Quiz uses the same pinned glyphs, not pending scene images. All five questions are playable.
+   await p.locator("#originQuizStart").click();
+   const byId={tree:"木",water:"水",person:"人",eye:"目",mouth:"口"},seen=new Set();
+   for(let i=0;i<5;i++){
+    const img=p.locator("#originQuizPicture img");await img.waitFor({state:"visible"});
+    const id=(await img.getAttribute("src")).split("/").pop().replace(".png","");
+    const k=byId[id];assert.ok(k&&!seen.has(k));seen.add(k);
+    assert.equal(await p.locator("#originQuizProgress").textContent(),(i+1)+" / 5 もん");
+    const wrong=Object.values(byId).find(x=>x!==k);
+    await p.locator('[data-quiz-kanji="'+wrong+'"]').click();assert.match(await p.locator("#originQuizStatus").textContent(),/もういちど/);
+    await p.locator('[data-quiz-kanji="'+k+'"]').click();assert.match(await p.locator("#originQuizStatus").textContent(),/せいかい/);
+    assert.equal(await p.locator(".origin-quiz-correct").textContent(),k);
+    await p.locator("#originQuizNext").click();
+   }
+   assert.equal(seen.size,5);assert.match(await p.locator("#originQuizStatus").textContent(),/5もん ぜんぶ/);
+   await p.locator("#originQuizStart").click();
+   await p.locator("#originPack01").click();assert.ok(await p.locator("#originQuizBody").isHidden());
+   await p.locator("#originQuizStart").click();
+   await p.locator("#originQuizPicture img").waitFor({state:"visible"});
+   assert.ok((await p.locator("#originQuizPicture img").getAttribute("src")).startsWith("./data/origins/images/"));
+   await p.locator("#originPack02").click();assert.ok(await p.locator("#originQuizBody").isHidden());
+   await p.locator('[data-origin-kanji="口"]').click();
    await p.locator("#originOpenStudy").click();assert.equal(await p.locator("#selectedKanji").textContent(),"口");
    assert.equal(await p.locator("#originPack02").getAttribute("aria-pressed"),"true");
    await p.locator("#query").fill("月");assert.equal(await p.locator("#originPack01").getAttribute("aria-pressed"),"true");
@@ -52,7 +74,20 @@ async function main(){
   const noGlyph=await browser.newPage();await noGlyph.route("**/collection-02/images/tree.png",r=>r.fulfill({status:404,body:""}));
   await noGlyph.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
   await noGlyph.waitForFunction(()=>document.getElementById("originPack02").getAttribute("aria-pressed")==="true"&&document.getElementById("originImageStatus").textContent.includes("同梱画像がありません"));
-  await noGlyph.locator("#originReveal").click();assert.ok(await noGlyph.locator("#originAnswer").isVisible());assert.ok(await noGlyph.locator("#originWorkControls").isHidden());await noGlyph.close();
+  await noGlyph.locator("#originReveal").click();assert.ok(await noGlyph.locator("#originAnswer").isVisible());assert.ok(await noGlyph.locator("#originWorkControls").isHidden());
+  await noGlyph.locator("#originQuizStart").click();
+  // The missing tree question may occur at any position. Skip only that unavailable raster.
+  let skipped=0;
+  for(let i=0;i<5;i++){
+   await noGlyph.waitForFunction(()=>!document.getElementById("originQuizNext").hidden||[...document.querySelectorAll("#originQuizChoices button")].some(b=>!b.disabled));
+   const src=await noGlyph.locator("#originQuizPicture img").getAttribute("src");
+   const id=src.split("/").pop().replace(".png","");
+   if(id==="tree"){skipped++;assert.match(await noGlyph.locator("#originQuizStatus").textContent(),/よめませんでした/);}
+   else{const k={water:"水",person:"人",eye:"目",mouth:"口"}[id];await noGlyph.locator('[data-quiz-kanji="'+k+'"]').click();}
+   await noGlyph.locator("#originQuizNext").click();
+  }
+  assert.equal(skipped,1);assert.match(await noGlyph.locator("#originQuizStatus").textContent(),/4もん.*1もん/);
+  await noGlyph.close();
   const missing=await browser.newPage();
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
