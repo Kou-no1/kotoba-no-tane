@@ -22,6 +22,21 @@ async function main(){
    assert.equal(await page.locator("#originTitle").textContent(),"日の成り立ち");
    assert.equal(await page.locator("#originModern path").count(),4);
    assert.ok(await page.locator("#originAnswer").isHidden());
+   assert.match(await page.locator("#originProgress").textContent(),/1 \/ 5字目.*見た漢字 0 \/ 5字/);
+   assert.ok(await page.locator("#originPrevious").isDisabled());
+   assert.ok(await page.locator("#originNext").isEnabled());
+   await page.locator("#originReveal").click();
+   assert.match(await page.locator("#originProgress").textContent(),/見た漢字 1 \/ 5字/);
+   await page.locator("#originReveal").click();
+   await page.locator("#originReveal").click();
+   assert.match(await page.locator("#originProgress").textContent(),/見た漢字 1 \/ 5字/);
+   await page.locator("#originNext").click();
+   assert.equal(await page.locator("#originTitle").textContent(),"月の成り立ち");
+   assert.ok(await page.locator("#originAnswer").isHidden());
+   assert.match(await page.locator("#originProgress").textContent(),/2 \/ 5字目.*見た漢字 1 \/ 5字/);
+   await page.locator("#originPrevious").click();
+   assert.equal(await page.locator("#originTitle").textContent(),"日の成り立ち");
+   assert.ok(await page.locator("#originPrevious").isDisabled());
    for(const k of ["日","月","山","川","火"]){
     await page.locator('[data-origin-kanji="'+k+'"]').click();
     if(process.env.KOTOBA_ORIGINS_ASSETS==="1"){
@@ -36,6 +51,8 @@ async function main(){
     assert.match(await page.locator("#originAssetLink").getAttribute("href"),/^https:\/\/commons\.wikimedia\.org\//);
     await page.locator("#originReveal").click();assert.ok(await page.locator("#originAnswer").isHidden());
    }
+   assert.ok(await page.locator("#originNext").isDisabled());
+   assert.match(await page.locator("#originProgress").textContent(),/見た漢字 5 \/ 5字.*全部の説明/);
    await page.locator('[data-origin-kanji="月"]').click();await page.locator("#originReveal").click();
    if(out&&width===390)await page.locator("#originPanel").screenshot({path:path.join(out,"origins-mobile.png")});
    await page.locator("#originOpenStudy").click();assert.equal(await page.locator("#selectedKanji").textContent(),"月");
@@ -43,6 +60,8 @@ async function main(){
    assert.equal(await page.locator("#strokeCount").textContent(),"9画");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+   await page.reload();await page.locator("#originContent").waitFor({state:"visible"});
+   assert.match(await page.locator("#originProgress").textContent(),/見た漢字 0 \/ 5字/);
    assert.deepEqual(errors,[]);await page.close();
   }
   const p=await browser.newPage();
