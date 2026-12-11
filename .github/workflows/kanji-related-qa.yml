@@ -1,0 +1,69 @@
+name: Related kanji QA (development only)
+on:
+  push:
+    branches: ['feature/kanji-study-v051']
+    paths:
+      - '.github/workflows/kanji-related-qa.yml'
+      - 'kanji-study*'
+      - 'tests/kanji-study*'
+      - 'data/kanjivg/**'
+      - 'data/joyo/**'
+      - 'kotoba-core.js'
+permissions:
+  contents: read
+concurrency:
+  group: kanji-related-qa
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/kanji-study-v051'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all three pinned datasets
+        run: |
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  data/kanjivg/strokes.json' | sha256sum -c -
+          echo 'b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d  data/joyo/readings.json' | sha256sum -c -
+          echo '042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  data/kanjivg/components.json' | sha256sum -c -
+          node --check kanji-study-components.js
+          node --check kanji-study.js
+          mkdir -p artifacts/related
+          node tests/kanji-study-related.test.cjs | tee artifacts/related/report.json
+          node tests/kanji-study-components.test.cjs
+          node tests/kanji-study-readings.test.cjs
+          node tests/kanji-study.test.cjs
+      - name: Browser QA
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          KOTOBA_RELATED_QA_DIR="$PWD/artifacts/related/screens" node tests/kanji-study-related.browser.cjs
+          node tests/kanji-study-components.browser.cjs
+          node tests/kanji-study-readings.browser.cjs
+          KOTOBA_STUDY_BUNDLED=1 node tests/kanji-study.browser.cjs
+      - name: Build review preview only
+        run: |
+          mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
+          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
+          cp data/kanjivg/strokes.json data/kanjivg/components.json data/kanjivg/NOTICE.md artifacts/preview/data/kanjivg/
+          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/preview/data/joyo/
+          cp README.md artifacts/preview/
+          printf 'Local preview: python -m http.server 8000 ; open http://localhost:8000/kanji-study.html\n' > artifacts/preview/START.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-related-review
+          path: artifacts/related/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v051-full-preview
+          path: artifacts/preview/
+          retention-days: 14
