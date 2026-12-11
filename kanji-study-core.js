@@ -66,9 +66,36 @@ const KanjiStudyCore=(()=>{
   if(missing.length)return {error:"筆順データ未読込："+missing.join("、"),missing};
   return {keys};
  }
+ // A staged packet uses the same canonical questions as the test generator.
+ // Distinct surface forms for all slots, without widening a selected character's grade.
+ function stagedPlan(data,curriculum,requested,words,E,gradeOf){
+  const plan=practicePlan(data,curriculum,requested);
+  if(plan.error)return plan;
+  const slots=plan.keys.flatMap(k=>["sentence","read"].map(type=>({k,type})));
+  const pools=slots.map(({k,type})=>{
+   const g=curriculum.get(k),cfg={grades:[g],scope:"known",knownOnly:true,format:type,kanjiMode:"manual",kanji:[k],count:1,subject:"all",length:"any"};
+   const familiar=new Set(examples(words,k,g,gradeOf).slice(0,3).map(w=>w.word));
+   return E.candidates(cfg,words,[k]).filter(q=>q.type===type&&q.covered.includes(k)&&Array.from(q.prompt).length<=40&&
+    (type==="sentence"?q.answer===k&&!q.prompt.includes(k):!q.context?.includes(q.answer)&&Array.from(q.answer).length<=14))
+    .sort((a,b)=>Number(type==="sentence"?familiar.has(a.word.w):!familiar.has(a.word.w))-Number(type==="sentence"?familiar.has(b.word.w):!familiar.has(b.word.w))||a.prompt.length-b.prompt.length);
+  });
+  const owners=new Map(),chosen=Array(slots.length).fill(null);
+  function assign(i,seen){
+   for(const q of pools[i]){
+    const key=q.word.w;if(seen.has(key))continue;seen.add(key);
+    const previous=owners.get(key);
+    if(previous===undefined||assign(previous,seen)){owners.set(key,i);chosen[i]=q;return true;}
+   }
+   return false;
+  }
+  for(const i of slots.map((_,i)=>i).sort((a,b)=>pools[a].length-pools[b].length))assign(i,new Set());
+  const missing=slots.filter((_,i)=>!chosen[i]);
+  if(missing.length)return {error:"学年内の別の熟語・例文が不足しています："+missing.map(x=>x.k+"（"+(x.type==="read"?"読み":"文章") +"）").join("、"),missing};
+  return {keys:plan.keys,read:chosen.filter(q=>q.type==="read"),sentence:chosen.filter(q=>q.type==="sentence")};
+ }
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,practicePlan,step};
+ return {validate,list,catalogue,examples,radicalKeys,radicalGroups,comparisonFor,practicePlan,stagedPlan,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;

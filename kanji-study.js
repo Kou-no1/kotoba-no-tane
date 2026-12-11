@@ -72,7 +72,7 @@
   const comparison=C.comparisonFor(k,curriculum).find(g=>g.kanji.every(v=>data?.characters[v]));
   function sheetPage(title,kind){
    const p=node("article","","worksheet-page");
-   p.dataset.kind=kind;p.dataset.worksheetId=id;p.dataset.kanji=k;
+   p.dataset.kind=kind;p.dataset.worksheetId=id;p.dataset.worksheetKanji=k;
    const hd=node("div","","worksheet-head");
    hd.append(node("p","ことばのたね　｜　漢字ミニ図鑑　｜　"+id,"worksheet-brand"),node("h1",title),node("p","小学"+r.grade+"年　"+k+"　"+r.strokeCount+"画"+(kind==="student"?"　　名前：________________":"　　指導・確認用"),"worksheet-meta"));
    p.append(hd);
@@ -136,11 +136,52 @@
   }
   return pages;
  }
- function printWorksheets(keys){
-  const plan=C.practicePlan(data,curriculum,keys);
-  if(plan.error){$("packStatus").textContent=plan.error;return;}
+ // Two separate practice sheets, followed by separate keys. Never show answers on student pages.
+ function stagePages(plan){
+  const pages=[],id="B48-STAGE-"+plan.keys.map(k=>k.codePointAt(0).toString(16).toUpperCase()).join("-");
+  const gradeText="配当学年内の教材から出題";
+  for(const [type,questions] of [["read",plan.read],["sentence",plan.sentence]]){
+   for(const answer of (printMode==="both"?[false,true]:[false])){
+    const p=node("article","","worksheet-page stage-worksheet"),kind=answer?"answer":"student";
+    p.dataset.kind=kind;p.dataset.stage=type;p.dataset.worksheetId=id;
+    const head=node("div","","worksheet-head"),title=type==="read"?"熟語の読みワーク":"文章で漢字を書こう";
+    head.append(node("p","ことばのたね　｜　段階別学習パック　｜　"+id,"worksheet-brand"),
+     node("h1",title+(answer?"　解説":"")),node("p",gradeText+(answer?"　指導・確認用":"　名前：________________"),"worksheet-meta"));
+    p.append(head);
+    const instructions=answer?"正答と意味を確認し、別の例文でも使えるか確かめよう。":type==="read"?"漢字の読みをひらがなで書こう。":"太い下線のカタカナを漢字に直そう。前のワークを閉じて、自分で書こう。";
+    p.append(node("p",instructions,"worksheet-instruction"));
+    const list=node("div","","stage-question-list");
+    questions.forEach((q,i)=>{
+     const row=node("div","","stage-question"),body=node("div","","stage-prompt"),num=node("strong",String(i+1)+".","stage-number");
+     row.dataset.questionId=q.word.id;row.append(num);
+     if(type==="sentence"){const prompt=node("p","","stage-sentence");for(const run of q.runs)prompt.append(node("span",run.text,run.focus?"stage-focus":""));body.append(prompt);}
+     else body.append(node("p",q.prompt,"stage-read-word"));
+     if(q.context)body.append(node("p",q.context,"stage-clue"));
+     if(answer){
+      const explanation=node("div","","stage-explanation");
+      explanation.append(node("strong","答え："+q.answer,"stage-answer"),node("p",q.word.w+"（"+q.word.r+"）"),node("p",q.word.m||""));
+      body.append(explanation);
+     }else{
+      const response=node("div","","stage-response");
+      if(type==="read")response.append(node("div","","stage-reading-line"));
+      else {const box=node("div","","stage-writing-cell");box.dataset.size=printSize==="large"||printSize==="auto"&&curriculum.get(q.answer)<=2?"large":"standard";response.append(box);}
+      row.append(body,response);
+     }
+     if(answer)row.append(body);
+     list.append(row);
+    });
+    p.append(list,node("p","語彙・例文：ことばのたね内蔵教材／出題エンジン共通。配当学年内の漢字を使用。","print-credit"));
+    pages.push(p);
+   }
+  }
+  return pages;
+ }
+ function printWorksheets(keys,staged=false){
+  const plan=staged?C.stagedPlan(data,curriculum,keys,builtins,TestEngine,gradeOf):C.practicePlan(data,curriculum,keys);
+  if(plan.error){$("packStatus").textContent=plan.error+"。選択はそのままです。";return;}
   stop();
   const pages=plan.keys.flatMap(worksheetPages),sheet=$("practicePrint");
+  if(staged)pages.push(...stagePages(plan));
   // Keep the pupil's packet separate from the answer key when printing a group.
   pages.sort((a,b)=>Number(a.dataset.kind==="answer")-Number(b.dataset.kind==="answer"));
   sheet.dataset.tone=printTone;sheet.replaceChildren(...pages);
@@ -154,10 +195,11 @@
   }));
   if(!pack.length)$("packList").append(node("span","まだ選んでいません。","note"));
   $("packClear").disabled=!pack.length;$("packPrint").disabled=!pack.length||!!C.practicePlan(data,curriculum,pack).error;
+  $("packStages").disabled=$("packPrint").disabled;
   $("packAddCurrent").disabled=!record()||pack.includes(selected)||pack.length>=6;
   $("packAddCurrent").textContent=pack.includes(selected)?"追加済み":"まとめ練習に追加";
   $("packAddVisible").disabled=!visibleKeys.length;
-  $("packSettings").textContent=pack.length+" / 6字　｜　予定 "+pack.length*(printMode==="both"?2:1)+"ページ　｜　"+(printMode==="both"?"児童用＋解説":"児童用のみ")+"　｜　"+(printTone==="mono"?"白黒":"カラー")+"　｜　"+(printSize==="large"?"28mm":printSize==="standard"?"21mm":"学年に合わせる");
+  $("packSettings").textContent=pack.length+" / 6字　｜　筆順 "+pack.length*(printMode==="both"?2:1)+"ページ／段階別 "+(pack.length?(pack.length+2)*(printMode==="both"?2:1):0)+"ページ　｜　"+(printMode==="both"?"児童用＋解説":"児童用のみ")+"　｜　"+(printTone==="mono"?"白黒":"カラー")+"　｜　"+(printSize==="large"?"28mm":printSize==="standard"?"21mm":"学年に合わせる");
  }
  function addPack(keys){
   const next=[...new Set([...pack,...keys])],plan=C.practicePlan(data,curriculum,next);
@@ -222,6 +264,7 @@
  $("packAddVisible").addEventListener("click",()=>addPack(visibleKeys));
  $("packClear").addEventListener("click",()=>{pack=[];renderPack();$("packStatus").textContent="選択を解除しました。";});
  $("packPrint").addEventListener("click",()=>printWorksheets(pack));
+ $("packStages").addEventListener("click",()=>printWorksheets(pack,true));
  window.addEventListener("afterprint",()=>{$("practicePrint").hidden=true;});
  $("pagePrev").addEventListener("click",()=>{page--;choices();});$("pageNext").addEventListener("click",()=>{page++;choices();});
  $("knownWords").addEventListener("click",()=>{wordScope="known";wordLimit=WORD_PAGE;renderWords();});

@@ -66,11 +66,21 @@ async function main(){
     await page.locator("#packAddCurrent").click();
     await page.locator("#practiceBoth").click();await page.locator("#practiceMono").click();
     await page.locator("#packPrint").click();await page.emulateMedia({media:"print"});
-    const sheets=await page.locator(".worksheet-page").evaluateAll(xs=>xs.map(x=>[x.dataset.kind,x.dataset.kanji]));
+    const sheets=await page.locator(".worksheet-page").evaluateAll(xs=>xs.map(x=>[x.dataset.kind,x.dataset.worksheetKanji]));
     const order=await page.locator("[data-pack-remove]").evaluateAll(xs=>xs.map(x=>x.dataset.packRemove));
     assert.deepEqual(sheets,[...order.map(k=>["student",k]),...order.map(k=>["answer",k])]);
     const result=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(result.subarray(0,4).toString(),"%PDF");
     const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"batch-mono.pdf"),result);}
+    await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    // Staged pack contains both independent practice pages and keys, with no answers on student pages.
+    await page.locator("#packStages").click();await page.emulateMedia({media:"print"});
+    const stageSheets=await page.locator(".worksheet-page").evaluateAll(xs=>xs.map(x=>[x.dataset.kind,x.dataset.stage||"stroke"]));
+    assert.deepEqual(stageSheets,[["student","stroke"],["student","stroke"],["student","read"],["student","sentence"],["answer","stroke"],["answer","stroke"],["answer","read"],["answer","sentence"]]);
+    assert.equal(await page.locator('.stage-worksheet[data-kind="student"] .stage-answer').count(),0);
+    assert.equal(await page.locator('.stage-worksheet[data-kind="student"][data-stage="sentence"] .stage-writing-cell').count(),2);
+    assert.equal(await page.locator('.stage-worksheet[data-kind="answer"] .stage-answer').count(),4);
+    const stagePdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(stagePdf.subarray(0,4).toString(),"%PDF");
+    if(qa)await fs.writeFile(path.join(qa,"staged-mono.pdf"),stagePdf);
     await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
     await page.locator("#query").fill("一二三十川山口日");
     await page.locator("#packAddVisible").click();

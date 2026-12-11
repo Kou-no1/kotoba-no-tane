@@ -9,14 +9,14 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
 for pdf in sorted(folder.glob("*.pdf")):
     info = subprocess.check_output(["pdfinfo", str(pdf)], text=True)
     (pdf.with_suffix(".info.txt")).write_text(info, encoding="utf-8")
-    page_count = 4 if pdf.name == "batch-mono.pdf" else 2
+    page_count = 8 if pdf.name == "staged-mono.pdf" else 4 if pdf.name == "batch-mono.pdf" else 2
     if not re.search(r"^Pages:\s+" + str(page_count) + r"\s*$", info, re.M):
         raise SystemExit(f"{pdf.name}: expected {page_count} pages")
     bounds = subprocess.check_output(["pdftotext", "-bbox-layout", str(pdf), "-"])
@@ -54,9 +54,20 @@ for pdf in sorted(folder.glob("*.pdf")):
             if min(border, default=255) < 220:
                 raise SystemExit(f"{pdf.name} page {i+1}: rendered ink outside 11 mm margin")
         text = "".join("".join(word.itertext()) for word in words)
-        if "KanjiVG" not in text or "B48-STROKE-" not in text:
-            raise SystemExit(f"{pdf.name} page {i+1}: missing source or worksheet ID")
-        for cue in (("書き順", "なぞ", "自分") if i < page_count // 2 else ("解説", "確認", "言葉")):
+        stage = pdf.name == "staged-mono.pdf" and i in (2, 3, 6, 7)
+        if stage:
+            if "B48-STAGE-" not in text or "内蔵教材" not in text:
+                raise SystemExit(f"{pdf.name} page {i+1}: missing vocabulary source or worksheet ID")
+            cues = ("熟語", "読み") if i in (2, 6) else ("文章", "漢字")
+            if i >= 4:
+                cues += ("解説", "答え")
+            elif "答え：" in text:
+                raise SystemExit(f"{pdf.name} page {i+1}: answer on student page")
+        else:
+            if "KanjiVG" not in text or "B48-STROKE-" not in text:
+                raise SystemExit(f"{pdf.name} page {i+1}: missing source or worksheet ID")
+            cues = ("書き順", "なぞ", "自分") if i < page_count // 2 else ("解説", "確認", "言葉")
+        for cue in cues:
             if cue not in text:
                 raise SystemExit(f"{pdf.name} page {i+1}: missing {cue}")
     print(f"{pdf.name}: {page_count} A4 pages, required text and safe-area checks passed")
