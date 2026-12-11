@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),C=KanjiContrastCore,groups=C.prepare(KanjiContrastData,builtins,gradeOf),V=KanjiContrastVisuals;
  V.validate(groups,gradeOf);
- let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0;
+ let grade=0,scope="exact",group=null,qs=[],index=0,answered=false,tone="color",pack=[],visible=[],session=[],showVisuals=true,courseGrade=1,activeCourse=null,courseIndex=0,attempts=[],reviewMode=false;
  const node=(tag,text="",cls="")=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,click,attrs={})=>{const b=node("button",text);b.type="button";for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener("click",click);return b;};
  function comparison(g,withVisuals=true){
@@ -26,7 +26,7 @@
  $("hideVisuals").addEventListener("click",()=>{showVisuals=false;renderComparison();});
  function choose(g,keepCourse=false){
   if(!keepCourse)activeCourse=null;
-  group=g;qs=[];index=0;answered=false;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
+  group=g;qs=[];index=0;answered=false;attempts=[];reviewMode=false;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
   $("sharedReading").textContent="「"+g.reading+"」";
   renderComparison();
   for(const b of $("groups").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===g.id));
@@ -98,19 +98,38 @@
  $("addVisible").addEventListener("click",()=>addPack(visible.map(g=>g.id)));
  $("clearPack").addEventListener("click",()=>{pack=[];renderPack();$("packStatus").textContent="選択を解除しました。";});
  function renderQuestion(){
-  const q=qs[index];answered=false;$("progress").textContent=(index+1)+" / "+qs.length+"問";
+  const q=qs[index];answered=false;$("progress").textContent=(index+1)+" / "+qs.length+"問";$("progress").dataset.round=reviewMode?"review":"initial";
+  $("roundSummary").hidden=true;$("retryMissed").hidden=true;
   $("questionReading").textContent="読み：「"+q.reading+"」";$("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").className="feedback";$("feedbackVisual").replaceChildren();$("nextQuestion").hidden=true;$("retry").hidden=true;
   $("answers").replaceChildren(...q.choices.map(choice=>button(choice,()=>{
-   if(answered)return;answered=true;const result=C.judge(q,choice);
+   if(answered)return;const result=C.judge(q,choice);if(!result)return;answered=true;attempts.push({id:q.id,choice});
    for(const b of $("answers").children){b.disabled=true;if(b.dataset.choice===q.answer)b.dataset.result="correct";else if(b.dataset.choice===choice)b.dataset.result="wrong";}
    $("feedback").className="feedback "+(result.correct?"correct":"wrong");
    $("feedback").textContent=(result.correct?"正解！　":"もう一度意味を確認しよう。　答え："+result.answer+"。　")+result.reason;
    if(showVisuals){const fig=V.figure(document,q.groupId,q.answer);if(fig)$("feedbackVisual").append(fig);}
-   if(index+1<qs.length)$("nextQuestion").hidden=false;else $("retry").hidden=false;
+   if(index+1<qs.length)$("nextQuestion").hidden=false;else finishRound();
   },{"data-choice":choice})));
  }
- function start(selected){if(!selected?.length)return;session=selected.slice();qs=C.mixedQuestions(session);index=0;$("learn").hidden=true;$("quiz").hidden=false;renderQuestion();$("question").setAttribute("tabindex","-1");$("question").focus();}
+ function finishRound(){
+  const result=C.roundSummary(qs,attempts);if(!result.complete)return;
+  $("roundSummary").hidden=false;$("summaryTitle").textContent=reviewMode?"復習のふり返り":"今回のふり返り";
+  $("summaryCount").textContent=result.correct+" / "+result.total+"問 正解";
+  $("summaryNote").textContent=result.missed.length?"文の手がかりと、正しい語の意味を確かめよう。別の文で練習できます。":"全問正解！ 別の日や別の場面でも、意味を確かめながら使ってみよう。";
+  $("missedList").replaceChildren(...result.missed.map(q=>{
+   const card=node("article","","missed-card");card.dataset.reviewWord=q.answer;
+   card.append(node("p","選んだことば："+q.chosen,"missed-choice"),node("h4","答え："+q.answer),node("p",q.full),node("p",q.reason,"note"));
+   return card;
+  }));
+  $("retryMissed").hidden=!result.missed.length;$("retry").hidden=false;$("retry").textContent=reviewMode?"元の組をはじめから練習":"この組をはじめから練習";
+ }
+ function startRound(questions,isReview){
+  if(!questions.length)return;
+  qs=questions;attempts=[];index=0;reviewMode=isReview;
+  $("learn").hidden=true;$("quiz").hidden=false;renderQuestion();$("question").setAttribute("tabindex","-1");$("question").focus();
+ }
+ function start(selected){if(!selected?.length||selected.some(g=>!g))return;session=selected.slice();startRound(C.mixedQuestions(session),false);}
  $("startQuiz").addEventListener("click",()=>start([group]));$("retry").addEventListener("click",()=>start(session));
+ $("retryMissed").addEventListener("click",()=>{const next=C.reviewQuestions(session,qs,attempts);if(next.length)startRound(next,true);});
  $("mixedQuiz").addEventListener("click",()=>{const plan=C.selectGroups(groups,pack);if(!plan.error){activeCourse=null;start(plan.groups);}});$("nextQuestion").addEventListener("click",()=>{if(answered&&index+1<qs.length){index++;renderQuestion();$("question").focus();}});
  $("backLearn").addEventListener("click",()=>choose(group,!!activeCourse));
  function setTone(t){tone=t;$("color").setAttribute("aria-pressed",String(t==="color"));$("mono").setAttribute("aria-pressed",String(t==="mono"));}

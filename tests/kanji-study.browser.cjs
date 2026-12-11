@@ -164,6 +164,17 @@ async function main(){
    assert.equal(await page.locator("#feedbackVisual .meaning-visual").count(),1);
    await page.locator("#nextQuestion").click();assert.equal(await page.locator("#feedbackVisual .meaning-visual").count(),0);
    await page.locator('[data-choice="'+wrong+'"]').click();assert.match(await page.locator("#feedback").textContent(),/正解/);
+   assert.equal(await page.locator("#summaryCount").textContent(),"1 / 2問 正解");
+   assert.equal(await page.locator("[data-review-word]").count(),1);
+   assert.equal(await page.locator("[data-review-word]").getAttribute("data-review-word"),correct);
+   await page.locator("#retryMissed").click();
+   assert.equal(await page.locator("#progress").textContent(),"1 / 1問");assert.equal(await page.locator("#progress").getAttribute("data-round"),"review");
+   assert.notEqual(await page.locator("#question").textContent(),prompt);
+   assert.equal(await page.locator("#roundSummary").isVisible(),false);
+   await page.locator('[data-choice="'+correct+'"]').click();
+   assert.equal(await page.locator("#summaryCount").textContent(),"1 / 1問 正解");
+   assert.equal(await page.locator("#retryMissed").isVisible(),false);
+   assert.equal(await page.locator("#summaryTitle").textContent(),"復習のふり返り");
    await page.locator("#backLearn").click();assert.equal(await page.locator("#comparison .meaning-card").count(),2);
    await page.locator("#addGroup").click();
    await page.locator("#scopeKnown").click();assert.equal(await page.locator("#groups button").count(),3);

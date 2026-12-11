@@ -60,3 +60,27 @@ for(let grade=1;grade<=6;grade++){
 assert.equal(C.courses(groups,0).length,0);
 assert.equal(C.courses(groups,7).length,0);
 console.log("10 exact-grade family courses cover all 24 groups without omissions");
+
+const allInitial=C.mixedQuestions(groups,()=>.35);
+assert.equal(allInitial.length,52);
+const allWrong=allInitial.map(q=>({id:q.id,choice:q.choices.find(w=>w!==q.answer)}));
+const allAlternate=C.reviewQuestions(groups,allInitial,allWrong,()=>.42);
+assert.equal(allAlternate.length,52);
+for(const q of allAlternate){
+ const original=allInitial.find(x=>x.id===q.id),g=groups.find(g=>g.id===q.groupId);
+ assert.equal(q.variant,"alternate");assert.notEqual(q.prompt,original.prompt);assert.equal(q.answer,original.answer);assert.equal(q.reading,original.reading);
+ assert.ok(q.choices.every(w=>!q.prompt.includes(w)));assert.ok(ctx.gradeOf(q.full)<=g.grade);
+ assert.ok(C.judge(q,q.answer).correct);
+}
+assert.equal(C.reviewQuestions(groups,allInitial,allWrong.slice(0,1)).length,0);
+const a=allInitial.slice(0,3),attempts=a.map((q,i)=>({id:q.id,choice:i===1?q.choices.find(w=>w!==q.answer):q.answer}));
+const summary=C.roundSummary(a,[...attempts,{id:a[1].id,choice:a[1].answer},{id:"unknown",choice:"unknown"}]);
+assert.equal(summary.correct,2);assert.equal(summary.answered,3);assert.equal(summary.missed.length,1);assert.equal(summary.complete,true);
+assert.equal(C.roundSummary(a,[{id:a[0].id,choice:"invalid"}]).answered,0);
+const retry=C.reviewQuestions(groups,a,attempts,()=>.5);
+assert.equal(retry.length,1);assert.equal(retry[0].id,a[1].id);
+assert.equal(C.reviewQuestions(groups,retry,[{id:retry[0].id,choice:retry[0].answer}]).length,0);
+assert.equal(C.reviewQuestions(groups,retry,[{id:retry[0].id,choice:retry[0].choices.find(w=>w!==retry[0].answer)}])[0].variant,"initial");
+assert.equal(C.reviewQuestions(groups.filter(g=>g.id!==retry[0].groupId),a,attempts).length,0);
+assert.throws(()=>C.prepare([{...raw[0],entries:raw[0].entries.map(e=>[...e.slice(0,4),e[2],e[3]])}],ctx.builtins,ctx.gradeOf));
+console.log("52 alternate contexts and first-answer-only missed-word review validated");
