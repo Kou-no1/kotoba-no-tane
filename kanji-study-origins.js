@@ -11,10 +11,27 @@ const KanjiOrigins=(()=>{
   }
   return data;
  }
+ // Keep the original five-character catalogue locked. This second collection has its own provenance.
+ function validateSecond(data,curriculum){
+  const expected=[["木","tree","Yug"],["水","water","Wargaz"],["人","person","Wargaz"],["目","eye","Wargaz"],["口","mouth","Wargaz"]];
+  if(data?.schemaVersion!==1||data.collectionId!=="02"||data.status!=="review"||data.category!=="象形文字"||data.title!=="身近な形"||!Array.isArray(data.entries)||data.entries.length!==5)throw Error("第2集の形式が違います。");
+  for(const [i,r] of data.entries.entries()){
+   const [k,id,author]=expected[i],asset=r.asset;
+   if(r.kanji!==k||r.id!==id||r.grade!==1||curriculum.get(k)!==1||!["motif","summary","prompt","sourceTitle"].every(field=>typeof r[field]==="string"&&r[field].trim().length>0&&r[field].length<500))throw Error("第2集の漢字データが違います。");
+   const source="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/"+(k==="木"?"oraclePiece.php?piece=":"search.php?word=")+encodeURIComponent(k);
+   if(r.source!==source||!asset||asset.file!==k+"-oracle.svg"||asset.author!==author||!["CC0 1.0 / public domain","Public domain (ancient script)"].includes(asset.license)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(asset.revision)||!Number.isFinite(Date.parse(asset.revision)))throw Error("第2集の出典が違います。");
+   const prefix="https://commons.wikimedia.org/w/index.php?title=File:"+encodeURIComponent(k)+"-oracle.svg&oldid=";
+   if(!asset.page.startsWith(prefix)||!/^[1-9]\d*$/.test(asset.page.slice(prefix.length))||!/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\//.test(asset.url)||!asset.url.endsWith("/"+encodeURIComponent(k)+"-oracle.svg"))throw Error("第2集の画像出典が違います。");
+   if(asset.sha1!==undefined&&!/^[0-9a-f]{40}$/.test(asset.sha1))throw Error("画像のハッシュが違います。");
+  }
+  return data;
+ }
  function find(data,k){return data?.entries.find(r=>r.kanji===k)??null;}
  function mount({curriculum,onNavigate=()=>{}}){
   const $=id=>document.getElementById(id);
-  let catalogue=null,strokes=null,selected="",active="",revealed=false,loading=true;
+  let catalogue=null,second=null,pack="01",strokes=null,selected="",active="",revealed=false,loading=true,secondLoading=true;
+  const current=()=>pack==="02"&&second?second:catalogue;
+  function choosePack(next,k=""){if(next==="02"&&!second)return;pack=next;active=find(current(),k)?k:current()?.entries[0]?.kanji||"";revealed=false;}
   function el(tag,value,cls){const e=document.createElement(tag);e.textContent=value??"";if(cls)e.className=cls;return e;}
   function renderScene(r){
    const question=$("originSceneQuestion"),status=$("originSceneStatus");
@@ -24,6 +41,7 @@ const KanjiOrigins=(()=>{
    question.hidden=revealed;status.hidden=true;
    $("originSceneCaption").textContent=revealed?"学習用イメージ図（GPT Images）":"答えを開いてイメージ図を見よう";
    if(!revealed)return;
+   if(pack==="02"){status.hidden=false;status.textContent="第2集の情景イラストは準備中です。";$("originSceneCaption").textContent="学習用イメージ図・未制作";return;}
    status.hidden=false;status.textContent="イメージ図を読み込んでいます。";
    img.alt=r.motif+"を描いた学習用イメージ図";
    img.dataset.sceneId=r.id;
@@ -32,15 +50,23 @@ const KanjiOrigins=(()=>{
    img.src="./data/origins/scenes/"+r.id+".webp";
   }
   function render(){
-   $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。下の5字から選べます。";
+   const set=current();
    $("originContent").hidden=!catalogue;
-   if(!catalogue)return;
-   if(!find(catalogue,active))active=catalogue.entries[0].kanji;
-   $("originChoices").replaceChildren(...catalogue.entries.map(r=>{
+   $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
+   $("originCollectionCount").textContent=second?"10字の解説・画像完成5字":"5字の成り立ち教材";
+   $("originPack02").disabled=!second;
+   $("originPack02").textContent=secondLoading?"第2集 読み込み中":second?"第2集 身近な形":"第2集 未読込";
+   for(const id of ["01","02"])$("originPack"+id).setAttribute("aria-pressed",String(pack===id));
+   $("originPackStatus").textContent=pack==="02"?"第2集は解説と出典を先行収録しています。古字形・情景の画像は準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
+   $("originWorkControls").hidden=pack!=="01";
+   $("originWorkPending").hidden=pack!=="02";
+   if(!catalogue||!set)return;
+   if(!find(set,active))active=set.entries[0].kanji;
+   $("originChoices").replaceChildren(...set.entries.map(r=>{
     const b=el("button",r.kanji);b.type="button";b.dataset.originKanji=r.kanji;b.setAttribute("aria-label",r.kanji+"の成り立ち");b.setAttribute("aria-pressed",String(active===r.kanji));
     b.addEventListener("click",()=>{active=r.kanji;revealed=false;render();$("originChoices").querySelector('[data-origin-kanji="'+active+'"]')?.focus();});return b;
    }));
-   const r=find(catalogue,active);
+   const r=find(set,active);
    $("originTitle").textContent=r.kanji+"の成り立ち";
    $("originModern").textContent="";
    const model=strokes?.characters[active];
@@ -54,7 +80,7 @@ const KanjiOrigins=(()=>{
    $("originImageStatus").hidden=false;$("originImageStatus").textContent="古い字形の画像を読み込んでいます。";
    img.addEventListener("load",()=>{if(img.isConnected){img.hidden=false;$("originImageStatus").hidden=true;}});
    img.addEventListener("error",()=>{if(img.isConnected){img.hidden=true;$("originImageStatus").hidden=false;$("originImageStatus").textContent="同梱画像がありません。下の出典から古い字形を確認できます。";}});
-   img.src="./data/origins/images/"+r.id+".png";
+   if(pack==="01"){img.src="./data/origins/images/"+r.id+".png";}else{$("originImageStatus").textContent="古字形は出典リンクで確認できます。同梱画像は準備中です。";}
    renderScene(r);
    $("originPrompt").textContent=r.prompt;
    $("originMotif").textContent="もとになった形："+r.motif;
@@ -67,17 +93,23 @@ const KanjiOrigins=(()=>{
    $("originOpenStudy").textContent=active+"の筆順を学ぶ";
   }
   $("originReveal").addEventListener("click",()=>{
-   if(!catalogue)return;revealed=!revealed;renderScene(find(catalogue,active));
+   if(!current())return;revealed=!revealed;renderScene(find(current(),active));
    $("originAnswer").hidden=!revealed;$("originReveal").setAttribute("aria-expanded",String(revealed));$("originReveal").textContent=revealed?"説明をかくす":"何の形からできたか見る";
   });
-  $("originOpenStudy").addEventListener("click",()=>{if(find(catalogue,active))onNavigate(active);});
+  $("originOpenStudy").addEventListener("click",()=>{if(find(current(),active))onNavigate(active);});
   async function load(){
    try{const res=await fetch("./data/origins/catalogue.json",{cache:"no-cache"});if(!res.ok)throw Error("missing");catalogue=validate(await res.json(),curriculum);if(find(catalogue,selected))active=selected;}
    catch{catalogue=null;}finally{loading=false;render();}
   }
-  load();
-  return {snapshot(){return {catalogue,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k)){active=k;revealed=false;}render();}};
+  async function loadSecond(){
+   try{const res=await fetch("./data/origins/collection-02.json",{cache:"no-cache"});if(!res.ok)throw Error("missing");second=validateSecond(await res.json(),curriculum);if(catalogue&&find(second,selected))choosePack("02",selected);}
+   catch{second=null;}finally{secondLoading=false;render();}
+  }
+  $("originPack01").addEventListener("click",()=>{if(!catalogue)return;choosePack("01");render();});
+  $("originPack02").addEventListener("click",()=>{if(!second||!catalogue)return;choosePack("02");render();});
+  load().then(loadSecond);
+  return {snapshot(){return {catalogue:pack==="01"?catalogue:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,find,mount};
+ return {validate,validateSecond,find,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;
