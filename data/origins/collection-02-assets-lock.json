@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "02",
+  "sourceRun": 48738655131,
+  "sourceArtifact": 16498081526,
+  "sourceArtifactSha256": "6a3878ec7a5df27727515c4a96d7faae0d2fee6b1cdf099115449103e1cdce61",
+  "reportSha256": "d9dffe99695ed11693fa037a0d4053eebcf790a1f0c07afea007a8c35d1d33d2",
+  "entries": [
+    {
+      "kanji": "木",
+      "id": "tree",
+      "revision": "2007-04-10T16:09:24Z",
+      "sourceSHA1": "d97f2cd67316e2c49bcab91980e889db9393d9bb",
+      "sourceSHA256": "0aca5417d0d08868ec1b73b577e1adce36480405dd317f5a194a0f934b7b1c7a",
+      "rasterSHA256": "1bc7d946a3b9fa0ee6f3f34ec30a8447ba4c01c65b2b243cb840b31f30fa547d",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "水",
+      "id": "water",
+      "revision": "2018-06-05T21:48:38Z",
+      "sourceSHA1": "af3aeea4af7d5ceea974ea31c33a8205084b9d97",
+      "sourceSHA256": "99eeea8d28a2407d8ac9ec484eb58857259c697caf891364f6ef9d995c8e5e18",
+      "rasterSHA256": "e8e71a1279c9cb369990f24f3ca9e37c1cee8d63f7b9ed93bf305f4161d736ea",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "人",
+      "id": "person",
+      "revision": "2018-06-05T16:44:28Z",
+      "sourceSHA1": "a4fc27bf679272792446036009dda6a46697885d",
+      "sourceSHA256": "1a9a6d7381c638355756b11d6784c9400ec47f64510e80327ed99406c6222843",
+      "rasterSHA256": "6cbb915f6ec7a1c4e2805b9eed4a754fdfd807dc909e80de06362384f4cb72b4",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "目",
+      "id": "eye",
+      "revision": "2018-05-14T02:09:50Z",
+      "sourceSHA1": "259202ae0c8434975d5c987d86647825e085ee3b",
+      "sourceSHA256": "2e6a81248b96f215e5e21beea185767455c7a5efd74a9b91c979d5272a587a21",
+      "rasterSHA256": "f56e4f79f5a0732fd12b079190baa20c6ef420a71396c8352e6fbb5f4f09cf38",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "口",
+      "id": "mouth",
+      "revision": "2018-05-20T18:21:33Z",
+      "sourceSHA1": "12517c4b27b91cd242a7254dd24a415f6b9995ed",
+      "sourceSHA256": "7564f8278e39d8c9843247525f96a84dcdd6468a72517b980d8aa8329825e048",
+      "rasterSHA256": "5381a945d66dae4f6880e451409f2a1b7ea3fcddf5503d89066a2bcd6e822f8e",
+      "width": 600,
+      "height": 600
+    }
+  ]
+}
