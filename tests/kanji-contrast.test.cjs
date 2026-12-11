@@ -23,12 +23,14 @@ for(let n=0;n<100;n++){let seed=n+1;const rng=()=>((seed=(Math.imul(seed,1664525
 console.log("Mixed comparison pack: selection and 100 deterministic seeds passed");
 
 const V=require("../kanji-contrast-visuals.js");
-assert.deepEqual(V.validate(groups,ctx.gradeOf),{groups:10,words:22});
+assert.deepEqual(V.validate(groups,ctx.gradeOf),{groups:24,words:52});
 assert.equal(V.get("decimal-few","小数").params.filled/10,1.5);
 assert.equal(V.get("decimal-few","少数").params.selected,2);
 assert.equal(V.get("decimal-few","少数").params.total,8);
 assert.equal(V.get("kikan","期間").params.days,7);
-assert.equal(V.get("sun-fire","火"),null);
+assert.equal(V.get("sun-fire","火").kind,"flame");
+assert.equal(V.get("not-a-group","火"),null);
+assert.ok(groups.every(g=>g.entries.every(e=>V.get(g.id,e.word))));
 assert.throws(()=>V.validate(groups.filter(g=>g.id!=="population"),ctx.gradeOf));
 const fake=(tag)=>({tag,attrs:{},children:[],dataset:{},setAttribute(k,v){this.attrs[k]=v;},append(...xs){this.children.push(...xs);}});
 const doc={createElement:fake,createElementNS:(_ns,tag)=>fake(tag)};
@@ -46,4 +48,4 @@ const minority=V.figure(doc,"decimal-few","少数").children[0].children.filter(
 assert.equal(minority.length,8);assert.equal(minority.filter(e=>e.attrs.class==="visual-accent").length,2);
 assert.equal(V.figure(doc,"kikan","期間").children[0].children.filter(e=>e.tag==="rect").length,7);
 assert.ok(V.figure(doc,"routes","回路").children[0].children.some(e=>e.tag==="path"&&e.attrs.d==="M34 20 H206 V44 M206 64 V82 H132 M108 82 H34 V20"));
-console.log("10 complete visual groups / 22 original diagrams, numeric primitives and circuit continuity checks passed");
+console.log("24 complete visual groups / 52 original diagrams, numeric primitives and circuit continuity checks passed");

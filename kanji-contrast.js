@@ -18,7 +18,7 @@
   if(!group)return;
   $("comparison").replaceChildren(...comparison(group,showVisuals).children);
   const ready=group.entries.every(e=>V.get(group.id,e.word));
-  $("visualCoverage").textContent=ready?"図は意味を説明するための模式図です。":"この組の場面図は準備中です。例文と意味で学べます。";
+  $("visualCoverage").textContent=ready?"図は意味を説明するための模式図です。":"図が表示できない場合は、例文と意味で学べます。";
   $("showVisuals").disabled=!ready;$("hideVisuals").disabled=!ready;
   $("showVisuals").setAttribute("aria-pressed",String(showVisuals));$("hideVisuals").setAttribute("aria-pressed",String(!showVisuals));
  }

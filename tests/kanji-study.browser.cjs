@@ -162,6 +162,8 @@ async function main(){
      await page.locator("#"+tone).click();await page.locator("#printBoth").click();await page.emulateMedia({media:"print"});
      assert.equal(await page.locator(".contrast-sheet").count(),2);assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .paper-answer').count(),0);assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .paper-answer').count(),3);
      assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .reason-lines div').count(),6);
+     assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .meaning-visual').count(),0);
+     assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .meaning-visual').count(),3);
      const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
      const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"contrast-"+tone+".pdf"),pdf);}
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
@@ -172,7 +174,7 @@ async function main(){
     assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .paper-answer').count(),0);
     assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .paper-answer').count(),5);
     assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .meaning-visual').count(),0);
-    assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .meaning-visual').count(),2);
+    assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .meaning-visual').count(),5);
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa)await fs.writeFile(path.join(qa,"contrast-batch-mono.pdf"),pdf);
     await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
@@ -187,6 +189,19 @@ async function main(){
      if(qa)await fs.writeFile(path.join(qa,"contrast-visual-"+tone+".pdf"),result);
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
     }
+   }
+   if(width===1440){
+    await page.locator('[data-grade="0"]').click();
+    const ids=await page.locator("#groups button").evaluateAll(xs=>xs.map(x=>x.dataset.group));
+    assert.equal(ids.length,24);let figureCount=0;
+    for(const id of ids){
+     await page.locator('[data-group="'+id+'"]').click();
+     const cards=await page.locator("#comparison .meaning-card").count(),figs=await page.locator("#comparison .meaning-visual").count();
+     assert.equal(figs,cards,"missing diagram "+id);figureCount+=figs;
+     const errors=await page.locator("#comparison .meaning-visual svg").evaluateAll(xs=>xs.flatMap(x=>{const r=x.getBBox();return r.width<=0||r.height<=0||r.x<-3||r.y<-3||r.x+r.width>243||r.y+r.height>113?[x.getAttribute("aria-label")]:[];}));
+     assert.deepEqual(errors,[],"diagram outside its viewBox: "+id);
+    }
+    assert.equal(figureCount,52);
    }
    await page.locator('[data-pack-remove="population"]').click();assert.equal(await page.locator("[data-pack-remove]").count(),1);
    await page.locator("#clearPack").click();assert.equal(await page.locator("#mixedQuiz").isDisabled(),true);
