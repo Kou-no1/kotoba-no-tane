@@ -70,19 +70,42 @@
   for(let i=0;i<r.strokes.length;i++)svg.append(path(r.strokes[i].d,i<n?(i===n-1?"#b64b23":"#23364c"):"#d2dae0",i===n-1?4:3.2));
   return svg;
  }
+ function comparisonStyle(svg,focus=null,tone="color"){
+  const selected=new Set(focus??[]);
+  for(const [i,p] of Array.from(svg.querySelectorAll("path")).entries()){
+   const emphasis=focus!==null&&selected.has(i+1);
+   p.setAttribute("stroke",emphasis?(tone==="mono"?"#111111":"#17648e"):focus!==null&&selected.size?"#aab5be":"#23364c");
+   p.setAttribute("stroke-width",emphasis?"5.5":"3.2");
+   p.dataset.compareFocus=String(emphasis);
+  }
+ }
  function renderCompare(){
   const groups=C.comparisonFor(selected,curriculum);$("comparePanel").hidden=!groups.length;
   $("compareList").replaceChildren(...groups.map(g=>{
    const block=node("div","","compare-group"),cards=node("div","","compare-cards");
+   const title=node("p","見るポイント："+g.category,"compare-category");
+   const prompt=node("p",g.prompt,"compare-prompt"),answer=node("p",g.hint,"compare-answer");
+   answer.hidden=true;
+   const toggle=node("button","答えと注目する画を見る","compare-toggle");toggle.type="button";toggle.setAttribute("aria-expanded","false");
+   const views=[];
    for(const k of g.kanji){
     const r=data?.characters[k],card=node("div","","compare-card"),button=node("button",k);
     button.type="button";button.dataset.compare=k;button.setAttribute("aria-label",k+"の図鑑を開く");
     button.addEventListener("click",()=>{setSearchMode("kanji",false);radicalFilter="";$("query").value=k;setGrade(0);});
     card.append(button,node("p","小学"+curriculum.get(k)+"年"+(r?"・"+r.strokeCount+"画":"・筆順未読込"),"note"));
-    if(r)card.append(diagram(r,r.strokeCount,"compare-diagram"));
+    if(r){
+     const svg=diagram(r,r.strokeCount,"compare-diagram"),focus=g.focus[k],caption=node("p",focus.length?"注目："+focus.join("・")+"画目":"注目する追加の画なし","compare-focus");
+     comparisonStyle(svg);caption.hidden=true;card.append(svg,caption);views.push({svg,focus,caption});
+    }
     cards.append(card);
    }
-   block.append(node("p",g.hint),cards);return block;
+   toggle.addEventListener("click",()=>{
+    const revealed=toggle.getAttribute("aria-expanded")!=="true";
+    toggle.setAttribute("aria-expanded",String(revealed));toggle.textContent=revealed?"答えをかくす":"答えと注目する画を見る";
+    answer.hidden=!revealed;block.dataset.revealed=String(revealed);
+    for(const v of views){comparisonStyle(v.svg,revealed?v.focus:null);v.caption.hidden=!revealed;}
+   });
+   block.append(title,prompt,cards,toggle,answer);return block;
   }));
  }
  function renderRadicals(){
@@ -109,10 +132,10 @@
    p.append(hd);
    return p;
   }
-  function fullDiagram(k){
+  function fullDiagram(k,focus=null){
    const v=data.characters[k],box=node("div","","worksheet-glyph");
    const svg=diagram(v,v.strokeCount,"worksheet-full");
-   for(const p of svg.querySelectorAll("path")){p.setAttribute("stroke","#222222");p.setAttribute("stroke-width","3.2");}
+   comparisonStyle(svg,focus,tone);
    box.append(svg,node("p",k));return box;
   }
   function section(n,title,desc){
@@ -145,7 +168,7 @@
    cell.dataset.task=i<2?"trace":"independent";grid.append(cell);
   }
   write.append(grid);student.append(write);
-  const think=section("3","形のちがい・気づきを書こう",comparison?"見本を見比べて、違う部分に丸をつけよう。違いを一つ書こう。":"自分の字と見本を比べよう。次に書くとき気をつけたいところを一つ書こう。");
+  const think=section("3","形のちがい・気づきを書こう",comparison?comparison.prompt+" 違う部分に丸をつけて、気づきを書こう。":"自分の字と見本を比べよう。次に書くとき気をつけたいところを一つ書こう。");
   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k));think.append(row);}
   const lines=node("div","","worksheet-response");lines.append(node("div",""),node("div",""));think.append(lines);student.append(think);
   student.append(node("p",words.length?"ことば： "+words.map(w=>w.word+"（"+w.reading+"）").join("　"):"ことば： この字を使う言葉を考えよう。","worksheet-words"),node("p",credit,"print-credit"));
@@ -166,7 +189,7 @@
    if(endingExamples.length)feedback.append(node("p","終筆の観察："+endingExamples.map(v=>v.stroke+"画目 "+v.label).join("／")+"。"+(KanjiEndings.variation(k)||"手本を観察する練習例です。細かな字形差だけで誤字と判断しません。"),"ending-print-note"));
    teacher.append(feedback);
    const contrast=section("3","観察の答え・解説",comparison?comparison.hint:"記述例：横画の長さや、画が交わる場所を見本と比べる。自分の字をもとにした妥当な気づきを認めます。");
-   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k));contrast.append(row);}
+   if(comparison){const row=node("div","","worksheet-comparison");for(const k of comparison.kanji)row.append(fullDiagram(k,comparison.focus[k]));contrast.append(row,node("p","太い画が注目する部分です。追加の画がない字は全体を示します。","ending-print-note"));}
    teacher.append(contrast);
    const language=section("4","別の言葉で使う","熟語全体の読みと意味を確認し、別の例文でも使えるか確かめましょう。");
    for(const w of words){const item=node("div","","worksheet-word-answer");item.append(node("strong",w.word+"（"+w.reading+"）"),node("p",w.meaning));if(w.example)item.append(node("p",w.example));language.append(item);}
