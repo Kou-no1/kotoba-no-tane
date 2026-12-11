@@ -24,7 +24,7 @@
   $("groupCount").textContent=list.length+"組";
   if(list.length)choose(list.find(g=>g.id===group?.id)||list[0]);else{group=null;$("learn").hidden=true;$("quiz").hidden=true;$("paper").hidden=true;}
  }
- for(const g of [0,2,3,4,5])$("gradeChoices").append(button(g?g+"年":"すべて",()=>{grade=g;for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));renderGroups();},{"data-grade":g,"aria-pressed":String(g===0)}));
+ for(const g of [0,1,2,3,4,5,6])$("gradeChoices").append(button(g?g+"年":"すべて",()=>{grade=g;for(const b of $("gradeChoices").children)b.setAttribute("aria-pressed",String(Number(b.dataset.grade)===grade));renderGroups();},{"data-grade":g,"aria-pressed":String(g===0)}));
  function renderQuestion(){
   const q=qs[index];answered=false;$("progress").textContent=(index+1)+" / "+qs.length+"問";
   $("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").className="feedback";$("nextQuestion").hidden=true;$("retry").hidden=true;

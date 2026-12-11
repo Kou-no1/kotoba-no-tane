@@ -132,7 +132,7 @@ async function main(){
    await page.goto(origin+"/kanji-contrast.html");
    await page.locator('[data-group="population"]').click();
    assert.equal(await page.locator("#comparison .meaning-card").count(),2);
-   await page.locator('[data-grade="2"]').click();assert.equal(await page.locator("#groups button").count(),1);
+   await page.locator('[data-grade="2"]').click();assert.equal(await page.locator("#groups button").count(),2);
    await page.locator("#startQuiz").click();assert.equal(await page.locator("#learn").isVisible(),false);
    const prompt=await page.locator("#question").textContent(),correct=prompt.includes("この市")?"人口":"人工",wrong=correct==="人口"?"人工":"人口";
    await page.locator('[data-choice="'+wrong+'"]').click();assert.match(await page.locator("#feedback").textContent(),/答え：/);
