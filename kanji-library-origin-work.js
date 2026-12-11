@@ -119,13 +119,57 @@ const KanjiOriginWork=(()=>{
    finally{busy=false;button.disabled=false;}
   });update();
  }
+
+ function makeMasterPages(snapshot,mode="both"){
+  if(!["student","both"].includes(mode))throw Error("印刷設定が違います。");
+  const rows=KanjiOrigins.masterWorksheetRows(snapshot?.masterRows||[]),kinds=KanjiOrigins.MASTER_KINDS;
+  const marks=["ア","イ","ウ","エ"],label=r=>kinds.find(k=>k.id===r.kind),mark=r=>marks[kinds.findIndex(k=>k.id===r.kind)];
+  const page=kind=>{
+   const p=header(kind,"MASTER");p.classList.add("master-work-page");p.dataset.originTone="mono";
+   p.querySelector("h1").textContent=kind==="student"?"かん字の なりたち まとめワーク":"漢字の成り立ち まとめワーク　解説";
+   p.querySelector(".origin-work-meta").textContent=kind==="student"?"年・組：__________　名前：________________________":"先生・保護者用｜教材で学んだ4種類";
+   return p;
+  };
+  const credit=p=>{
+   const f=el("footer","","origin-work-credit");f.append(el("p","この図鑑の学習例をもとに分類します。すべての漢字に唯一の分類があるという意味ではありません。"),el("p","参考：香港中文大学「漢語多功能字庫」、漢字ペディア（角川新字源 改訂新版）、文化庁・国語審議会。各字の出典は解説に掲載。"));p.append(f);
+  };
+  const student=page("student");student.append(el("p","かん字の でき方を 考えて、ア〜エの きごうを 書こう。","origin-work-instruction"));
+  const legend=el("div","","master-work-legend");kinds.forEach((k,i)=>legend.append(el("div",marks[i]+"　"+k.label+"： "+k.hint)));student.append(legend);
+  const table=el("div","","master-work-table");
+  rows.forEach((r,i)=>{
+   const line=el("div","","master-work-row");line.dataset.masterWorkKanji=r.kanji;
+   line.append(el("div",String(i+1)),el("div",r.kanji,"master-work-glyph"),el("div",r.clue),el("div","","master-work-blank"));table.append(line);
+  });student.append(table);credit(student);
+  if(mode==="student")return [student];
+  const answer=page("answer");answer.append(el("p","答えと、成り立ちを見分けるためのポイント。","origin-work-instruction"));
+  for(const [i,r] of rows.entries()){
+   const line=el("div","","master-work-key");line.dataset.masterWorkKanji=r.kanji;
+   const copy=el("div",r.explanation);copy.append(link(r.source,"字源・分類の参考資料"));
+   line.append(el("div",String(i+1)),el("div",r.kanji,"master-work-glyph"),el("div",mark(r)+" "+label(r).short,"master-work-key-label"),copy);answer.append(line);
+  }
+  credit(answer);return [student,answer];
+ }
+ function mountMasterWork({getData,onPrint}){
+  const $=id=>document.getElementById(id),button=$("masterPrint"),status=$("masterPrintStatus");
+  if(!button)return;
+  let mode="both",busy=false;
+  const update=()=>{for(const [id,v] of [["masterPrintStudent","student"],["masterPrintBoth","both"]])$(id).setAttribute("aria-pressed",String(mode===v));button.textContent="まとめワークを印刷（"+(mode==="both"?"2":"1")+"ページ）";};
+  for(const [id,v] of [["masterPrintStudent","student"],["masterPrintBoth","both"]])$(id).addEventListener("click",()=>{mode=v;update();});
+  button.addEventListener("click",()=>{
+   if(busy)return;busy=true;button.disabled=true;
+   try{const pages=makeMasterPages(getData(),mode);if(!onPrint(pages,"mono"))throw Error("ほかの印刷を閉じてから作成してください。");status.textContent="印刷画面を開きました。";}
+   catch(e){status.textContent="印刷できません："+e.message;}
+   finally{busy=false;button.disabled=false;}
+  });update();
+ }
  function mount({getData,onPrint}){
   mountGlyph({getData,onPrint});
+  mountMasterWork({getData,onPrint});
   const $=id=>document.getElementById(id),button=$("originWorkPrint"),status=$("originWorkStatus");let mode="both",tone="color",busy=false;
   const update=()=>{for(const [id,v] of [["originWorkStudent","student"],["originWorkBoth","both"]])$(id).setAttribute("aria-pressed",String(mode===v));for(const [id,v] of [["originWorkColor","color"],["originWorkMono","mono"]])$(id).setAttribute("aria-pressed",String(tone===v));button.textContent=mode==="both"?"成り立ちワークを印刷（2ページ）":"成り立ちワークを印刷（1ページ）";};
   for(const [id,v] of [["originWorkStudent","student"],["originWorkBoth","both"]])$(id).addEventListener("click",()=>{mode=v;update();});
   for(const [id,v] of [["originWorkColor","color"],["originWorkMono","mono"]])$(id).addEventListener("click",()=>{tone=v;update();});
   button.addEventListener("click",async()=>{if(busy)return;busy=true;button.disabled=true;status.textContent="画像を確認しています。";try{const selectedTone=tone,snapshot=getData(),pages=await makePages(snapshot,mode,selectedTone);if(getData().catalogue!==snapshot.catalogue)throw Error("シリーズを選び直してください。");if(!onPrint(pages,selectedTone))throw Error("ほかの印刷を閉じてから作成してください。");status.textContent="印刷画面を開きました。";}catch(e){status.textContent="印刷できません："+e.message+" ページを読み直してください。";}finally{busy=false;button.disabled=false;}});update();
  }
- return {makePages,makeGlyphPages,mount};
+ return {makePages,makeGlyphPages,makeMasterPages,mount};
 })();

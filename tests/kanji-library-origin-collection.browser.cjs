@@ -102,6 +102,46 @@ async function main(){
    }
    assert.equal(phoneticSeen.size,5);assert.match(await p.locator("#phoneticStatus").textContent(),/5もん ぜんぶ/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   // Cross-collection review: four choices, balanced quick round, retry only missed.
+   const kindOf=k=>"日月山川火木水人目口".includes(k)?"picture":"一二三上下".includes(k)?"sign":"林森休岩畑".includes(k)?"compound":"phonetic";
+   await p.locator("#masterStart8").click();
+   const masterSeen=new Set(),kindsSeen={picture:0,sign:0,compound:0,phonetic:0};let missedKanji="";
+   for(let i=0;i<8;i++){
+    const k=await p.locator("#masterTarget").textContent(),kind=kindOf(k);
+    assert.ok(k&&!masterSeen.has(k));masterSeen.add(k);kindsSeen[kind]++;
+    assert.equal(await p.locator("#masterProgress").textContent(),(i+1)+" / 8 もん");
+    assert.equal(await p.locator("#masterChoices button").count(),4);
+    if(i===0){missedKanji=k;await p.locator('[data-master-kind="'+(kind==="picture"?"sign":"picture")+'"]').click();assert.match(await p.locator("#masterStatus").textContent(),/もういちど/);assert.ok(await p.locator("#masterAnswer").isHidden());}
+    await p.locator('[data-master-kind="'+kind+'"]').click();assert.ok(await p.locator("#masterAnswer").isVisible());assert.match(await p.locator("#masterSource").getAttribute("href"),/^https:\/\//);
+    if(out&&width===390&&i===0)await p.locator("#originMaster").screenshot({path:path.join(out,"master-review-mobile.png")});
+    await p.locator("#masterNext").click();
+   }
+   assert.deepEqual(kindsSeen,{picture:2,sign:2,compound:2,phonetic:2});assert.ok(await p.locator("#masterSummary").isVisible());
+   assert.match(await p.locator("#masterSummaryDetail").textContent(),new RegExp(missedKanji));
+   await p.locator("#masterRetry").click();assert.equal(await p.locator("#masterProgress").textContent(),"1 / 1 もん");assert.equal(await p.locator("#masterTarget").textContent(),missedKanji);
+   await p.locator('[data-master-kind="'+kindOf(missedKanji)+'"]').click();await p.locator("#masterNext").click();assert.ok(await p.locator("#masterRetry").isHidden());
+   if(width===1440){
+    await p.locator("#masterStart25").click();const allSeen=new Set();
+    for(let i=0;i<25;i++){
+     const k=await p.locator("#masterTarget").textContent();assert.ok(k&&!allSeen.has(k));allSeen.add(k);
+     await p.locator('[data-master-kind="'+kindOf(k)+'"]').click();await p.locator("#masterNext").click();
+    }
+    assert.equal(allSeen.size,25);assert.match(await p.locator("#masterSummaryText").textContent(),/25もん/);
+   }
+   // Fixed eight-question print path; key never appears in the student page.
+   await p.locator(".origin-master-work-controls summary").click();
+   await p.evaluate(()=>{window.__masterPrinted=0;window.print=()=>window.__masterPrinted++;});
+   await p.locator("#masterPrint").click();await p.waitForFunction(()=>window.__masterPrinted===1&&document.querySelectorAll(".master-work-page").length===2);
+   const ms=p.locator('.master-work-page[data-kind="student"]'),ma=p.locator('.master-work-page[data-kind="answer"]');
+   assert.equal(await ms.locator(".master-work-row").count(),8);assert.equal(await ms.locator(".master-work-blank").count(),8);assert.equal(await ms.locator(".master-work-key").count(),0);
+   assert.deepEqual(await ma.locator(".master-work-key-label").allTextContents(),["ア 象形","イ 指事","ウ 会意","エ 形声","イ 指事","ア 象形","エ 形声","ウ 会意"]);
+   assert.equal(await ma.locator(".master-work-key a").count(),8);
+   if(out&&width===1440){await p.emulateMedia({media:"print"});await p.pdf({path:path.join(out,"master-review-work.pdf"),preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:"screen"});}
+   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   await p.locator("#masterPrintStudent").click();await p.locator("#masterPrint").click();await p.waitForFunction(()=>window.__masterPrinted===2&&document.querySelectorAll(".master-work-page").length===1);
+   if(out&&width===1440){await p.emulateMedia({media:"print"});await p.pdf({path:path.join(out,"master-review-student.pdf"),preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:"screen"});}
+   await p.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.match(await p.locator("#originCollectionCount").textContent(),/10字.*5字/);
    assert.deepEqual(await p.locator("#originChoices button").allTextContents(),["日","月","山","川","火"]);
    assert.ok(await p.locator("#originWorkControls").isVisible());
@@ -231,7 +271,7 @@ async function main(){
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
   await missing.waitForFunction(()=>document.getElementById("originPack02").textContent.includes("未読込"));
-  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
+  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#masterStart8").isDisabled());assert.ok(await missing.locator("#masterStart25").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
   await missing.locator("#originReveal").click();await missing.locator("#originSceneImage").waitFor({state:"visible"});
   assert.ok(await missing.locator("#originWorkControls").isVisible());await missing.close();
   // A real, imported collection must pass all five image decodes and the illustrated print path.

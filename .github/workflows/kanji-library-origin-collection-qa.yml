@@ -57,7 +57,7 @@ jobs:
       - name: Verify PDF page counts
         run: |
           set -euo pipefail
-          for pair in 'collection/collection02-glyph-work.pdf:2' 'collection/collection02-glyph-student.pdf:1' 'origin-work/origin-work.pdf:2' 'origin-work/origin-work-mono.pdf:1' 'catalogue/grade1-comparison.pdf:14' 'comparison/compare-mono.pdf:2' 'endings/wood-mono.pdf:2' 'batch/sample.pdf:6' 'batch/max.pdf:24'; do
+          for pair in 'collection/master-review-work.pdf:2' 'collection/master-review-student.pdf:1' 'collection/collection02-glyph-work.pdf:2' 'collection/collection02-glyph-student.pdf:1' 'origin-work/origin-work.pdf:2' 'origin-work/origin-work-mono.pdf:1' 'catalogue/grade1-comparison.pdf:14' 'comparison/compare-mono.pdf:2' 'endings/wood-mono.pdf:2' 'batch/sample.pdf:6' 'batch/max.pdf:24'; do
             name="${pair%:*}"
             count="${pair##*:}"
             pdfinfo "artifacts/library/$name" | grep -E "^Pages:[[:space:]]+$count$"

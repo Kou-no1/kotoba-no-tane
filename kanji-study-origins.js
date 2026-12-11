@@ -331,7 +331,92 @@ const KanjiOrigins=(()=>{
   study.addEventListener("click",()=>{if(mode!=="finished"&&phase==="done")onNavigate(row.kanji);});
   show();
  }
+
+ // Cross-collection review of the taught models, not a universal etymology classifier.
+ const MASTER_KINDS=Object.freeze([
+  Object.freeze({id:"picture",label:"象形（しょうけい）",hint:"ものの形",short:"象形"}),
+  Object.freeze({id:"sign",label:"指事（しじ）",hint:"数や位置のしるし",short:"指事"}),
+  Object.freeze({id:"compound",label:"会意（かいい）",hint:"意味＋意味",short:"会意"}),
+  Object.freeze({id:"phonetic",label:"形声（けいせい）",hint:"意味＋音",short:"形声"})
+ ]);
+ function masterExamples(first,second,curriculum){
+  const picture=[...validate(first,curriculum).entries,...validateSecond(second,curriculum).entries].map(r=>({kanji:r.kanji,grade:r.grade,kind:"picture",clue:r.motif+"の形",explanation:r.summary,source:r.source}));
+  const signs=signExamples(curriculum).map(r=>({kanji:r.kanji,grade:1,kind:"sign",clue:r.label,explanation:r.explanation+(r.kanji==="一"?" この教材では指事の学習例として扱うよ。象形とする見方もあるよ。":""),source:"https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/12/sokai100/01_01.html"}));
+  const compounds=compoundExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"compound",clue:r.parts.join(" ＋ ")+" ｜ "+r.clue,explanation:r.explanation,source:r.source}));
+  const phonetics=phoneticExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"phonetic",clue:r.meaning+" ＋ "+r.sound+" ｜ 音読みの例："+r.reading,explanation:r.explanation+" 音の手がかりは「"+r.sound+"」。",source:r.source}));
+  const rows=[...picture,...signs,...compounds,...phonetics];
+  if(rows.length!==25||new Set(rows.map(r=>r.kanji)).size!==25)throw Error("まとめ教材の資料が違います。");
+  return Object.freeze(rows.map(Object.freeze));
+ }
+ function masterQuestions(rows,mode,random=Math.random){
+  if(!["quick","full"].includes(mode)||rows.length!==25||new Set(rows.map(r=>r.kanji)).size!==25)throw Error("まとめ教材がそろっていません。");
+  if(mode==="full")return shuffle(rows,random);
+  return shuffle(MASTER_KINDS.flatMap(k=>shuffle(rows.filter(r=>r.kind===k.id),random).slice(0,2)),random);
+ }
+ function masterWorksheetRows(rows){
+  const order=["山","二","林","語","上","木","銅","岩"];
+  const result=order.map(k=>rows.find(r=>r.kanji===k));
+  if(result.some(r=>!r)||MASTER_KINDS.some(k=>result.filter(r=>r.kind===k.id).length!==2))throw Error("まとめワークの資料がそろっていません。");
+  return result;
+ }
+ function mountMaster(curriculum,onNavigate){
+  const $=id=>document.getElementById(id),root=$("originMaster");
+  let rows=[],firstSeen=null,secondSeen=null,queue=[],index=0,phase="idle",missed=new Set(),retryRows=[];
+  if(!root)return {setData(){},rows(){return [];}};
+  const quick=$("masterStart8"),full=$("masterStart25"),retry=$("masterRetry"),body=$("masterBody"),progress=$("masterProgress"),target=$("masterTarget"),clue=$("masterClue"),choices=$("masterChoices"),status=$("masterStatus"),answer=$("masterAnswer"),answerKind=$("masterAnswerKind"),explain=$("masterExplain"),source=$("masterSource"),study=$("masterStudy"),next=$("masterNext"),summary=$("masterSummary"),ready=$("masterReady");
+  const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+  function reset(){
+   queue=[];index=0;phase="idle";missed=new Set();retryRows=[];
+   body.hidden=true;summary.hidden=true;retry.hidden=true;status.textContent="";choices.replaceChildren();answer.hidden=true;next.hidden=true;study.hidden=true;
+  }
+  function setData(first,second){
+   if(first===firstSeen&&second===secondSeen)return;
+   firstSeen=first;secondSeen=second;rows=[];
+   if(first&&second){try{rows=masterExamples(first,second,curriculum);}catch{rows=[];}}
+   reset();quick.disabled=full.disabled=!rows.length;
+   ready.textContent=rows.length?"4つの でき方・全25字から 出題します。":"第1〜5集の資料がそろうと、まとめクイズが使えます。";
+  }
+  function show(){
+   phase="answer";const row=queue[index];
+   body.hidden=false;summary.hidden=true;retry.hidden=true;status.textContent="";
+   progress.textContent=(index+1)+" / "+queue.length+" もん";
+   target.textContent=row.kanji;clue.textContent=row.clue;
+   answer.hidden=true;next.hidden=true;study.hidden=true;choices.replaceChildren();
+   for(const kind of MASTER_KINDS){
+    const b=el("button");b.type="button";b.dataset.masterKind=kind.id;
+    b.append(el("strong",kind.label),el("small",kind.hint));
+    b.addEventListener("click",()=>{
+     if(phase!=="answer")return;
+     if(row.kind!==kind.id){missed.add(row.kanji);status.textContent="もういちど、形や意味、音の ヒントを 見よう。";return;}
+     phase="solved";status.textContent="せいかい！";
+     for(const option of choices.children)option.disabled=true;
+     b.classList.add("master-correct");answerKind.textContent=kind.label;explain.textContent=row.explanation;
+     source.href=row.source;source.textContent="出典・参考資料";answer.hidden=false;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";next.hidden=false;next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";next.focus();
+    });choices.append(b);
+   }
+  }
+  function start(nextQueue){
+   if(!nextQueue.length)return;
+   queue=[...nextQueue];index=0;missed=new Set();retryRows=[];show();
+  }
+  quick.addEventListener("click",()=>{if(rows.length)start(masterQuestions(rows,"quick"));});
+  full.addEventListener("click",()=>{if(rows.length)start(masterQuestions(rows,"full"));});
+  retry.addEventListener("click",()=>{if(retryRows.length)start(shuffle(retryRows));});
+  next.addEventListener("click",()=>{
+   if(phase!=="solved")return;
+   index++;
+   if(index<queue.length){show();choices.firstElementChild?.focus();return;}
+   phase="done";body.hidden=true;summary.hidden=false;retryRows=queue.filter(r=>missed.has(r.kanji));
+   $("masterSummaryText").textContent=queue.length+"もん ぜんぶ かくにんできたよ！";
+   $("masterSummaryDetail").textContent=retryRows.length?"もういちど たしかめる字："+retryRows.map(r=>r.kanji).join("・"):"すべて さいしょの えらび方で せいかいしたよ。";
+   retry.hidden=!retryRows.length;retry.textContent=retryRows.length+"もん もういちど";
+   (retryRows.length?retry:quick).focus();
+  });
+  study.addEventListener("click",()=>{if(phase==="solved")onNavigate(queue[index].kanji);});
+  return {setData,rows:()=>rows};
+ }
  function mount({curriculum,onNavigate=()=>{}}){
+  const master=mountMaster(curriculum,onNavigate);
   mountSigns({curriculum,onNavigate});
   mountCompounds({curriculum,onNavigate});
   mountPhonetics({curriculum,onNavigate});
@@ -360,6 +445,7 @@ const KanjiOrigins=(()=>{
   function render(){
    const set=current();
    quiz.setPack(pack,catalogue?set:null,catalogue,secondLoading?null:second);
+   master.setData(catalogue,secondLoading?null:second);
    $("originContent").hidden=!catalogue;
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
    $("originCollectionCount").textContent=second?"古字形・解説10字／情景"+(secondScenesReady?10:5)+"字":"5字の成り立ち教材";
@@ -423,8 +509,8 @@ const KanjiOrigins=(()=>{
   $("originPack01").addEventListener("click",()=>{if(!catalogue)return;choosePack("01");render();});
   $("originPack02").addEventListener("click",()=>{if(!second||!catalogue)return;choosePack("02");render();});
   load().then(loadSecond);
-  return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
+  return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticOptions,matchesPhoneticRole,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticOptions,matchesPhoneticRole,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;
