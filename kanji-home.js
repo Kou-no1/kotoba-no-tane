@@ -20,6 +20,7 @@
   $("previewWords").replaceChildren(...(first?.entries||[]).map(e=>node("span",e.word)));
   $("contrastDescription").textContent=course.length+"コース。図で比べて、文で練習。";
   $("homeStudy").href="./kanji-study.html?grade="+grade;
+  $("homeLibrary").href="./kanji-library.html?grade="+grade;
   $("homeContrast").href="./kanji-contrast.html?grade="+grade;
   $("homeFamily").href="./kanji-contrast.html?grade="+grade+"#familyCourse";
  }

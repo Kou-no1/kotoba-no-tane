@@ -8,10 +8,42 @@ const staticFiles=[
  "kanji-home.html","kanji-home.css","kanji-home.js",
  "kanji-study.html","kanji-study.css","kanji-study.js","kanji-study-core.js",
  "kanji-contrast.html","kanji-contrast.css","kanji-contrast.js","kanji-contrast-core.js","kanji-contrast-data.js","kanji-contrast-visuals.js",
- "kotoba-core.js","test-engine.js","test-pdf.js","test-studio.css","test-studio.js","test.html","data/kanjivg/NOTICE.md"
+ "kotoba-core.js","test-engine.js","test-pdf.js","test-studio.css","test-studio.js","test.html","data/kanjivg/NOTICE.md",
+ "kanji-library.html",
+ "kanji-library.css",
+ "kanji-library.js",
+ "kanji-library-core.js",
+ "kanji-study-components.js",
+ "kanji-study-writing.js",
+ "kanji-study-direction.js",
+ "kanji-study-endings.js",
+ "kanji-study-origins.js",
+ "data/joyo/NOTICE.md",
+ "data/joyo/readings.json",
+ "data/kanjivg/components.json",
+ "data/origins/NOTICE.md",
+ "data/origins/assets-lock.json",
+ "data/origins/catalogue.json",
+ "data/origins/image-report.json",
+ "data/origins/scenes-lock.json",
+ "data/origins/images/sun.png",
+ "data/origins/originals/sun.svg",
+ "data/origins/scenes/sun.webp",
+ "data/origins/images/moon.png",
+ "data/origins/originals/moon.svg",
+ "data/origins/scenes/moon.webp",
+ "data/origins/images/mountain.png",
+ "data/origins/originals/mountain.svg",
+ "data/origins/scenes/mountain.webp",
+ "data/origins/images/river.png",
+ "data/origins/originals/river.svg",
+ "data/origins/scenes/river.webp",
+ "data/origins/images/fire.png",
+ "data/origins/originals/fire.svg",
+ "data/origins/scenes/fire.webp"
 ];
 const generated=["data/kanjivg/strokes.json","START.txt"];
-const entryPages=["kanji-home.html","kanji-study.html","kanji-contrast.html","index.html","test.html","guide.html"];
+const entryPages=["kanji-home.html","kanji-study.html","kanji-contrast.html","index.html","test.html","guide.html","kanji-library.html"];
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
 const walk=(dir,prefix="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{
  const rel=prefix+e.name,absolute=path.join(dir,e.name);
@@ -35,6 +67,25 @@ function counts(dir){
   contrastContexts:groups.flatMap(g=>g.entries).reduce((n,e)=>n+1+Number(!!e.alternateTemplate),0),
   visualWords:visual.words,courses:[1,2,3,4,5,6].reduce((n,g)=>n+core.courses(groups,g).length,0)};
  assert.deepEqual(result,{educationKanji:1026,strokeCharacters:1026,words:4812,sentences:4807,contrastGroups:24,contrastWords:52,contrastContexts:104,visualWords:52,courses:10});
+ const get=file=>fs.readFileSync(path.join(dir,file));
+ const json=file=>JSON.parse(get(file));
+ const lib=require(path.join(dir,"kanji-library-core.js"));
+ assert.equal(sha(get("data/joyo/readings.json")),"b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d");
+ assert.equal(sha(get("data/kanjivg/components.json")),"042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920");
+ lib.validate(data,ctx.gradeMap);lib.validateReadings(json("data/joyo/readings.json"),ctx.gradeMap);
+ require(path.join(dir,"kanji-study-components.js")).validate(json("data/kanjivg/components.json"),data);
+ const origins=require(path.join(dir,"kanji-study-origins.js")).validate(json("data/origins/catalogue.json"),ctx.gradeMap);
+ const lock=json("data/origins/assets-lock.json"),scenes=json("data/origins/scenes-lock.json");
+ assert.equal(sha(get("data/origins/catalogue.json")),lock.catalogueSha256);
+ assert.equal(sha(get("data/origins/image-report.json")),lock.reportSha256);
+ assert.equal(lock.entries.length,5);assert.equal(scenes.entries.length,5);
+ for(const r of lock.entries){
+  assert.equal(sha(get("data/origins/images/"+r.id+".png")),r.rasterSHA256);
+  assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
+ }
+ for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5});
  return result;
 }
 function checkLinks(dir){
@@ -58,7 +109,7 @@ function checkLinks(dir){
 }
 function verify(dir){
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,"preview-manifest.json"),"utf8"));
- assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.63");assert.equal(manifest.previewOnly,true);
+ assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.64-integration");assert.equal(manifest.previewOnly,true);
  assert.match(manifest.sourceCommit,/^[0-9a-f]{40}$/);
  assert.deepEqual(manifest.entryPages,entryPages);
  const expected=[...staticFiles,...generated].sort();
@@ -79,8 +130,8 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.63 全件入り開発確認版\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
- const manifest={schemaVersion:1,release:"v0.63",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.64 統合開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
+ const manifest={schemaVersion:1,release:"v0.64-integration",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);
 }
