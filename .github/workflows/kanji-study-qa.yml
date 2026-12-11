@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'kanji-study*'
+      - 'kanji-contrast*'
+      - 'tests/kanji-contrast.test.cjs'
       - 'kotoba-core.js'
       - 'test.html'
       - 'test-studio.js'
@@ -27,6 +29,8 @@ jobs:
       - run: |
           node --check kanji-study.js
           node tests/kanji-study.test.cjs
+          node --check kanji-contrast.js
+          node tests/kanji-contrast.test.cjs
       - name: Browser smoke test
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1

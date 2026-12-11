@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),root=path.resolve(__dirname,"..");
+const C=require("../kanji-contrast-core.js"),raw=require("../kanji-contrast-data.js");
+const ctx=vm.runInNewContext(fs.readFileSync(path.join(root,"kotoba-core.js"),"utf8")+"\n({builtins,gradeOf})");
+const groups=C.prepare(raw,ctx.builtins,ctx.gradeOf);
+assert.equal(groups.length,12);assert.equal(groups.flatMap(g=>g.entries).length,25);
+assert.equal(new Set(groups.flatMap(g=>g.entries.map(e=>e.id))).size,25);
+for(const g of groups){
+ const qs=C.questions(g,()=>.4);assert.equal(qs.length,g.entries.length);
+ for(const q of qs){assert.equal(q.choices.length,g.entries.length);assert.ok(q.choices.every(v=>!q.prompt.includes(v)));assert.equal(C.judge(q,q.answer).correct,true);assert.equal(C.judge(q,q.choices.find(v=>v!==q.answer)).correct,false);assert.equal(C.judge(q,"unknown"),null);assert.ok(q.full.includes(q.answer));assert.ok(ctx.gradeOf(q.full)<=g.grade);}
+}
+assert.throws(()=>C.prepare([{...raw[0],grade:1}],ctx.builtins,ctx.gradeOf));
+assert.throws(()=>C.prepare([{...raw[0],entries:raw[0].entries.map(e=>[e[0],e[1],"人口{}",e[3]])}],ctx.builtins,ctx.gradeOf));
+console.log("12 curated comparison groups / 25 canonical vocabulary references validated");

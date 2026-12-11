@@ -126,6 +126,35 @@ async function main(){
    assert.deepEqual(errors,[]);
    await page.close();
   }
+  // Independent comparison module: 4 viewport widths and no stored records.
+  for(const width of [320,390,1024,1440]){
+   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(origin+"/kanji-contrast.html");
+   await page.locator('[data-group="population"]').click();
+   assert.equal(await page.locator("#comparison .meaning-card").count(),2);
+   await page.locator('[data-grade="2"]').click();assert.equal(await page.locator("#groups button").count(),1);
+   await page.locator("#startQuiz").click();assert.equal(await page.locator("#learn").isVisible(),false);
+   const prompt=await page.locator("#question").textContent(),correct=prompt.includes("この市")?"人口":"人工",wrong=correct==="人口"?"人工":"人口";
+   await page.locator('[data-choice="'+wrong+'"]').click();assert.match(await page.locator("#feedback").textContent(),/答え：/);
+   await page.locator("#nextQuestion").click();
+   await page.locator('[data-choice="'+wrong+'"]').click();assert.match(await page.locator("#feedback").textContent(),/正解/);
+   await page.locator("#backLearn").click();assert.equal(await page.locator("#comparison .meaning-card").count(),2);
+   await page.locator('[data-grade="4"]').click();await page.locator('[data-group="shouka"]').click();
+   assert.equal(await page.locator("#comparison .meaning-card").count(),3);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);assert.equal(await page.evaluate(()=>localStorage.length),0);
+   if(width===1440){
+    await page.evaluate(()=>{window.print=()=>{};});
+    for(const tone of ["color","mono"]){
+     await page.locator("#"+tone).click();await page.locator("#printBoth").click();await page.emulateMedia({media:"print"});
+     assert.equal(await page.locator(".contrast-sheet").count(),2);assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .paper-answer').count(),0);assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .paper-answer').count(),3);
+     assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .reason-lines div').count(),6);
+     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
+     const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"contrast-"+tone+".pdf"),pdf);}
+     await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+    }
+   }
+   assert.deepEqual(errors,[]);await page.close();
+  }
   if(full){
    const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;
    if(qa){

@@ -9,7 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 folder = pathlib.Path(sys.argv[1])
-expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf"}
+expected = {"sea-color.pdf", "sea-mono.pdf", "max-strokes-mono.pdf", "batch-mono.pdf", "staged-mono.pdf", "contrast-color.pdf", "contrast-mono.pdf"}
 actual = {p.name for p in folder.glob("*.pdf")}
 if actual != expected:
     raise SystemExit(f"Unexpected representative set: {actual!r}")
@@ -55,7 +55,13 @@ for pdf in sorted(folder.glob("*.pdf")):
                 raise SystemExit(f"{pdf.name} page {i+1}: rendered ink outside 11 mm margin")
         text = "".join("".join(word.itertext()) for word in words)
         stage = pdf.name == "staged-mono.pdf" and i in (2, 3, 6, 7)
-        if stage:
+        if pdf.name.startswith("contrast-"):
+            if "B48-CONTRAST-" not in text or "内蔵教材" not in text:
+                raise SystemExit(f"{pdf.name} page {i+1}: missing contrast source or ID")
+            cues = ("選ぶことば", "理由") if i == 0 else ("解説", "答え", "意味")
+            if i == 0 and "答え：" in text:
+                raise SystemExit(f"{pdf.name}: answer on student page")
+        elif stage:
             if "B48-STAGE-" not in text or "内蔵教材" not in text:
                 raise SystemExit(f"{pdf.name} page {i+1}: missing vocabulary source or worksheet ID")
             cues = ("熟語", "読み") if i in (2, 6) else ("文章", "漢字")
