@@ -1,0 +1,177 @@
+name: Grade comparison catalogue and worksheets QA (development only)
+on:
+  push:
+    branches: ['feature/kanji-study-v057']
+    paths:
+      - '.github/workflows/kanji-catalogue-qa.yml'
+      - 'kanji-study*'
+      - 'tests/kanji-study*'
+      - 'data/kanjivg/**'
+      - 'data/joyo/**'
+      - 'kotoba-core.js'
+permissions:
+  contents: read
+concurrency:
+  group: kanji-catalogue-qa
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/kanji-study-v057'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned data and logic
+        run: |
+          set -euo pipefail
+          echo '8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6  data/kanjivg/strokes.json' | sha256sum -c -
+          echo 'b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d  data/joyo/readings.json' | sha256sum -c -
+          echo '042ef086a3e9596f74c5cd6a48020610801d7c89f4d956bdae1e3b1677a50920  data/kanjivg/components.json' | sha256sum -c -
+          node --check kanji-study-core.js
+          node --check kanji-study.js
+          node --check kanji-study-writing.js
+          node --check kanji-study-direction.js
+          node --check kanji-study-endings.js
+          mkdir -p artifacts/catalogue artifacts/comparison artifacts/endings artifacts/direction artifacts/writing artifacts/batch
+          node tests/kanji-study-catalogue.test.cjs | tee artifacts/catalogue/report.json
+          node tests/kanji-study-comparison.test.cjs | tee artifacts/comparison/report.json
+          node tests/kanji-study-endings.test.cjs | tee artifacts/endings/report.json
+          node tests/kanji-study-writing.test.cjs | tee artifacts/writing/report.json
+          node tests/kanji-study-batch.test.cjs | tee artifacts/batch/report.json
+          node tests/kanji-study-related.test.cjs
+          node tests/kanji-study-components.test.cjs
+          node tests/kanji-study-readings.test.cjs
+          node tests/kanji-study.test.cjs
+      - name: Install browser and Japanese PDF QA tools
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+      - name: Browser and worksheet regression
+        run: |
+          KOTOBA_CATALOGUE_QA_DIR="$PWD/artifacts/catalogue" node tests/kanji-study-catalogue.browser.cjs
+          KOTOBA_COMPARE_QA_DIR="$PWD/artifacts/comparison" node tests/kanji-study-comparison.browser.cjs
+          KOTOBA_ENDINGS_QA_DIR="$PWD/artifacts/endings" node tests/kanji-study-endings.browser.cjs
+          KOTOBA_DIRECTION_QA_DIR="$PWD/artifacts/direction" node tests/kanji-study-direction.browser.cjs
+          KOTOBA_WRITING_QA_DIR="$PWD/artifacts/writing" node tests/kanji-study-writing.browser.cjs
+          KOTOBA_BATCH_QA_DIR="$PWD/artifacts/batch" node tests/kanji-study-batch.browser.cjs
+          node tests/kanji-study-related.browser.cjs
+          node tests/kanji-study-components.browser.cjs
+          node tests/kanji-study-readings.browser.cjs
+          KOTOBA_STUDY_BUNDLED=1 KOTOBA_STUDY_PRINT_QA_DIR="$PWD/artifacts/worksheet-qa" node tests/kanji-study.browser.cjs
+      - name: Verify physical PDF pages, per-page titles and credits
+        run: |
+          set -euo pipefail
+          for f in artifacts/batch/*.pdf; do
+            pdfinfo "$f" > "${f%.pdf}.info.txt"
+            pdftotext -layout "$f" "${f%.pdf}.txt"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for name, n in [('sample',3),('max',12)]:
+              p=Path('artifacts/batch')/name
+              info=p.with_suffix('.info.txt').read_text()
+              import re
+              assert int(re.search(r'^Pages:\s+(\d+)',info,re.M)[1])==2*n,info
+              assert re.search(r'^Page size:.*\(A4\)',info,re.M),info
+              pages=[s for s in p.with_suffix('.txt').read_text().split('\f') if s.strip()]
+              assert len(pages)==2*n
+              assert all('B48-STROKE' in s and 'CC BY-SA' in s for s in pages)
+              assert all('名前' in s for s in pages[:n])
+              assert all('指導・確認用' in s for s in pages[n:])
+              print(name, len(pages),'pages; ordering, title and credit verified')
+          PY
+      - name: Verify two-page ending worksheet
+        run: |
+          set -euo pipefail
+          pdfinfo artifacts/endings/wood-mono.pdf | tee artifacts/endings/wood-mono.info.txt
+          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Pages:[[:space:]]+2$'
+          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Page size:.*\(A4\)'
+          pdftotext -layout artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono.txt
+          pdftoppm -r 150 -png artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono
+      - name: Verify comparison worksheet
+        run: |
+          set -euo pipefail
+          pdfinfo artifacts/comparison/compare-mono.pdf | tee artifacts/comparison/compare-mono.info.txt
+          pdfinfo artifacts/comparison/compare-mono.pdf | grep -E '^Pages:[[:space:]]+2$'
+          pdfinfo artifacts/comparison/compare-mono.pdf | grep -E '^Page size:.*\(A4\)'
+          pdftotext -layout artifacts/comparison/compare-mono.pdf artifacts/comparison/compare-mono.txt
+          pdftoppm -r 150 -png artifacts/comparison/compare-mono.pdf artifacts/comparison/compare-mono
+      - name: Verify grade 1 comparison worksheet
+        run: |
+          set -euo pipefail
+          pdfinfo artifacts/catalogue/grade1-comparison.pdf | tee artifacts/catalogue/grade1-comparison.info.txt
+          pdfinfo artifacts/catalogue/grade1-comparison.pdf | grep -E '^Pages:[[:space:]]+14$'
+          pdfinfo artifacts/catalogue/grade1-comparison.pdf | grep -E '^Page size:.*\(A4\)'
+          pdftotext -layout artifacts/catalogue/grade1-comparison.pdf artifacts/catalogue/grade1-comparison.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          text=Path("artifacts/catalogue/grade1-comparison.txt").read_text()
+          pages=[p for p in text.split("\f") if p.strip()]
+          assert len(pages)==14
+          assert all("名前" in p for p in pages[:7])
+          assert all("指導・確認用" in p for p in pages[7:])
+          assert all("B48-STROKE" in p and "CC BY-SA" in p for p in pages)
+          print("All 14 pages: order, title and credit verified.")
+          PY
+      - name: Build review preview only
+        run: |
+          mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
+          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
+          cp data/kanjivg/strokes.json data/kanjivg/components.json data/kanjivg/NOTICE.md artifacts/preview/data/kanjivg/
+          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/preview/data/joyo/
+          cp README.md artifacts/preview/
+          printf 'Local preview: python -m http.server 8000 ; open http://localhost:8000/kanji-study.html\n' > artifacts/preview/START.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-batch-review
+          path: artifacts/batch/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-writing-review
+          path: artifacts/writing/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-direction-review
+          path: artifacts/direction/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-endings-review
+          path: artifacts/endings/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-comparison-review
+          path: artifacts/comparison/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-catalogue-review
+          path: artifacts/catalogue/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v057-full-preview
+          path: artifacts/preview/
+          retention-days: 14
