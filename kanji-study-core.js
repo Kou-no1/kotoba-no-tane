@@ -33,6 +33,22 @@ const KanjiStudyCore=(()=>{
   const keys=new Set(matches.flatMap(w=>Array.from(w.w).filter(k=>curriculum.has(k))));
   return {matches,keys};
  }
+ // The Joyo table is an independent source; it does not assign school stages.
+ const joyoUrl="https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/joyokanjisakuin/index.html";
+ function validateReadings(data,curriculum){
+  const s=data?.source,records=data?.characters;
+  if(data?.schemaVersion!==1||data.expectedCount!==1026||s?.url!==joyoUrl||s.edition!=="2010-11-30"||s.stage!=="not-assigned"||s.sourceCount!==2136||!(/^[a-f0-9]{64}$/.test(s.sha256))||!records||typeof records!=="object"||Array.isArray(records)||Object.keys(records).length!==1026||curriculum.size!==1026)throw Error("音訓データの形式が異なります。");
+  for(const [k,g] of curriculum){
+   const r=records[k];if(!r||r.grade!==g||!Array.isArray(r.on)||!Array.isArray(r.kun)||r.on.length+r.kun.length<1||new Set([...r.on,...r.kun]).size!==r.on.length+r.kun.length||r.on.some(v=>typeof v!=="string"||!/^[ァ-ヺー]+$/.test(v))||r.kun.some(v=>typeof v!=="string"||!/^[ぁ-ゖー]+$/.test(v)))throw Error("音訓データに不整合があります："+k);
+  }
+  return data;
+ }
+ function readingLookup(data,query,kind="both"){
+  const q=normalizeReading(query);
+  if(!q||!data||!/^[ぁ-ゖー]+$/.test(q))return new Set();
+  return new Set(Object.entries(data.characters).filter(([,r])=>
+   [...(kind!=="kun"?r.on:[]),...(kind!=="on"?r.kun:[])].some(v=>normalizeReading(v)===q)).map(([k])=>k));
+ }
  // Use the source's general or traditional classification, not arbitrary visible components.
  function radicalKeys(record){
   return [...new Set((record?.radicals??[]).filter(r=>r.kind==="general"||r.kind==="tradit").map(r=>r.original||r.element).filter(Boolean))];
@@ -67,6 +83,6 @@ const KanjiStudyCore=(()=>{
  function step(record,current,delta){
   return Math.max(0,Math.min(record.strokeCount,Math.trunc(Number(current)||0)+Math.trunc(Number(delta)||0)));
  }
- return {validate,list,catalogue,examples,wordLookup,radicalKeys,radicalGroups,comparisonFor,step};
+ return {validate,list,catalogue,examples,wordLookup,validateReadings,readingLookup,radicalKeys,radicalGroups,comparisonFor,step};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiStudyCore;
