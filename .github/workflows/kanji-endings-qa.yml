@@ -87,7 +87,11 @@ jobs:
         run: |
           set -euo pipefail
           pdfinfo artifacts/endings/wood-mono.pdf | tee artifacts/endings/wood-mono.info.txt
-          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Pages:[[:space:]]+2
+          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Pages:[[:space:]]+2$'
+          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Page size:.*\(A4\)'
+          pdftotext -layout artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono.txt
+          pdftoppm -r 150 -png artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono
+      - name: Build review preview only
         run: |
           mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
           for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
@@ -126,43 +130,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: kotoba-v055-full-preview
-          path: artifacts/preview/
-          retention-days: 14
-
-          pdfinfo artifacts/endings/wood-mono.pdf | grep -E '^Page size:.*\(A4\)'
-          pdftotext -layout artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono.txt
-          pdftoppm -r 150 -png artifacts/endings/wood-mono.pdf artifacts/endings/wood-mono
-      - name: Build review preview only
-        run: |
-          mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
-          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
-          cp data/kanjivg/strokes.json data/kanjivg/components.json data/kanjivg/NOTICE.md artifacts/preview/data/kanjivg/
-          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/preview/data/joyo/
-          cp README.md artifacts/preview/
-          printf 'Local preview: python -m http.server 8000 ; open http://localhost:8000/kanji-study.html\n' > artifacts/preview/START.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kanji-batch-review
-          path: artifacts/batch/
-          if-no-files-found: ignore
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kanji-writing-review
-          path: artifacts/writing/
-          if-no-files-found: ignore
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kanji-direction-review
-          path: artifacts/direction/
-          if-no-files-found: ignore
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kotoba-v054-full-preview
           path: artifacts/preview/
           retention-days: 14
