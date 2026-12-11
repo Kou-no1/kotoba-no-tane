@@ -14,6 +14,7 @@ async function main(){
   for(const width of [320,390,1024,1440]){
    const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
+   if(process.env.KOTOBA_ORIGINS_ASSETS!=="1")await page.route("**/data/origins/images/*.png",route=>route.fulfill({status:404,body:""}));
    await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("日"));
    await page.locator("#originContent").waitFor({state:"visible"});
    await page.locator("#selectedKanji").waitFor({state:"visible"});
