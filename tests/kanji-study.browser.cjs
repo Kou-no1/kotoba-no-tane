@@ -1,7 +1,8 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
-const root=path.resolve(__dirname,".."),full=process.env.KOTOBA_STUDY_FULL_JSON,mode=full?"full":"pilot",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
-const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=await fs.readFile(full&&pathname==="/data/kanjivg/strokes.json"?full:p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
+const root=path.resolve(__dirname,".."),pilot=process.env.KOTOBA_STUDY_PILOT==="1",
+ full=pilot?null:path.join(root,"data/kanjivg/strokes.json"),pilotFixture=path.join(root,"tests/fixtures/kanjivg-pilot.json"),mode=full?"bundled-full":"pilot-fixture",mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json"};
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname,p=path.resolve(root,"."+pathname);if(!p.startsWith(root+path.sep))throw Error("path");const body=await fs.readFile(pilot&&pathname==="/data/kanjivg/strokes.json"?pilotFixture:p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(body);}catch{res.writeHead(404);res.end();}});
 async function main(){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const browser=await chromium.launch({headless:true}),origin="http://127.0.0.1:"+server.address().port;
@@ -11,6 +12,8 @@ async function main(){
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("海"));
    await page.locator('[data-kanji="海"]').click();
+   assert.match(await page.locator("#dataStatus").textContent(),full?/1,026 \/ 1,026字.*全件/:/12 \/ 1,026字.*一部データ/);
+   assert.equal(await page.locator("#dataOptions").isVisible(),!full);
    assert.equal(await page.locator("#strokeCount").textContent(),"9画");
    assert.match(await page.locator("#radical").textContent(),/氵/);
    assert.ok(await page.locator("#comparePanel").isVisible());
@@ -299,7 +302,7 @@ async function main(){
     await fs.writeFile(path.join(qa,"max-strokes-mono.pdf"),await p.pdf({preferCSSPageSize:true,printBackground:true}));await p.close();
    }
    const page=await browser.newPage();
-   await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({path:path.join(root,"data/kanjivg/strokes.json"),contentType:"application/json"}));
+   await page.route("**/data/kanjivg/strokes.json",route=>route.fulfill({path:pilotFixture,contentType:"application/json"}));
    await page.goto(origin+"/kanji-study.html?kanji="+encodeURIComponent("慣"));
    await page.locator('[data-kanji="慣"]').click();
    assert.equal(await page.locator("#strokeUnavailable").isVisible(),true);

@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");
 const {makeDataset,parseKanjiSVG}=require("../scripts/import-kanjivg.cjs"),C=require("../kanji-study-core.js");
-const data=JSON.parse(fs.readFileSync(path.join(root,"data/kanjivg/strokes.json"),"utf8"));
+const data=JSON.parse(fs.readFileSync(path.join(root,"tests/fixtures/kanjivg-pilot.json"),"utf8"));
 const rebuilt=makeDataset(path.join(root,"data/kanjivg/pilot-source"),path.join(root,"kotoba-core.js"),true);
 assert.deepEqual(rebuilt.source,data.source);
 assert.deepEqual(rebuilt.characters,data.characters);
