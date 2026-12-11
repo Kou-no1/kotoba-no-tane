@@ -15,6 +15,30 @@ const KanjiOrigins=(()=>{
  function mount({curriculum,onNavigate=()=>{}}){
   const $=id=>document.getElementById(id);
   let catalogue=null,strokes=null,selected="",active="",revealed=false,loading=true;
+  const viewed=new Set();
+  // Session-only observation progress; neither a score nor a mastery assessment.
+  const progress=document.createElement("p");progress.id="originProgress";progress.className="note";progress.setAttribute("role","status");
+  $("originChoices").after(progress);
+  const navigation=document.createElement("div");navigation.className="choices";navigation.setAttribute("role","group");navigation.setAttribute("aria-label","成り立ち教材を順番に見る");
+  const previous=document.createElement("button"),next=document.createElement("button");
+  previous.type=next.type="button";previous.id="originPrevious";next.id="originNext";previous.textContent="← 前の漢字";next.textContent="つぎの漢字 →";
+  navigation.append(previous,next);$("originAnswer").after(navigation);
+  function syncProgress(){
+   if(!catalogue)return;
+   const index=catalogue.entries.findIndex(r=>r.kanji===active);
+   progress.textContent=(index+1)+" / "+catalogue.entries.length+"字目　・　見た漢字 "+viewed.size+" / "+catalogue.entries.length+"字"+(viewed.size===catalogue.entries.length?"　全部の説明を見たね！":"");
+   previous.disabled=index<=0;next.disabled=index<0||index>=catalogue.entries.length-1;
+  }
+  function choose(k){if(!find(catalogue,k))return;active=k;revealed=false;render();}
+  function step(delta){
+   if(!catalogue)return;const index=catalogue.entries.findIndex(r=>r.kanji===active);
+   const target=catalogue.entries[index+delta];if(!target)return;
+   choose(target.kanji);
+   // Keep keyboard focus on the control when possible, or the selected character at the boundary.
+   const control=delta>0?next:previous;
+   if(control.disabled)$("originChoices").querySelector('[data-origin-kanji="'+active+'"]')?.focus();
+  }
+  previous.addEventListener("click",()=>step(-1));next.addEventListener("click",()=>step(1));
   function el(tag,value,cls){const e=document.createElement(tag);e.textContent=value??"";if(cls)e.className=cls;return e;}
   function renderScene(r){
    const question=$("originSceneQuestion"),status=$("originSceneStatus");
@@ -38,9 +62,10 @@ const KanjiOrigins=(()=>{
    if(!find(catalogue,active))active=catalogue.entries[0].kanji;
    $("originChoices").replaceChildren(...catalogue.entries.map(r=>{
     const b=el("button",r.kanji);b.type="button";b.dataset.originKanji=r.kanji;b.setAttribute("aria-label",r.kanji+"の成り立ち");b.setAttribute("aria-pressed",String(active===r.kanji));
-    b.addEventListener("click",()=>{active=r.kanji;revealed=false;render();$("originChoices").querySelector('[data-origin-kanji="'+active+'"]')?.focus();});return b;
+    b.addEventListener("click",()=>{choose(r.kanji);$("originChoices").querySelector('[data-origin-kanji="'+active+'"]')?.focus();});return b;
    }));
    const r=find(catalogue,active);
+   syncProgress();
    $("originTitle").textContent=r.kanji+"の成り立ち";
    $("originModern").textContent="";
    const model=strokes?.characters[active];
@@ -67,7 +92,7 @@ const KanjiOrigins=(()=>{
    $("originOpenStudy").textContent=active+"の筆順を学ぶ";
   }
   $("originReveal").addEventListener("click",()=>{
-   if(!catalogue)return;revealed=!revealed;renderScene(find(catalogue,active));
+   if(!catalogue)return;revealed=!revealed;if(revealed)viewed.add(active);syncProgress();renderScene(find(catalogue,active));
    $("originAnswer").hidden=!revealed;$("originReveal").setAttribute("aria-expanded",String(revealed));$("originReveal").textContent=revealed?"説明をかくす":"何の形からできたか見る";
   });
   $("originOpenStudy").addEventListener("click",()=>{if(find(catalogue,active))onNavigate(active);});
@@ -76,7 +101,7 @@ const KanjiOrigins=(()=>{
    catch{catalogue=null;}finally{loading=false;render();}
   }
   load();
-  return {select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k)){active=k;revealed=false;}render();}};
+  return {select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed){revealed=false;if(find(catalogue,k))active=k;}render();}};
  }
  return {validate,find,mount};
 })();
