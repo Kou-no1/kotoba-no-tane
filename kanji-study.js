@@ -5,6 +5,7 @@
  const writing=KanjiWriting.mount();
  const endings=KanjiEndings.mount({onNavigate:(k,n)=>{stop();setSearchMode("kanji",false);$("query").value=k;setGrade(0);position=C.step(record(),0,n);render();$("strokePanel").scrollIntoView({block:"start"});$("directionToggle").focus({preventScroll:true});}});
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
+ const origins=KanjiOrigins.mount({curriculum,onNavigate:k=>{stop();setSearchMode("kanji",false);$("query").value=k;setGrade(0);$("strokePanel").scrollIntoView({block:"start"});}});
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
  let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
  let batchItems=[],batchMode="student",batchTone="color",showDirection=true,compareGrade=1;
@@ -276,7 +277,7 @@
   updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
-  updateStudyNav();render();renderReadings();renderWords();renderCompare();components.select(k);writing.select(k,r);endings.select(k,data);
+  updateStudyNav();render();renderReadings();renderWords();renderCompare();components.select(k);writing.select(k,r);endings.select(k,data);origins.select(k,data);
  }
  function updateStudyNav(){
   const index=currentKeys.indexOf(selected);$("studyIndex").textContent=index<0?"":(index+1)+" / "+currentKeys.length+"字";
@@ -306,7 +307,7 @@
   $("listCount").textContent=keys.length+"字（点線は筆順データ未読込）";
   $("pageLabel").textContent=(keys.length?page+1:0)+" / "+(keys.length?last+1:0);
   $("pagePrev").disabled=page===0;$("pageNext").disabled=page>=last;
-  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;components.select("");writing.select("",null);endings.select("",data);return;}
+  if(!shown.length){selected="";$("study").hidden=true;$("wordPanel").hidden=true;$("comparePanel").hidden=true;components.select("");writing.select("",null);endings.select("",data);origins.select("",data);return;}
   choose(shown.includes(preferred)?preferred:shown.includes(selected)?selected:shown[0]);
  }
  function setGrade(g){
