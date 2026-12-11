@@ -1,0 +1,73 @@
+name: Kanji components QA (development only)
+on:
+  push:
+    branches: ['feature/kanji-study-v050']
+    paths:
+      - '.github/workflows/kanji-components-qa.yml'
+      - 'scripts/import-kanjivg-components.py'
+      - 'kanji-study*'
+      - 'tests/kanji-study*'
+      - 'data/kanjivg/**'
+      - 'data/joyo/**'
+permissions:
+  contents: read
+concurrency:
+  group: kanji-components-qa
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/kanji-study-v050'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and verify component groups
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p artifacts/components
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/KanjiVG/kanjivg/releases/download/r20250816/kanjivg-20250816-main.zip' -o "$work/source.zip"
+          echo "69a2944ec1183086fdee5ba9c1f48bc306b867480a95b2f337f3203bf50689a3  $work/source.zip" | sha256sum -c -
+          unzip -q "$work/source.zip" -d "$work/source"
+          python3 scripts/import-kanjivg-components.py "$work/source" data/kanjivg/strokes.json data/kanjivg/components.json | tee artifacts/components/import-report.json
+          node --check kanji-study-components.js
+          node --check kanji-study.js
+          node tests/kanji-study-components.test.cjs | tee artifacts/components/test-report.json
+          node tests/kanji-study.test.cjs
+          node tests/kanji-study-readings.test.cjs
+          echo 'b4cc0002381939ca0e8624e8261cdbdb2846219e6d947224a1abcf011e986e0d  data/joyo/readings.json' | sha256sum -c -
+          cp data/kanjivg/components.json data/kanjivg/NOTICE.md artifacts/components/
+      - name: Browser QA and earlier learning-mode regression
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          KOTOBA_COMPONENT_QA_DIR="$PWD/artifacts/components/screens" node tests/kanji-study-components.browser.cjs
+          node tests/kanji-study-readings.browser.cjs
+          KOTOBA_STUDY_BUNDLED=1 node tests/kanji-study.browser.cjs
+      - name: Build preview only
+        run: |
+          mkdir -p artifacts/preview/data/kanjivg artifacts/preview/data/joyo
+          for f in *.html *.js *.css *.svg; do cp "$f" artifacts/preview/; done
+          cp data/kanjivg/strokes.json data/kanjivg/components.json data/kanjivg/NOTICE.md artifacts/preview/data/kanjivg/
+          cp data/joyo/readings.json data/joyo/NOTICE.md artifacts/preview/data/joyo/
+          cp README.md artifacts/preview/
+          printf 'Local preview: python -m http.server 8000 ; open http://localhost:8000/kanji-study.html\n' > artifacts/preview/START.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kanji-components-review
+          path: artifacts/components/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v050-full-preview
+          path: artifacts/preview/
+          retention-days: 14
