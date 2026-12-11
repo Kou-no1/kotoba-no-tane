@@ -26,6 +26,18 @@ const staticFiles=[
  "data/origins/assets-lock.json",
  "data/origins/catalogue.json",
  "data/origins/collection-02.json",
+ "data/origins/collection-02-assets-lock.json",
+ "data/origins/collection-02/image-report.json",
+ "data/origins/collection-02/images/tree.png",
+ "data/origins/collection-02/images/water.png",
+ "data/origins/collection-02/images/person.png",
+ "data/origins/collection-02/images/eye.png",
+ "data/origins/collection-02/images/mouth.png",
+ "data/origins/collection-02/originals/tree.svg",
+ "data/origins/collection-02/originals/water.svg",
+ "data/origins/collection-02/originals/person.svg",
+ "data/origins/collection-02/originals/eye.svg",
+ "data/origins/collection-02/originals/mouth.svg",
  "data/origins/image-report.json",
  "data/origins/scenes-lock.json",
  "data/origins/images/sun.png",
@@ -80,6 +92,22 @@ function counts(dir){
  const origins=originCore.validate(json("data/origins/catalogue.json"),ctx.gradeMap);
  const second=originCore.validateSecond(json("data/origins/collection-02.json"),ctx.gradeMap);
  assert.equal(new Set([...origins.entries,...second.entries].map(r=>r.kanji)).size,10);
+ const lock02=json("data/origins/collection-02-assets-lock.json"),base02="data/origins/collection-02/";
+ const report02=json(base02+"image-report.json");
+ assert.equal(lock02.schemaVersion,1);assert.equal(lock02.collectionId,"02");
+ assert.equal(sha(get(base02+"image-report.json")),lock02.reportSha256);
+ assert.equal(lock02.entries.length,5);assert.equal(report02.length,5);
+ for(const [i,r] of lock02.entries.entries()){
+  const e=second.entries[i],m=report02[i],raw=get(base02+"originals/"+r.id+".svg"),png=get(base02+"images/"+r.id+".png");
+  assert.equal(r.kanji,e.kanji);assert.equal(r.id,e.id);assert.equal(m.kanji,e.kanji);
+  assert.equal(m.sourceRevision,r.revision);assert.equal(m.sourceUploader,e.asset.author);
+  assert.equal(m.sourcePage,e.asset.page);assert.equal(m.license,e.asset.license);
+  assert.equal(m.sourceSHA1,r.sourceSHA1);assert.equal(m.sourceSHA256,r.sourceSHA256);assert.equal(m.rasterSHA256,r.rasterSHA256);
+  assert.equal(crypto.createHash("sha1").update(raw).digest("hex"),r.sourceSHA1);
+  assert.equal(sha(raw),r.sourceSHA256);assert.equal(sha(png),r.rasterSHA256);
+  assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16),600);assert.equal(png.readUInt32BE(20),600);
+ }
  const lock=json("data/origins/assets-lock.json"),scenes=json("data/origins/scenes-lock.json");
  assert.equal(sha(get("data/origins/catalogue.json")),lock.catalogueSha256);
  assert.equal(sha(get("data/origins/image-report.json")),lock.reportSha256);
@@ -89,8 +117,8 @@ function counts(dir){
   assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
  }
  for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
- result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length,originExplanations:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length};
- assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5,originExplanations:10,originReviewCharacters:5});
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5});
  return result;
 }
 function checkLinks(dir){

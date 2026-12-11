@@ -22,7 +22,8 @@ async function main(){
     await p.locator('[data-origin-kanji="'+k+'"]').click();
     assert.equal(await p.locator("#originTitle").textContent(),k+"の成り立ち");
     assert.ok(await p.locator("#originAnswer").isHidden());
-    assert.match(await p.locator("#originImageStatus").textContent(),/準備中/);
+    await p.locator("#originAncient img").waitFor({state:"visible"});
+    assert.deepEqual(await p.locator("#originAncient img").evaluate(e=>[e.naturalWidth,e.naturalHeight]),[600,600]);
     await p.locator("#originReveal").click();
     assert.ok(await p.locator("#originAnswer").isVisible());
     assert.ok(await p.locator("#originSceneImage").isHidden());
@@ -31,7 +32,7 @@ async function main(){
     if(k==="木")assert.match(await p.locator("#originAssetCredit").textContent(),/Yug/);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    }
-   assert.equal(requests.filter(u=>/\/(images|scenes)\/(tree|water|person|eye|mouth)\./.test(u)).length,0,"Do not request unavailable review assets");
+   assert.equal(requests.filter(u=>/\/scenes\/(tree|water|person|eye|mouth)\./.test(u)).length,0,"Do not request unavailable scene assets");
    if(out&&width===390)await p.locator("#originPanel").screenshot({path:path.join(out,"collection02-mobile.png")});
    await p.locator("#originOpenStudy").click();assert.equal(await p.locator("#selectedKanji").textContent(),"口");
    assert.equal(await p.locator("#originPack02").getAttribute("aria-pressed"),"true");
@@ -48,6 +49,10 @@ async function main(){
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.deepEqual(errors,[]);await p.close();
   }
+  const noGlyph=await browser.newPage();await noGlyph.route("**/collection-02/images/tree.png",r=>r.fulfill({status:404,body:""}));
+  await noGlyph.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("木"));
+  await noGlyph.waitForFunction(()=>document.getElementById("originPack02").getAttribute("aria-pressed")==="true"&&document.getElementById("originImageStatus").textContent.includes("同梱画像がありません"));
+  await noGlyph.locator("#originReveal").click();assert.ok(await noGlyph.locator("#originAnswer").isVisible());assert.ok(await noGlyph.locator("#originWorkControls").isHidden());await noGlyph.close();
   const missing=await browser.newPage();
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));

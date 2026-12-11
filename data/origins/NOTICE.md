@@ -26,4 +26,4 @@ GPT Imagesで制作した水彩画の学習用イメージ図（太陽、欠け�
 
 木・水・人・目・口の5字は香港中文大学「漢語多功能字庫」の個別解説を参照して独自の児童向け解説を用意した。原典の本文や図は転載しない。古字形の候補は Wikimedia Commons の古文字描き起こしを選び、個別ページの固定版、原本URL、投稿者、利用条件を collection-02.json に記録した。木はYug（public domain ancient script）、他4字はWargaz（CC0またはpublic domainの表記）。
 
-第2集は説明と出典を表示するレビュー段階であり、古字形PNG・GPT Imagesによる情景の実画像・印刷ワークは未同梱。原本の取得・ハッシュ照合・画像の目視確認を経てから別途反映する。第1集の catalogue.json、assets-lock.json、image-report.json、scenes-lock.json と画像は変更しない。
+第2集の古字形5字は原本取得、版・投稿者・ハッシュ照合、PNG 600×600pxの目視確認を完了し、collection-02/ に原SVG・PNG・出典台帳を同梱。collection-02-assets-lock.jsonに固定ハッシュを記録。CI 48738655131 の成果物を取得し、別のプログラムで原本・PNGのハッシュを再照合した。情景イラストと第2集の印刷ワークは未制作。説明の専門家による監修は未実施。第1集の catalogue.json、assets-lock.json、image-report.json、scenes-lock.json と画像は変更しない。

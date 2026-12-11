@@ -53,11 +53,11 @@ const KanjiOrigins=(()=>{
    const set=current();
    $("originContent").hidden=!catalogue;
    $("originStatus").textContent=loading?"資料を読み込んでいます。":!catalogue?"成り立ちの資料を読み込めませんでした。筆順などはそのまま使えます。":find(catalogue,selected)||find(second,selected)?"この漢字の成り立ちを学べます。":"現在の漢字の個別解説は未収録です。収録済みの漢字から選べます。";
-   $("originCollectionCount").textContent=second?"10字の解説・画像完成5字":"5字の成り立ち教材";
+   $("originCollectionCount").textContent=second?"古字形・解説10字／情景5字":"5字の成り立ち教材";
    $("originPack02").disabled=!second;
    $("originPack02").textContent=secondLoading?"第2集 読み込み中":second?"第2集 身近な形":"第2集 未読込";
    for(const id of ["01","02"])$("originPack"+id).setAttribute("aria-pressed",String(pack===id));
-   $("originPackStatus").textContent=pack==="02"?"第2集は解説と出典を先行収録しています。古字形・情景の画像は準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
+   $("originPackStatus").textContent=pack==="02"?"第2集：古字形と解説を収録。情景イラスト・印刷ワークは準備中です。":"第1集：画像・解説・印刷ワークが利用できます。";
    $("originWorkControls").hidden=pack!=="01";
    $("originWorkPending").hidden=pack!=="02";
    if(!catalogue||!set)return;
@@ -80,7 +80,7 @@ const KanjiOrigins=(()=>{
    $("originImageStatus").hidden=false;$("originImageStatus").textContent="古い字形の画像を読み込んでいます。";
    img.addEventListener("load",()=>{if(img.isConnected){img.hidden=false;$("originImageStatus").hidden=true;}});
    img.addEventListener("error",()=>{if(img.isConnected){img.hidden=true;$("originImageStatus").hidden=false;$("originImageStatus").textContent="同梱画像がありません。下の出典から古い字形を確認できます。";}});
-   if(pack==="01"){img.src="./data/origins/images/"+r.id+".png";}else{$("originImageStatus").textContent="古字形は出典リンクで確認できます。同梱画像は準備中です。";}
+   img.src=(pack==="02"?"./data/origins/collection-02/images/":"./data/origins/images/")+r.id+".png";
    renderScene(r);
    $("originPrompt").textContent=r.prompt;
    $("originMotif").textContent="もとになった形："+r.motif;

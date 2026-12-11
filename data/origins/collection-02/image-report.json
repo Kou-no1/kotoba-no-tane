@@ -1,0 +1,67 @@
+[
+  {
+    "kanji": "木",
+    "file": "木-oracle.svg",
+    "sourceRevision": "2007-04-10T16:09:24Z",
+    "resolvedUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/%E6%9C%A8-oracle.svg",
+    "apiUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/%E6%9C%A8-oracle.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUploader": "Yug",
+    "sourceSHA1": "d97f2cd67316e2c49bcab91980e889db9393d9bb",
+    "sourceSHA256": "0aca5417d0d08868ec1b73b577e1adce36480405dd317f5a194a0f934b7b1c7a",
+    "rasterSHA256": "1bc7d946a3b9fa0ee6f3f34ec30a8447ba4c01c65b2b243cb840b31f30fa547d",
+    "license": "Public domain (ancient script)",
+    "sourcePage": "https://commons.wikimedia.org/w/index.php?title=File:%E6%9C%A8-oracle.svg&oldid=1151497772"
+  },
+  {
+    "kanji": "水",
+    "file": "水-oracle.svg",
+    "sourceRevision": "2018-06-05T21:48:38Z",
+    "resolvedUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/%E6%B0%B4-oracle.svg",
+    "apiUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/%E6%B0%B4-oracle.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUploader": "Wargaz",
+    "sourceSHA1": "af3aeea4af7d5ceea974ea31c33a8205084b9d97",
+    "sourceSHA256": "99eeea8d28a2407d8ac9ec484eb58857259c697caf891364f6ef9d995c8e5e18",
+    "rasterSHA256": "e8e71a1279c9cb369990f24f3ca9e37c1cee8d63f7b9ed93bf305f4161d736ea",
+    "license": "CC0 1.0 / public domain",
+    "sourcePage": "https://commons.wikimedia.org/w/index.php?title=File:%E6%B0%B4-oracle.svg&oldid=453257122"
+  },
+  {
+    "kanji": "人",
+    "file": "人-oracle.svg",
+    "sourceRevision": "2018-06-05T16:44:28Z",
+    "resolvedUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cd/%E4%BA%BA-oracle.svg",
+    "apiUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cd/%E4%BA%BA-oracle.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUploader": "Wargaz",
+    "sourceSHA1": "a4fc27bf679272792446036009dda6a46697885d",
+    "sourceSHA256": "1a9a6d7381c638355756b11d6784c9400ec47f64510e80327ed99406c6222843",
+    "rasterSHA256": "6cbb915f6ec7a1c4e2805b9eed4a754fdfd807dc909e80de06362384f4cb72b4",
+    "license": "CC0 1.0 / public domain",
+    "sourcePage": "https://commons.wikimedia.org/w/index.php?title=File:%E4%BA%BA-oracle.svg&oldid=453254846"
+  },
+  {
+    "kanji": "目",
+    "file": "目-oracle.svg",
+    "sourceRevision": "2018-05-14T02:09:50Z",
+    "resolvedUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a7/%E7%9B%AE-oracle.svg",
+    "apiUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a7/%E7%9B%AE-oracle.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUploader": "Wargaz",
+    "sourceSHA1": "259202ae0c8434975d5c987d86647825e085ee3b",
+    "sourceSHA256": "2e6a81248b96f215e5e21beea185767455c7a5efd74a9b91c979d5272a587a21",
+    "rasterSHA256": "f56e4f79f5a0732fd12b079190baa20c6ef420a71396c8352e6fbb5f4f09cf38",
+    "license": "CC0 1.0 / public domain",
+    "sourcePage": "https://commons.wikimedia.org/w/index.php?title=File:%E7%9B%AE-oracle.svg&oldid=894087468"
+  },
+  {
+    "kanji": "口",
+    "file": "口-oracle.svg",
+    "sourceRevision": "2018-05-20T18:21:33Z",
+    "resolvedUrl": "https://upload.wikimedia.org/wikipedia/commons/9/99/%E5%8F%A3-oracle.svg",
+    "apiUrl": "https://upload.wikimedia.org/wikipedia/commons/9/99/%E5%8F%A3-oracle.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUploader": "Wargaz",
+    "sourceSHA1": "12517c4b27b91cd242a7254dd24a415f6b9995ed",
+    "sourceSHA256": "7564f8278e39d8c9843247525f96a84dcdd6468a72517b980d8aa8329825e048",
+    "rasterSHA256": "5381a945d66dae4f6880e451409f2a1b7ea3fcddf5503d89066a2bcd6e822f8e",
+    "license": "CC0 1.0 / public domain",
+    "sourcePage": "https://commons.wikimedia.org/w/index.php?title=File:%E5%8F%A3-oracle.svg&oldid=453255727"
+  }
+]

@@ -126,26 +126,3 @@ jobs:
           path: artifacts/full-preview/
           retention-days: 14
 
-  collection-02-asset-review:
-    if: github.ref == 'refs/heads/feature/kanji-library-v066-origin-collection'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Install SVG rasterizer
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
-      - name: Retrieve pinned glyph versions and verify source identity
-        run: |
-          set -euo pipefail
-          python3 scripts/review-origin-collection-02.py artifacts/origin-collection-02
-          git diff --exit-code -- data/origins/
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: origin-collection-02-unapproved-image-review
-          path: artifacts/origin-collection-02/
-          if-no-files-found: ignore
-          retention-days: 14
