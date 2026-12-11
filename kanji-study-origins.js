@@ -17,18 +17,18 @@ const KanjiOrigins=(()=>{
   let catalogue=null,strokes=null,selected="",active="",revealed=false,loading=true;
   function el(tag,value,cls){const e=document.createElement(tag);e.textContent=value??"";if(cls)e.className=cls;return e;}
   function renderScene(r){
-   const img=$("originSceneImage"),question=$("originSceneQuestion"),status=$("originSceneStatus");
-   // Cancel stale handlers before changing a character. The artwork is illustrative only.
-   img.onload=img.onerror=null;img.hidden=true;img.removeAttribute("src");img.alt="";
+   const question=$("originSceneQuestion"),status=$("originSceneStatus");
+   // Replace the element to prevent late load/error events from a previous character.
+   const img=el("img");img.id="originSceneImage";img.width=508;img.height=508;img.hidden=true;img.alt="";
+   $("originSceneImage").replaceWith(img);
    question.hidden=revealed;status.hidden=true;
    $("originSceneCaption").textContent=revealed?"学習用イメージ図（GPT Images）":"答えを開いてイメージ図を見よう";
    if(!revealed)return;
-   const token=r.id;
    status.hidden=false;status.textContent="イメージ図を読み込んでいます。";
    img.alt=r.motif+"を描いた学習用イメージ図";
-   img.onload=()=>{if(active!==r.kanji||!revealed||img.dataset.sceneId!==token)return;img.hidden=false;status.hidden=true;};
-   img.onerror=()=>{if(active!==r.kanji||!revealed||img.dataset.sceneId!==token)return;img.hidden=true;status.hidden=false;status.textContent="イメージ図は未同梱です。下の説明を読もう。";};
-   img.dataset.sceneId=token;
+   img.dataset.sceneId=r.id;
+   img.onload=()=>{if(!img.isConnected)return;img.hidden=false;status.hidden=true;};
+   img.onerror=()=>{if(!img.isConnected)return;img.hidden=true;status.hidden=false;status.textContent="イメージ図は未同梱です。下の説明を読もう。";};
    img.src="./data/origins/scenes/"+r.id+".webp";
   }
   function render(){
