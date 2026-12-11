@@ -11,3 +11,5 @@ strokes.json is a derivative dataset: stroke paths, stroke types and radical ann
 Version: r20250816 (stable release selected; no automatic latest update).
 Full source archive: https://github.com/KanjiVG/kanjivg/releases/download/r20250816/kanjivg-20250816-main.zip
 SHA-256: 69a2944ec1183086fdee5ba9c1f48bc306b867480a95b2f337f3203bf50689a3
+
+`components.json` is a derivative of the same pinned KanjiVG SVGs: original top-level stroke group membership and general/traditional radical stroke membership are extracted, linked by original stroke numbers, and rendered with added colour, labels and focus controls. CC BY-SA 3.0 applies to this derived data as well. The groupings describe the source's graphical structure; they do not establish meanings, etymology, or school-required classifications.
