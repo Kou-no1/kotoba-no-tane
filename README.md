@@ -1,7 +1,10 @@
-# ことばのたね — 漢字・熟語プリント / テストメーカー v0.45
+# ことばのたね — 漢字・熟語プリント / テストメーカー v0.63
 
 まなびたねの漢字・語彙学習教材。ログイン不要の静的Webアプリです。
 
+- `kanji-home.html` 学年・目的から選ぶ総合入口
+- `kanji-study.html` 全教育漢字1,026字の筆順・熟語・書字ワーク
+- `kanji-contrast.html` 同音異義語・同訓異字の使い分け（24組52語・104場面）
 - `index.html` 練習プリント（従来のなぞり・学習ノート・語彙一覧など）
 - `test.html` 漢字テストメーカー（10問・50問・1〜100問）
 - `kotoba-core.js` 共通の教育漢字・教材語彙・辞書検索
@@ -30,11 +33,11 @@
 
 ## GitHub Pages / 配置
 
-Settings → Pages → Build and deployment → Deploy from a branch → main / (root) を選択。別ホスティングでもリポジトリ内のHTML、JS、CSS、favicon.svgを同じディレクトリに配置してください（v0.8以前と異なりindex.html単体では動作しません）。
+Settings → Pages → Build and deployment → Deploy from a branch → main / (root) を選択。別ホスティングでもリポジトリ内のHTML、JS、CSS、favicon.svgと `data/kanjivg/strokes.json`・`NOTICE.md` を相対パスのまま配置してください（v0.8以前と異なりindex.html単体では動作しません）。
 
 ## 学年・データ・出典
 
-平成29年告示・2020年度全面実施の教育漢字1026字（80/160/200/202/193/191）。共通の教材語彙1,522件（表記・読みの組み合わせ、重複IDなし）。全1,026字に配当学年までの漢字で構成された書き取り候補が1語以上あります。学年・教科・文字数・対象漢字の組み合わせによっては不足することがあります。
+平成29年告示・2020年度全面実施の教育漢字1026字（80/160/200/202/193/191）。共通の教材語彙4,812件（表記・読みの組み合わせ、重複IDなし）、文章例4,807件。全1,026字に配当学年までの漢字で構成された書き取り候補が1語以上あります。学年・教科・文字数・対象漢字の組み合わせによっては不足することがあります。
 出典：文部科学省 https://www.mext.go.jp/a_menu/shotou/new-cs/1384661.htm
 
 外部辞書は対象漢字を kanjiapi.dev へ送信して取得します。テスト側は辞書候補を自動出題せず、手動選択時の読み問題に利用します。意味・文脈を自作語彙として登録できます。Dictionary data: https://kanjiapi.dev/ (JMdict / KANJIDIC). These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence. https://www.edrdg.org/edrdg/licence.html / https://creativecommons.org/licenses/by-sa/4.0/ .
@@ -427,3 +430,9 @@ GitHub Actions の Kotoba QA は main への push とプルリクエストで、
 - 全24組に保護者・先生向けの指導メモを追加。小数・電気回路・消化・気管・衛星など5組では関連する学習内容を確認して取り組むよう案内。漢字配当と教科の学習時期を区別する。児童用問題や解答前のクイズに指導メモを表示しない。解説用紙には掲載する。
 - scripts/contrast-review.cjs が104場面の安定ID、内容ハッシュ、正答文、誤答候補を入れた文、指導メモ、未承認の教員確認欄付きCSV・JSONを出力。配当・選択肢・重複を構造検査し、教員による承認と区別する。確認用台帳は公開候補に含めない。
 - 最新版CI、改訂後PDF目視、教材の教員個別承認、実機印刷は未確認。main・公開・保存データ・販売は変更なし。
+
+## v0.63 本番反映用の整備（2026-12-11）
+
+- ユーザーから公開指示。公開候補 ad99db6aa8c2b0295ae129c82dd687aa1bc8ccb7 の Kotoba QA 48718761903 と Kanji study QA 48718762002 は成功。全1,026字の筆順データは直接同梱。
+- 既存入口・保存キーを維持し、公開向けの表示とローカルJS/CSSのキャッシュ番号のみを整理。教材ロジックと教材データは検証済み候補から変更しない。旧main 8d08533c878024b901c2e23577d7b119ec59c9e2 を復旧基準として記録する。
+- 個別の教員による校閲・実機印刷・実際の配信先確認は未完了。授業に配布する前に問題と正答を確認する旨の案内を維持する。公開先の稼働確認はmain反映と別状態で扱う。販売・保存データの移行は実施しない。
