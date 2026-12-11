@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),C=KanjiStudyCore,ns="http://www.w3.org/2000/svg",PAGE=80,WORD_PAGE=8;
  const curriculum=gradeMap,fullHash="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
  let data=null,grade=1,selected="",position=0,timer=null,page=0,wordLimit=WORD_PAGE,wordScope="known",radicalFilter="",importBusy=false,printMode="student",printTone="color",printSize="auto";
- let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set();
+ let searchMode="kanji",wordMode="study",currentKeys=[],revealedWords=new Set(),readingData=null;
  const record=()=>data?.characters[selected];
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}$("play").textContent="自動再生";};
  const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",String(width));p.setAttribute("fill","none");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");return p;};
@@ -18,6 +18,16 @@
   $("stepText").textContent=position===0?"まだ書いていません（0 / "+r.strokeCount+"画）":position+" / "+r.strokeCount+"画"+(position===r.strokeCount?"　完成！":"");
   $("prev").disabled=position===0;$("next").disabled=position===r.strokeCount;$("reset").disabled=position===0;
   $("all").disabled=position===r.strokeCount;
+ }
+ function renderReadings(){
+  const r=readingData?.characters[selected];$("readingCards").hidden=!r;
+  $("readingStatus").textContent=r?"常用漢字表の読み（学校段階は未分類）":"音訓データは未読込です。原典で確認できます。";
+  for(const [id,values] of [["onReadings",r?.on],["kunReadings",r?.kun]]){
+   $(id).replaceChildren(...(values?.length?values.map(v=>{
+    const b=node("button",v);b.type="button";b.dataset.singleReading=v;b.setAttribute("aria-label",v+"と読む教育漢字をさがす");
+    b.addEventListener("click",()=>{setSearchMode("reading",false);$("query").value=v;setGrade(0);$("query").focus();});return b;
+   }):[node("span","本表に掲載なし","note")]));
+  }
  }
  function renderWords(){
   if(!selected){$("wordPanel").hidden=true;return;}
@@ -164,7 +174,7 @@
   updatePrintSize();
   $("sourceLink").href="https://github.com/KanjiVG/kanjivg/blob/r20250816/kanji/"+k.codePointAt(0).toString(16).padStart(5,"0")+".svg";
   for(const b of $("kanjiList").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.kanji===k));
-  updateStudyNav();render();renderWords();renderCompare();
+  updateStudyNav();render();renderReadings();renderWords();renderCompare();
  }
  function updateStudyNav(){
   const index=currentKeys.indexOf(selected);$("studyIndex").textContent=index<0?"":(index+1)+" / "+currentKeys.length+"字";
@@ -172,17 +182,21 @@
  }
  function moveKanji(delta){const index=currentKeys.indexOf(selected)+delta,k=currentKeys[index];if(!k)return;page=Math.floor(index/PAGE);choices(k);}
  function setSearchMode(mode,refresh=true){
-  searchMode=mode;$("searchKanji").setAttribute("aria-pressed",String(mode==="kanji"));$("searchWords").setAttribute("aria-pressed",String(mode==="word"));
-  $("queryLabel").textContent=mode==="word"?"ことば・読みをさがす":"漢字をさがす";$("query").placeholder=mode==="word"?"例：うみ、かいがん":"例：海";
+  if(mode==="reading"&&!readingData)return;
+  searchMode=mode;
+  for(const [id,key] of [["searchKanji","kanji"],["searchWords","word"],["searchReadings","reading"]])$(id).setAttribute("aria-pressed",String(mode===key));
+  $("queryLabel").textContent=mode==="word"?"ことば・読みをさがす":mode==="reading"?"一字の音訓をさがす（完全一致）":"漢字をさがす";$("query").placeholder=mode==="word"?"例：うみ、かいがん":mode==="reading"?"例：カイ、うみ":"例：海";
   if(refresh){page=0;choices();}
  }
  function choices(preferred=""){
   stop();renderRadicals();const q=$("query").value,lookup=searchMode==="word"&&q.trim()?C.wordLookup(builtins,q,curriculum):null;
-  const keys=C.catalogue(curriculum,grade,searchMode==="kanji"?q:"").filter(k=>(!lookup||lookup.keys.has(k))&&(!radicalFilter||C.radicalKeys(data?.characters[k]).includes(radicalFilter))),last=Math.max(0,Math.ceil(keys.length/PAGE)-1);
-  currentKeys=keys;$("wordSearchResults").hidden=searchMode!=="word";
+  const readingKeys=searchMode==="reading"&&q.trim()?C.readingLookup(readingData,q):null;
+  const keys=C.catalogue(curriculum,grade,searchMode==="kanji"?q:"").filter(k=>(!lookup||lookup.keys.has(k))&&(!readingKeys||readingKeys.has(k))&&(!radicalFilter||C.radicalKeys(data?.characters[k]).includes(radicalFilter))),last=Math.max(0,Math.ceil(keys.length/PAGE)-1);
+  currentKeys=keys;$("wordSearchResults").hidden=searchMode==="kanji";
   const eligible=lookup?lookup.matches.filter(w=>Array.from(w.w).some(k=>keys.includes(k))):[];
   $("lookupHint").textContent=lookup?"該当する教材語："+eligible.length+"語。この言葉に含まれる漢字を表示します（一字の音訓ではありません）。":"ことば全体の読みから探します。ひらがな・カタカナで入力できます。";
   $("lookupExamples").replaceChildren(...eligible.slice(0,6).map(w=>node("span",w.w+"（"+w.r+"）")));
+  if(searchMode==="reading")$("lookupHint").textContent=q.trim()?"常用漢字表の一字の音訓と完全一致："+keys.length+"字（学校段階は未分類）。":"音・訓の読みを入力してください。熟語全体の読みは「ことば・読みでさがす」を使います。";
   page=Math.min(Math.max(0,page),last);
   const shown=keys.slice(page*PAGE,(page+1)*PAGE);
   $("kanjiList").replaceChildren(...shown.map(k=>{const b=document.createElement("button");b.type="button";b.textContent=k;b.dataset.kanji=k;b.dataset.ready=String(!!data?.characters[k]);b.setAttribute("aria-pressed",String(k===selected));b.setAttribute("aria-label",k+(data?.characters[k]?"、筆順あり":"、筆順未読込"));b.addEventListener("click",()=>choose(k));return b;}));
@@ -207,7 +221,7 @@
   const b=document.createElement("button");b.type="button";b.textContent=g?g+"年":"すべて";b.dataset.grade=String(g);b.setAttribute("aria-pressed",String(g===grade));
   b.addEventListener("click",()=>setGrade(g));$("grades").append(b);
  }
- $("searchKanji").addEventListener("click",()=>setSearchMode("kanji"));$("searchWords").addEventListener("click",()=>setSearchMode("word"));
+ $("searchKanji").addEventListener("click",()=>setSearchMode("kanji"));$("searchWords").addEventListener("click",()=>setSearchMode("word"));$("searchReadings").addEventListener("click",()=>setSearchMode("reading"));
  $("previousKanji").addEventListener("click",()=>moveKanji(-1));$("nextKanji").addEventListener("click",()=>moveKanji(1));
  $("query").addEventListener("input",()=>{page=0;choices();});
  $("sameRadical").addEventListener("click",()=>{const key=C.radicalKeys(record())[0];if(!key)return;setSearchMode("kanji",false);$("query").value="";setGrade(0);radicalFilter=key;page=0;$("radicalOptions").open=true;choices();$("radicalOptions").scrollIntoView({block:"start"});});
@@ -251,5 +265,13 @@
  const requested=Array.from(new URLSearchParams(location.search).get("kanji")||"").filter(k=>curriculum.has(k)).slice(0,100).join("");
  if(requested){$("query").value=requested;grade=0;}
  try{const res=await fetch("./data/kanjivg/strokes.json",{cache:"no-cache"});if(!res.ok)throw Error("取得できません");data=C.validate(await res.json(),curriculum);}catch{}
+ // Render stroke catalogue first; a missing readings file never blocks learning.
  status();setGrade(grade);
+ try{
+  const res=await fetch("./data/joyo/readings.json",{cache:"no-cache"});
+  if(!res.ok)throw Error("音訓データなし");
+  readingData=C.validateReadings(await res.json(),curriculum);
+  $("searchReadings").disabled=false;
+ }catch{readingData=null;}
+ renderReadings();
 })();
