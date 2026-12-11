@@ -124,7 +124,32 @@ async function main(){
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Cross-collection review: four choices, balanced quick round, retry only missed.
-   const kindOf=k=>"日月山川火木水人目口".includes(k)?"picture":"一二三上下本末".includes(k)?"sign":"林森休岩畑男明鳴品信好意".includes(k)?"compound":"phonetic";
+   // Extra six source-linked pictograph lessons use present-day characters, not unverified image placeholders.
+   assert.ok(await p.locator("#originPictureModels").isVisible());
+   const pictureKeys=["田","雨","魚","鳥","馬","牛"];
+   assert.deepEqual(await p.locator("#pictureExamples button").allTextContents(),pictureKeys);
+   for(const k of pictureKeys){
+    await p.locator('[data-picture-example="'+k+'"]').click();assert.equal(await p.locator("#pictureTarget").textContent(),k);
+    assert.ok(await p.locator("#pictureAnswer").isHidden());
+    const opts=await p.locator("#pictureChoices button").evaluateAll(es=>es.map(e=>e.dataset.pictureOption));
+    assert.equal(opts.length,4);assert.equal(new Set(opts).size,4);assert.ok(opts.includes(k));
+    await p.locator('[data-picture-option="'+opts.find(x=>x!==k)+'"]').click();
+    assert.match(await p.locator("#pictureStatus").textContent(),/もういちど/);assert.ok(await p.locator("#pictureAnswer").isHidden());
+    await p.locator('[data-picture-option="'+k+'"]').click();
+    assert.ok(await p.locator("#pictureAnswer").isVisible());assert.match(await p.locator("#pictureSource").getAttribute("href"),/^https:\/\/www\.kanjipedia\.jp\/kanji\//);
+    assert.equal(await p.locator("#originPictureModels img").count(),0);
+    if(out&&width===390&&k==="牛")await p.locator("#originPictureModels").screenshot({path:path.join(out,"collection06-pictures-mobile.png")});
+    await p.locator("#pictureReset").click();assert.ok(await p.locator("#pictureAnswer").isHidden());
+   }
+   await p.locator("#pictureQuizStart").click();const extraPictureSeen=new Set();
+   for(let i=0;i<6;i++){
+    const k=await p.locator("#pictureTarget").textContent();assert.ok(pictureKeys.includes(k)&&!extraPictureSeen.has(k));extraPictureSeen.add(k);
+    assert.match(await p.locator("#picturePrompt").textContent(),new RegExp("^"+(i+1)+" / 6"));
+    await p.locator('[data-picture-option="'+k+'"]').click();await p.locator("#pictureNext").click();
+   }
+   assert.equal(extraPictureSeen.size,6);assert.match(await p.locator("#pictureStatus").textContent(),/6もん ぜんぶ/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   const kindOf=k=>"日月山川火木水人目口田雨魚鳥馬牛".includes(k)?"picture":"一二三上下本末".includes(k)?"sign":"林森休岩畑男明鳴品信好意".includes(k)?"compound":"phonetic";
    await p.locator("#masterStart8").click();
    const masterSeen=new Set(),kindsSeen={picture:0,sign:0,compound:0,phonetic:0};let missedKanji="";
    for(let i=0;i<8;i++){
@@ -143,11 +168,11 @@ async function main(){
    await p.locator('[data-master-kind="'+kindOf(missedKanji)+'"]').click();await p.locator("#masterNext").click();assert.ok(await p.locator("#masterRetry").isHidden());
    if(width===1440){
     await p.locator("#masterStartAll").click();const allSeen=new Set();
-    for(let i=0;i<44;i++){
+    for(let i=0;i<50;i++){
      const k=await p.locator("#masterTarget").textContent();assert.ok(k&&!allSeen.has(k));allSeen.add(k);
      await p.locator('[data-master-kind="'+kindOf(k)+'"]').click();await p.locator("#masterNext").click();
     }
-    assert.equal(allSeen.size,44);assert.match(await p.locator("#masterSummaryText").textContent(),/44もん/);
+    assert.equal(allSeen.size,50);assert.match(await p.locator("#masterSummaryText").textContent(),/50もん/);
    }
    // Fixed eight-question print path; key never appears in the student page.
    await p.locator(".origin-master-work-controls summary").click();
