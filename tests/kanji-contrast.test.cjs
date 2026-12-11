@@ -108,3 +108,6 @@ assert.ok(C.reviewPacket(groups,reviewSource,[]).error);
 const wholeWrong=allInitial.map(q=>({id:q.id,choice:q.choices.find(w=>w!==q.answer)}));
 assert.ok(C.reviewPacket(groups,allInitial,wholeWrong).error);
 console.log("Review worksheet snapshots: 1/3/4/12 items, stable page order and no scope expansion passed");
+
+assert.equal(groups.filter(g=>g.guidance.length>0).length,24);
+assert.equal(groups.find(g=>g.id==="decimal-few").prerequisite,"算数で小数を学んだ後に取り組む。");

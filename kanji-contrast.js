@@ -29,6 +29,8 @@
   if(!keepCourse)activeCourse=null;
   group=g;qs=[];index=0;answered=false;attempts=[];reviewMode=false;paperPacket=null;$("learn").hidden=false;$("quiz").hidden=true;$("paper").hidden=false;
   $("sharedReading").textContent="「"+g.reading+"」";
+  $("guidanceText").textContent=g.guidance;$("teachingGuidance").open=false;
+  $("prerequisiteNote").textContent=g.prerequisite;$("prerequisiteNote").hidden=!g.prerequisite;
   renderComparison();
   for(const b of $("groups").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===g.id));
   renderPack();renderCourseProgress();
@@ -67,6 +69,8 @@
    card.append(node("p","第"+c.number+"回　"+c.groups.length+"組・"+c.questions+"問","course-kicker"),
     node("h3",c.groups.map(g=>g.reading).join("・")),
     node("p",c.groups.map(g=>g.entries.map(e=>e.word).join("／")).join("　"),"course-words"));
+   const prerequisites=c.groups.filter(g=>g.prerequisite).map(g=>g.prerequisite);
+   if(prerequisites.length)card.append(node("p",prerequisites.join("　"),"prerequisite-note"));
    const actions=node("div","","buttons");
    actions.append(button("見比べて学ぶ",()=>openCourse(c),{"class":"primary","data-course-start":c.id}),
     button("まとめ練習",()=>{openCourse(c);start(c.groups);},{"data-course-quiz":c.id}),
@@ -197,7 +201,7 @@
     else {item.append(node("p","理由：","paper-label"));const lines=node("div","","reason-lines");lines.append(node("div"),node("div"));item.append(lines);}
     page.append(item);
    }
-   if(answer)page.append(node("p","理由は例です。文の手がかりと意味を結び付けた妥当な説明を認めましょう。","print-note"));
+   if(answer){page.append(node("p","理由は例です。文の手がかりと意味を結び付けた妥当な説明を認めましょう。","print-note"));page.append(node("p","指導のヒント："+g.guidance+(g.prerequisite?" "+g.prerequisite:""),"teacher-note"));}
    page.append(node("p","出典：ことばのたね内蔵教材・独自の比較場面・模式図　｜　配当学年は文部科学省の教育漢字","print-credit"));pages.push(page);
   }
   }

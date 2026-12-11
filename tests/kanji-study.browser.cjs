@@ -160,6 +160,13 @@ async function main(){
    await page.locator("#hideVisuals").click();assert.equal(await page.locator("#comparison .meaning-visual").count(),0);
    await page.locator("#showVisuals").click();assert.equal(await page.locator("#comparison .meaning-visual").count(),2);
    await page.locator('[data-grade="2"]').click();assert.equal(await page.locator("#groups button").count(),2);
+   await page.locator('[data-group="decimal-few"]').click();
+   assert.match(await page.locator("#prerequisiteNote").textContent(),/小数を学んだ後/);
+   assert.equal(await page.locator("#prerequisiteNote").isVisible(),true);
+   await page.locator("#teachingGuidance summary").click();
+   assert.match(await page.locator("#guidanceText").textContent(),/配当は2年/);
+   await page.locator('[data-group="population"]').click();assert.equal(await page.locator("#prerequisiteNote").isVisible(),false);
+   assert.equal(await page.locator("#teachingGuidance").getAttribute("open"),null);
    await page.locator("#startQuiz").click();assert.equal(await page.locator("#learn").isVisible(),false);
    assert.equal(await page.locator("#feedbackVisual .meaning-visual").count(),0);
    const prompt=await page.locator("#question").textContent(),correct=prompt.includes("この市")?"人口":"人工",wrong=correct==="人口"?"人工":"人口";
@@ -248,6 +255,8 @@ async function main(){
      assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .reason-lines div').count(),6);
      assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .meaning-visual').count(),0);
      assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .meaning-visual').count(),3);
+     assert.equal(await page.locator('.contrast-sheet[data-kind="student"] .teacher-note').count(),0);
+     assert.equal(await page.locator('.contrast-sheet[data-kind="answer"] .teacher-note').count(),1);
      const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
      const qa=process.env.KOTOBA_STUDY_PRINT_QA_DIR;if(qa){await fs.mkdir(qa,{recursive:true});await fs.writeFile(path.join(qa,"contrast-"+tone+".pdf"),pdf);}
      await page.emulateMedia({media:"screen"});await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));

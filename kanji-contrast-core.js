@@ -17,7 +17,8 @@ const KanjiContrastCore=(()=>{
     if(typeof alternateTemplate!=="string"||alternateTemplate===template||alternateTemplate.split("{}").length!==2||!alternateTemplate.endsWith("。")||g.entries.some(e=>alternateTemplate.includes(e[0]))||[alternateTemplate,alternateReason].some(t=>!t||gradeOf(t)>grade))throw Error("invalid alternate context "+key);
     return {id:w.id,word,cue,template,reason,example,alternateTemplate,alternateReason};
    });
-   return {id:g.id,reading:g.reading,grade,entries};
+   if(typeof g.guidance!=="string"||!g.guidance.trim()||g.guidance.length>240||g.prerequisite!==undefined&&(typeof g.prerequisite!=="string"||!g.prerequisite.trim()||g.prerequisite.length>100))throw Error("invalid teaching guidance "+g.id);
+   return {id:g.id,reading:g.reading,grade,entries,guidance:g.guidance,prerequisite:g.prerequisite||""};
   });
  }
  function shuffle(xs,rng=Math.random){const a=xs.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}

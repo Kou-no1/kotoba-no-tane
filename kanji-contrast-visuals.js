@@ -349,7 +349,7 @@ const KanjiContrastVisuals=(()=>{
     "labels": [
       "食べ物",
       "体の中",
-      "小さなものへ"
+      "変化した物"
     ],
     "params": {},
     "source": "original-schematic-v053"
@@ -490,7 +490,7 @@ const KanjiContrastVisuals=(()=>{
     "group": "sun-fire",
     "word": "火",
     "kind": "flame",
-    "caption": "ものがもえて出るひかり",
+    "caption": "ものがもえるときのほのお",
     "labels": [
       "ろうそく",
       "火"

@@ -46,3 +46,5 @@
  .review-answer-copy p{margin:1mm 0}
  .review-sheet .print-note{margin:2mm 0;font-size:10pt}
 }
+
+.prerequisite-note{font-size:14px;border-left:3px solid #617f91;padding:7px 10px;background:#f4f7f9;line-height:1.5;margin:8px 0}#teachingGuidance{margin:10px 0}#teachingGuidance summary{cursor:pointer;font-size:14px;font-weight:650}#teachingGuidance p{margin:6px 0}@media print{.teacher-note{font-size:9pt;line-height:1.35;margin:1.5mm 0 2mm}}
