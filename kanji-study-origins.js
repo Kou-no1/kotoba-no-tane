@@ -253,12 +253,25 @@ const KanjiOrigins=(()=>{
   {kanji:"晴",grade:2,meaning:"日",sound:"青",reading:"セイ",meaningHint:"日や 天気の しるし",explanation:"日と青を組み合わせ、空が晴れることを表すよ。",word:"晴天（せいてん）",source:"https://www.kanjipedia.jp/kanji/0003900400"},
   {kanji:"語",grade:2,meaning:"言",sound:"吾",reading:"ゴ",meaningHint:"ことばの しるし",explanation:"言と吾を組み合わせ、話したり言葉を交わしたりすることを表すよ。",word:"国語（こくご）",source:"https://www.kanjipedia.jp/kanji/0002110200"},
   {kanji:"清",grade:4,meaning:"氵",sound:"青",reading:"セイ",meaningHint:"水の しるし（さんずい）",explanation:"水を表すさんずいと青。水が澄むことから、きよいという意味を表すよ。",word:"清流（せいりゅう）",source:"https://www.kanjipedia.jp/kanji/0003887800"},
-  {kanji:"銅",grade:5,meaning:"金",sound:"同",reading:"ドウ",meaningHint:"金属の しるし",explanation:"金属を表す金と同を組み合わせ、金属の一つである銅を表すよ。",word:"銅線（どうせん）",source:"https://www.kanjipedia.jp/kanji/0005279900"}
+  {kanji:"銅",grade:5,meaning:"金",sound:"同",reading:"ドウ",meaningHint:"金属の しるし",explanation:"金属を表す金と同を組み合わせ、金属の一つである銅を表すよ。",word:"銅線（どうせん）",source:"https://www.kanjipedia.jp/kanji/0005279900"},
+  {"kanji":"精","grade":5,"meaning":"米","sound":"青","reading":"セイ","meaningHint":"米に 関係する しるし","explanation":"米と青を組み合わせた字。もとは米を白くきれいにすることに関係し、すぐれていることなどにも使われるよ。","word":"精米（せいまい）","source":"https://www.kanjipedia.jp/kanji/0003915000"},
+  {"kanji":"情","grade":5,"meaning":"忄","sound":"青","reading":"ジョウ","meaningHint":"心の しるし（りっしんべん）","explanation":"心を表すりっしんべんと青からできた字。人の気持ちなどを表すよ。晴や清とは音読みの例が違うね。","word":"感情（かんじょう）","source":"https://www.kanjipedia.jp/kanji/0003510400"},
+  {"kanji":"時","grade":2,"meaning":"日","sound":"寺","reading":"ジ","meaningHint":"日や 時間の しるし","explanation":"日と寺からできた字。時刻や季節など、時間に関わる意味で使うよ。","word":"時間（じかん）","source":"https://www.kanjipedia.jp/kanji/0002876900"},
+  {"kanji":"詩","grade":3,"meaning":"言","sound":"寺","reading":"シ","meaningHint":"ことばの しるし","explanation":"言と寺を組み合わせた字。気持ちや感動を言葉で表した詩に使うよ。","word":"詩集（ししゅう）","source":"https://www.kanjipedia.jp/kanji/0002816800"},
+  {"kanji":"待","grade":3,"meaning":"彳","sound":"寺","reading":"タイ","meaningHint":"道や 歩くことの しるし（ぎょうにんべん）","explanation":"道に関わるぎょうにんべんと寺。立ち止まって待つことを表すよ。","word":"期待（きたい）","source":"https://www.kanjipedia.jp/kanji/0004439400"},
+  {"kanji":"持","grade":3,"meaning":"扌","sound":"寺","reading":"ジ","meaningHint":"手の しるし（てへん）","explanation":"手を表すてへんと寺。手に持つことを表すよ。寺にも意味の関わりがあり、辞典では会意形声と説明されているよ。ここでは音の仲間として学ぼう。","word":"持参（じさん）","source":"https://www.kanjipedia.jp/kanji/0002874500"},
+  {"kanji":"校","grade":1,"meaning":"木","sound":"交","reading":"コウ","meaningHint":"もとの意味に関わる 木の しるし","explanation":"木と交からできた字。もとは手足を固定する木の道具を指し、後に学ぶ場所などを表すようになったよ。","word":"学校（がっこう）","source":"https://www.kanjipedia.jp/kanji/0002236900"},
+  {"kanji":"洋","grade":3,"meaning":"氵","sound":"羊","reading":"ヨウ","meaningHint":"水の しるし（さんずい）","explanation":"さんずいと羊を組み合わせた字。もとは川の名前で、後に広い海などを表すようになったよ。","word":"海洋（かいよう）","source":"https://www.kanjipedia.jp/kanji/0006939400"},
+  {"kanji":"油","grade":3,"meaning":"氵","sound":"由","reading":"ユ","meaningHint":"もとの意味に関わる 水の しるし","explanation":"さんずいと由を組み合わせた字。もとは川の名前で、後にあぶらを表すためにも使われたよ。","word":"石油（せきゆ）","source":"https://www.kanjipedia.jp/kanji/0006827000"},
+  {"kanji":"宙","grade":6,"meaning":"宀","sound":"由","reading":"チュウ","meaningHint":"屋根の形をした しるし（うかんむり）","explanation":"うかんむりと由からできた字。今は広い空間を表す宇宙などに使うよ。油とは音読みの例が違うね。","word":"宇宙（うちゅう）","source":"https://www.kanjipedia.jp/kanji/0004735300"}
  ].map(Object.freeze));
  const PHONETIC_PARTS=Object.freeze([...new Set(PHONETICS.flatMap(r=>[r.meaning,r.sound]))]);
  function phoneticExamples(curriculum){
   if(PHONETICS.some(r=>curriculum.get(r.kanji)!==r.grade||r.meaning===r.sound||!r.reading||!r.word))throw Error("形声文字の配当・部品を確認してください。");
   return PHONETICS;
+ }
+ function phoneticFamilies(rows){
+  return [...new Set(rows.map(r=>r.sound))].map(sound=>({sound,entries:rows.filter(r=>r.sound===sound)})).filter(g=>g.entries.length>1);
  }
  function phoneticOptions(row,random=Math.random){
   if(!PHONETICS.includes(row))throw Error("形声文字の教材が違います。");
@@ -273,7 +286,11 @@ const KanjiOrigins=(()=>{
   let rows;try{rows=phoneticExamples(curriculum);}catch{root.hidden=true;return;}
   root.hidden=false;
   const examples=$("phoneticExamples"),quiz=$("phoneticQuizStart"),target=$("phoneticTarget"),prompt=$("phoneticPrompt"),board=$("phoneticBoard"),choices=$("phoneticChoices"),status=$("phoneticStatus"),result=$("phoneticResult"),explain=$("phoneticExplain"),word=$("phoneticWord"),series=$("phoneticSeries"),source=$("phoneticSource"),study=$("phoneticStudy"),next=$("phoneticNext"),reset=$("phoneticReset");
-  let mode="learn",row=rows[0],phase="meaning",queue=[],index=0,opts=[];
+  const familyButtons=$("phoneticFamilies"),families=phoneticFamilies(rows);
+  let mode="learn",row=rows[0],phase="meaning",queue=[],index=0,opts=[],filter="all";
+  const visibleRows=()=>filter==="all"?rows:rows.filter(r=>r.sound===filter);
+  const roundSize=()=>Math.min(5,visibleRows().length);
+  const resetLabel=()=>{quiz.textContent=roundSize()+"もん チャレンジ";};
   const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
   function paint(){
    const meaningDone=phase!=="meaning",done=phase==="done";
@@ -290,11 +307,21 @@ const KanjiOrigins=(()=>{
    if(done){
     explain.textContent=row.explanation;word.textContent="読みの例："+row.word;
     const same=rows.filter(r=>r!==row&&r.sound===row.sound);
-    series.hidden=!same.length;
-    series.textContent=same.length?"音の仲間："+[row,...same].map(r=>r.kanji+"（"+r.reading+"）").join("・")+"。同じ音の部品でも意味の部品が違うね。":"";
+    series.hidden=!same.length;series.replaceChildren();
+    if(same.length){
+     series.append(el("strong","音の部品が同じ仲間：「"+row.sound+"」"));
+     const buttons=el("div","","phonetic-family-cards");
+     for(const member of [row,...same]){
+      const b=el("button");b.type="button";b.dataset.phoneticFamilyMember=member.kanji;
+      b.append(el("span",member.kanji,"phonetic-family-glyph"),el("small",member.reading+"・"+member.grade+"年"));
+      if(member===row)b.disabled=true;
+      b.addEventListener("click",()=>{mode="learn";row=member;resetLabel();show();});buttons.append(b);
+     }
+     series.append(buttons,el("p","同じ音の部品でも、今の音読みが異なることがあるよ。"));
+    }
     source.href=row.source;source.textContent="「"+row.kanji+"」の出典（漢字ペディア）";study.textContent=row.kanji+"の筆順を学ぶ";
     next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";
-   }else{explain.textContent="";word.textContent="";series.hidden=true;series.textContent="";source.removeAttribute("href");source.textContent="";}
+   }else{explain.textContent="";word.textContent="";series.hidden=true;series.replaceChildren();source.removeAttribute("href");source.textContent="";}
   }
   function show(){
    phase="meaning";opts=phoneticOptions(row);target.hidden=false;target.textContent=row.kanji;board.hidden=false;choices.hidden=false;reset.hidden=false;status.textContent="";
@@ -302,7 +329,8 @@ const KanjiOrigins=(()=>{
    for(const b of examples.children)b.setAttribute("aria-pressed",String(mode==="learn"&&b.dataset.phoneticExample===row.kanji));
    choices.replaceChildren(...opts.map(part=>{
     const b=el("button",part);b.type="button";b.dataset.phoneticPart=part;
-    if(part==="氵")b.setAttribute("aria-label","さんずい");
+    const names={"氵":"さんずい","忄":"りっしんべん","彳":"ぎょうにんべん","扌":"てへん","宀":"うかんむり"};
+    if(names[part])b.setAttribute("aria-label",names[part]);
     b.addEventListener("click",()=>{
      if(mode==="finished"||phase==="done")return;
      if(!matchesPhoneticRole(row,phase,part)){status.textContent="もういちど、意味と音を 考えよう。";return;}
@@ -315,16 +343,26 @@ const KanjiOrigins=(()=>{
   }
   for(const r of rows){
    const b=el("button",r.kanji);b.type="button";b.dataset.phoneticExample=r.kanji;b.setAttribute("aria-label",r.kanji+"（"+r.grade+"年）");
-   b.addEventListener("click",()=>{mode="learn";row=r;quiz.textContent="5もん チャレンジ";show();});examples.append(b);
+   b.addEventListener("click",()=>{mode="learn";row=r;resetLabel();show();});examples.append(b);
   }
-  quiz.addEventListener("click",()=>{mode="quiz";queue=shuffle(rows);index=0;row=queue[0];quiz.textContent="はじめから";show();});
+  function selectFamily(value){
+   filter=value;mode="learn";row=visibleRows()[0];
+   for(const b of familyButtons.children)b.setAttribute("aria-pressed",String(b.dataset.phoneticFilter===filter));
+   for(const b of examples.children)b.hidden=!visibleRows().some(r=>r.kanji===b.dataset.phoneticExample);
+   resetLabel();show();
+  }
+  for(const [value,label] of [["all","ぜんぶ"],...families.map(g=>[g.sound,g.sound+" の仲間（"+g.entries.length+"字）"])]){
+   const b=el("button",label);b.type="button";b.dataset.phoneticFilter=value;b.setAttribute("aria-pressed",String(value==="all"));
+   b.addEventListener("click",()=>selectFamily(value));familyButtons.append(b);
+  }
+  quiz.addEventListener("click",()=>{mode="quiz";queue=shuffle(visibleRows()).slice(0,roundSize());index=0;row=queue[0];quiz.textContent="はじめから";show();});
   reset.addEventListener("click",()=>{if(mode!=="finished"){show();choices.querySelector("button")?.focus();}});
   next.addEventListener("click",()=>{
    if(mode!=="quiz"||phase!=="done")return;
    index++;
    if(index===queue.length){
     mode="finished";target.hidden=true;board.hidden=true;choices.hidden=true;reset.hidden=true;result.hidden=true;study.hidden=true;next.hidden=true;
-    $("phoneticProgress").textContent="おわり！";prompt.textContent="";status.textContent="5もん ぜんぶ 意味と音を 見つけたよ！";quiz.textContent="もういちど 5もん";quiz.focus();return;
+    $("phoneticProgress").textContent="おわり！";prompt.textContent="";status.textContent=queue.length+"もん ぜんぶ 意味と音を 見つけたよ！";quiz.textContent="もういちど "+roundSize()+"もん";quiz.focus();return;
    }
    row=queue[index];show();choices.querySelector("button")?.focus();
   });
@@ -345,11 +383,11 @@ const KanjiOrigins=(()=>{
   const compounds=compoundExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"compound",clue:r.parts.join(" ＋ ")+" ｜ "+r.clue,explanation:r.explanation,source:r.source}));
   const phonetics=phoneticExamples(curriculum).map(r=>({kanji:r.kanji,grade:r.grade,kind:"phonetic",clue:r.meaning+" ＋ "+r.sound+" ｜ 音読みの例："+r.reading,explanation:r.explanation+" 音の手がかりは「"+r.sound+"」。",source:r.source}));
   const rows=[...picture,...signs,...compounds,...phonetics];
-  if(rows.length!==25||new Set(rows.map(r=>r.kanji)).size!==25)throw Error("まとめ教材の資料が違います。");
+  if(rows.length!==picture.length+SIGNS.length+COMPOUNDS.length+PHONETICS.length||new Set(rows.map(r=>r.kanji)).size!==rows.length)throw Error("まとめ教材の資料が違います。");
   return Object.freeze(rows.map(Object.freeze));
  }
  function masterQuestions(rows,mode,random=Math.random){
-  if(!["quick","full"].includes(mode)||rows.length!==25||new Set(rows.map(r=>r.kanji)).size!==25)throw Error("まとめ教材がそろっていません。");
+  if(!["quick","full"].includes(mode)||!Array.isArray(rows)||new Set(rows.map(r=>r.kanji)).size!==rows.length||rows.some(r=>!MASTER_KINDS.some(k=>k.id===r.kind))||MASTER_KINDS.some(k=>rows.filter(r=>r.kind===k.id).length<2))throw Error("まとめ教材がそろっていません。");
   if(mode==="full")return shuffle(rows,random);
   return shuffle(MASTER_KINDS.flatMap(k=>shuffle(rows.filter(r=>r.kind===k.id),random).slice(0,2)),random);
  }
@@ -363,7 +401,7 @@ const KanjiOrigins=(()=>{
   const $=id=>document.getElementById(id),root=$("originMaster");
   let rows=[],firstSeen=null,secondSeen=null,queue=[],index=0,phase="idle",missed=new Set(),retryRows=[];
   if(!root)return {setData(){},rows(){return [];}};
-  const quick=$("masterStart8"),full=$("masterStart25"),retry=$("masterRetry"),body=$("masterBody"),progress=$("masterProgress"),target=$("masterTarget"),clue=$("masterClue"),choices=$("masterChoices"),status=$("masterStatus"),answer=$("masterAnswer"),answerKind=$("masterAnswerKind"),explain=$("masterExplain"),source=$("masterSource"),study=$("masterStudy"),next=$("masterNext"),summary=$("masterSummary"),ready=$("masterReady");
+  const quick=$("masterStart8"),full=$("masterStartAll"),retry=$("masterRetry"),body=$("masterBody"),progress=$("masterProgress"),target=$("masterTarget"),clue=$("masterClue"),choices=$("masterChoices"),status=$("masterStatus"),answer=$("masterAnswer"),answerKind=$("masterAnswerKind"),explain=$("masterExplain"),source=$("masterSource"),study=$("masterStudy"),next=$("masterNext"),summary=$("masterSummary"),ready=$("masterReady");
   const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
   function reset(){
    queue=[];index=0;phase="idle";missed=new Set();retryRows=[];
@@ -374,7 +412,8 @@ const KanjiOrigins=(()=>{
    firstSeen=first;secondSeen=second;rows=[];
    if(first&&second){try{rows=masterExamples(first,second,curriculum);}catch{rows=[];}}
    reset();quick.disabled=full.disabled=!rows.length;
-   ready.textContent=rows.length?"4つの でき方・全25字から 出題します。":"第1〜5集の資料がそろうと、まとめクイズが使えます。";
+   ready.textContent=rows.length?"4つの でき方・全"+rows.length+"字から 出題します。":"第1〜5集の資料がそろうと、まとめクイズが使えます。";
+   full.textContent=rows.length?rows.length+"もん ぜんぶ":"ぜんぶ";$("masterCount").textContent=rows.length?"4種類・"+rows.length+"字":"4種類";
   }
   function show(){
    phase="answer";const row=queue[index];
@@ -511,6 +550,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticOptions,matchesPhoneticRole,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
+ return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,masterExamples,masterQuestions,masterWorksheetRows,MASTER_KINDS,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;

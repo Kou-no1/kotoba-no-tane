@@ -72,7 +72,7 @@ async function main(){
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Meaning and sound are two distinct roles, not a single arbitrary component match.
    assert.ok(await p.locator("#originPhonetics").isVisible());
-   const phonetics={"町":["田","丁","チョウ"],"晴":["日","青","セイ"],"語":["言","吾","ゴ"],"清":["氵","青","セイ"],"銅":["金","同","ドウ"]};
+   const phonetics={"町":["田","丁","チョウ"],"晴":["日","青","セイ"],"語":["言","吾","ゴ"],"清":["氵","青","セイ"],"銅":["金","同","ドウ"],"精":["米","青","セイ"],"情":["忄","青","ジョウ"],"時":["日","寺","ジ"],"詩":["言","寺","シ"],"待":["彳","寺","タイ"],"持":["扌","寺","ジ"],"校":["木","交","コウ"],"洋":["氵","羊","ヨウ"],"油":["氵","由","ユ"],"宙":["宀","由","チュウ"]};
    assert.deepEqual(await p.locator("#phoneticExamples button").allTextContents(),Object.keys(phonetics));
    for(const [k,[meaning,sound,reading]] of Object.entries(phonetics)){
     await p.locator('[data-phonetic-example="'+k+'"]').click();
@@ -89,7 +89,7 @@ async function main(){
     assert.equal(await p.locator('[data-role="sound"] .phonetic-part').textContent(),sound);
     assert.match(await p.locator('[data-role="sound"] small').textContent(),new RegExp(reading));
     assert.ok(await p.locator("#phoneticResult").isVisible());
-    assert.equal(await p.locator("#phoneticSeries").isVisible(),sound==="青");
+    assert.equal(await p.locator("#phoneticSeries").isVisible(),["青","寺","由"].includes(sound));
     if(out&&width===390&&k==="晴")await p.locator("#originPhonetics").screenshot({path:path.join(out,"collection05-phonetics-mobile.png")});
     await p.locator("#phoneticReset").click();assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"meaning");assert.ok(await p.locator("#phoneticResult").isHidden());
    }
@@ -101,6 +101,26 @@ async function main(){
     await p.locator("#phoneticNext").click();
    }
    assert.equal(phoneticSeen.size,5);assert.match(await p.locator("#phoneticStatus").textContent(),/5もん ぜんぶ/);
+   // Family filters and sibling navigation keep actual sound relationships and independent readings.
+   for(const [sound,expected] of [["青",["晴","清","精","情"]],["寺",["時","詩","待","持"]],["由",["油","宙"]]]){
+    await p.locator('[data-phonetic-filter="'+sound+'"]').click();
+    assert.deepEqual(await p.locator("#phoneticExamples button:visible").allTextContents(),expected);
+    const k=expected[0];
+    for(const part of phonetics[k].slice(0,2))await p.locator('[data-phonetic-part="'+part+'"]').click();
+    assert.equal(await p.locator("#phoneticSeries button").count(),expected.length);
+    await p.locator('[data-phonetic-family-member="'+expected[1]+'"]').click();assert.equal(await p.locator("#phoneticTarget").textContent(),expected[1]);
+    assert.equal(await p.locator("#phoneticBoard").getAttribute("data-phase"),"meaning");
+    await p.locator("#phoneticQuizStart").click();const seen=new Set();
+    for(let i=0;i<expected.length;i++){
+     const member=await p.locator("#phoneticTarget").textContent();assert.ok(expected.includes(member)&&!seen.has(member));seen.add(member);
+     assert.equal(await p.locator("#phoneticProgress").textContent(),(i+1)+" / "+expected.length+" もん");
+     for(const part of phonetics[member].slice(0,2))await p.locator('[data-phonetic-part="'+part+'"]').click();
+     await p.locator("#phoneticNext").click();
+    }
+    assert.equal(seen.size,expected.length);
+   }
+   await p.locator('[data-phonetic-filter="all"]').click();assert.equal(await p.locator("#phoneticExamples button:visible").count(),15);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Cross-collection review: four choices, balanced quick round, retry only missed.
    const kindOf=k=>"日月山川火木水人目口".includes(k)?"picture":"一二三上下".includes(k)?"sign":"林森休岩畑".includes(k)?"compound":"phonetic";
@@ -121,12 +141,12 @@ async function main(){
    await p.locator("#masterRetry").click();assert.equal(await p.locator("#masterProgress").textContent(),"1 / 1 もん");assert.equal(await p.locator("#masterTarget").textContent(),missedKanji);
    await p.locator('[data-master-kind="'+kindOf(missedKanji)+'"]').click();await p.locator("#masterNext").click();assert.ok(await p.locator("#masterRetry").isHidden());
    if(width===1440){
-    await p.locator("#masterStart25").click();const allSeen=new Set();
-    for(let i=0;i<25;i++){
+    await p.locator("#masterStartAll").click();const allSeen=new Set();
+    for(let i=0;i<35;i++){
      const k=await p.locator("#masterTarget").textContent();assert.ok(k&&!allSeen.has(k));allSeen.add(k);
      await p.locator('[data-master-kind="'+kindOf(k)+'"]').click();await p.locator("#masterNext").click();
     }
-    assert.equal(allSeen.size,25);assert.match(await p.locator("#masterSummaryText").textContent(),/25もん/);
+    assert.equal(allSeen.size,35);assert.match(await p.locator("#masterSummaryText").textContent(),/35もん/);
    }
    // Fixed eight-question print path; key never appears in the student page.
    await p.locator(".origin-master-work-controls summary").click();
@@ -271,7 +291,7 @@ async function main(){
   await missing.route("**/data/origins/collection-02.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await missing.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
   await missing.waitForFunction(()=>document.getElementById("originPack02").textContent.includes("未読込"));
-  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#masterStart8").isDisabled());assert.ok(await missing.locator("#masterStart25").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
+  assert.ok(await missing.locator("#originPack02").isDisabled());assert.ok(await missing.locator("#masterStart8").isDisabled());assert.ok(await missing.locator("#masterStartAll").isDisabled());assert.ok(await missing.locator("#originQuizMixed").isHidden());assert.ok(await missing.locator("#originContent").isVisible());
   await missing.locator("#originReveal").click();await missing.locator("#originSceneImage").waitFor({state:"visible"});
   assert.ok(await missing.locator("#originWorkControls").isVisible());await missing.close();
   // A real, imported collection must pass all five image decodes and the illustrated print path.
