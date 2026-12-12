@@ -39,7 +39,7 @@ async function createFixture(width, ownValue) {
   }, {values: legacy, own: ownValue});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
-  const evidence = {pageErrors: [], externalRequests: [], failedRequests: [], httpErrors: [], imageChecks: []};
+  const evidence = {pageErrors: [], externalRequests: [], failedRequests: [], httpErrors: [], imageChecks: [], printChecks: []};
   page.on("pageerror", error => evidence.pageErrors.push(error.message));
   page.on("requestfailed", request => evidence.failedRequests.push({url: request.url(), errorText: request.failure()?.errorText || "Unknown request failure", resourceType: request.resourceType()}));
   page.on("response", response => { if (response.status() >= 400) evidence.httpErrors.push({url: response.url(), status: response.status()}); });
@@ -103,6 +103,61 @@ async function run(name, callback, width = 390, ownValue) {
 
 async function noOverflow(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false, "Horizontal overflow");
+}
+
+async function printGeometry(page) {
+  return page.evaluate(() => {
+    const rect = element => {
+      const value = element.getBoundingClientRect();
+      return {x: value.x, y: value.y, top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height};
+    };
+    const describe = (element, pageRect) => {
+      const bounds = rect(element), style = getComputedStyle(element);
+      return {
+        tag: element.tagName, id: element.id || null, classes: element.className,
+        text: element.textContent.replace(/\s+/g, " ").trim().slice(0, 140),
+        bounds,
+        relativeToPage: {top: bounds.top - pageRect.top, bottom: bounds.bottom - pageRect.top, left: bounds.left - pageRect.left, right: bounds.right - pageRect.left},
+        clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+        clientHeight: element.clientHeight, scrollHeight: element.scrollHeight, offsetHeight: element.offsetHeight,
+        contentOverflowPx: Math.max(0, element.scrollHeight - element.clientHeight),
+        bottomBeyondPagePx: Math.max(0, bounds.bottom - pageRect.bottom),
+        bottomSpacePx: pageRect.bottom - bounds.bottom,
+        style: Object.fromEntries([
+          "display", "boxSizing", "width", "height", "minHeight", "maxHeight", "overflow", "overflowY",
+          "flexGrow", "flexShrink", "flexBasis", "gap", "rowGap", "breakInside", "breakAfter", "pageBreakAfter",
+          "marginTop", "marginBottom", "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth",
+          "fontFamily", "fontSize", "lineHeight"
+        ].map(property => [property, style[property]]))
+      };
+    };
+    const pageRules = [];
+    for (const sheet of document.styleSheets) {
+      try { for (const rule of sheet.cssRules) if (rule.type === CSSRule.PAGE_RULE) pageRules.push(rule.cssText); }
+      catch (error) { pageRules.push("Could not read page rule: " + error.message); }
+    }
+    return {
+      media: "print", matchesPrint: matchMedia("print").matches,
+      note: "DOM measurements under print media before PDF generation. Actual pagination is measured separately by pdfinfo.",
+      cssPixelsPerMm: 96 / 25.4,
+      viewport: {width: innerWidth, height: innerHeight, scrollX, scrollY, devicePixelRatio},
+      document: {clientHeight: document.documentElement.clientHeight, scrollHeight: document.documentElement.scrollHeight, scrollWidth: document.documentElement.scrollWidth},
+      fontStatus: document.fonts.status, pageRules,
+      pages: [...document.querySelectorAll(".print-page")].map(element => {
+        const pageRect = rect(element), footer = element.querySelector(".page-foot");
+        const children = [...element.children].map(child => describe(child, pageRect));
+        return {
+          page: element.dataset.printPage,
+          heading: element.querySelector("h2")?.textContent || "",
+          ...describe(element, pageRect),
+          dimensionsMm: {width: pageRect.width * 25.4 / 96, height: pageRect.height * 25.4 / 96},
+          children,
+          furthestChildBottomPx: Math.max(0, ...children.map(child => child.relativeToPage.bottom)),
+          footer: footer ? describe(footer, pageRect) : null
+        };
+      })
+    };
+  });
 }
 
 async function main() {
@@ -202,7 +257,7 @@ async function main() {
     return {originalBytesPreserved: true};
   }, 390, "{broken-existing-progress");
 
-  await run("print-guide-four-a4-pages", async ({page, waitImages}) => {
+  await run("print-guide-four-a4-pages", async ({page, waitImages, evidence}) => {
     await page.goto(origin + "/kotoba-play-guide.html");
     await page.locator("#guideCards [data-item-id]").first().waitFor();
     assert.equal(await page.locator("#guideCards [data-item-id]").count(), 12);
@@ -226,12 +281,25 @@ async function main() {
       assert.equal(await page.locator("#guidePrint").isVisible(), false);
       const name = "kotoba-play-guide-" + (mono ? "mono" : "color") + ".pdf";
       const filename = path.join(out, name);
+      const geometryName = name.replace(/\.pdf$/, ".geometry.json");
+      const infoName = name.replace(/\.pdf$/, ".info.txt");
+      // Persist layout diagnostics before generating the PDF, so a pagination
+      // failure still identifies the overflowing page, section and footer.
+      await fs.writeFile(path.join(out, geometryName), JSON.stringify(await printGeometry(page), null, 2) + "\n");
       await page.pdf({path: filename, preferCSSPageSize: true, printBackground: true});
-      const info = execFileSync("pdfinfo", [filename], {encoding: "utf8"});
+      let info;
+      try { info = execFileSync("pdfinfo", [filename], {encoding: "utf8"}); }
+      catch (error) {
+        await fs.writeFile(path.join(out, infoName), String(error.stdout || "") + String(error.stderr || "") + "\n" + error.message + "\n");
+        throw error;
+      }
+      // Keep the actual count and page size even when the strict four-page gate
+      // fails; never relax that gate to match an overflowed printout.
+      await fs.writeFile(path.join(out, infoName), info);
+      evidence.printChecks.push({file: name, geometry: geometryName, info: infoName, actualPages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1] || 0), expectedPages: 4});
       assert.match(info, /^Pages:\s+4\s*$/m, "Guide must produce exactly four pages");
       assert.match(info, /^Page size:.*\(A4\)/m);
-      await fs.writeFile(path.join(out, name.replace(/\.pdf$/, ".info.txt")), info);
-      pdfs.push({file: name, pages: 4, size: "A4", mono});
+      pdfs.push({file: name, pages: 4, size: "A4", mono, geometry: geometryName, info: infoName});
       await page.emulateMedia({media: "screen"});
     }
     await checkStorage(page);
