@@ -60,6 +60,8 @@ jobs:
           node --check kotoba-homophone-work.js
           node --check scripts/release-audit.cjs
           node --check scripts/build-review-books.cjs
+          node --check scripts/build-trial-books.cjs
+          node --check scripts/trial-data.cjs
           node --check scripts/review-book-data.cjs
       - name: Run sound-chain seed and answer checks
         run: |
@@ -78,6 +80,7 @@ jobs:
           node tests/kotoba-homophone-work.test.cjs
           node tests/release-audit.test.cjs
           node tests/review-books.test.cjs
+          node tests/trial-books.test.cjs
       - name: Build and verify preview links and assets
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/extra-preview "$(git rev-parse HEAD)"
@@ -93,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kotoba-v089-review-fronts
+          name: kotoba-v090-review-fronts
           path: artifacts/review-fronts/
           if-no-files-found: ignore
       - name: Test additional pages in packaged app
@@ -118,8 +121,15 @@ jobs:
         run: node scripts/build-review-books.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v089-review-books-not-for-sale
+          name: kotoba-v090-review-books-not-for-sale
           path: artifacts/review-books/
+          if-no-files-found: error
+      - name: Build unpublished trial samples from audited books
+        run: node scripts/build-trial-books.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v090-trial-books-review-only
+          path: artifacts/trial-books/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
