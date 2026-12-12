@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const C=require("../kotoba-story-core.js"),root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||"artifacts/story-review");
+const scenesReady=require("node:fs").readFileSync(path.join(root,"kotoba-story-scenes-ready.js"),"utf8").includes("Ready=true;");
 const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
 const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const data=await fs.readFile(p);res.writeHead(200,{"Content-Type":types[path.extname(p)]||"application/octet-stream"});res.end(data);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
 const sentinel={"kotoba-v1":"legacy-a","kotoba-test-draft-v1":"legacy-b","kotoba-test-library-v1":"legacy-c","kotoba-play-v1":"original-d"};
@@ -24,10 +25,13 @@ async function main(){
     await p.evaluate(()=>window.__noVoice=false);await p.locator("#hearStory").click();assert.equal(await p.evaluate(()=>window.__speech.at(-1).text),task.sentences.join(" "));
     for(let i=0;i<4;i++){const q=task.questions[i];
      assert.equal(await p.locator("#question").textContent(),q.prompt);assert.ok(await p.locator("#evidenceBox").isHidden());
+     const illustrated=i===3&&scenesReady&&["park","salad"].includes(id);assert.equal(await p.locator("#options .story-event-art").count(),illustrated?3:0);assert.equal(await p.locator("#scenePrompt").isVisible(),illustrated);
+     if(illustrated){const urls=await p.locator("#options .story-event-art img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("scene decode failed");return es.map(e=>e.getAttribute("src"));});assert.deepEqual(urls,q.options.map(o=>"./data/language/story-scenes/"+id+"-"+o.id+".webp"));}
      if(i===0){await p.evaluate(()=>window.__speech[0].onend?.());await p.locator("#hearQuestion").click();assert.ok((await p.evaluate(()=>window.__speech.at(-1).text)).includes(q.prompt));}
      if(q.type==="choice"){const bad=q.options.find(o=>o.id!==q.answer[0]);await p.locator('[data-option="'+bad.id+'"]').click();assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"retry");assert.ok(await p.locator("#evidenceBox").isHidden());await p.locator('[data-option="'+q.answer[0]+'"]').click();}
      else{for(const id of q.answer.slice().reverse())await p.locator('[data-option="'+id+'"]').click();await p.locator("#checkOrder").click();assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"retry");await p.locator("#resetOrder").click();for(const id of q.answer){await p.locator('[data-option="'+id+'"]').focus();await p.keyboard.press("Enter");}await p.locator("#checkOrder").click();}
      assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"correct");assert.deepEqual(await p.locator("#evidence p").allTextContents(),q.evidence.map(i=>task.sentences[i]));
+     if(illustrated){assert.deepEqual(await p.locator("#orderSlots .story-event-art img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.map(e=>e.getAttribute("src"));}),q.answer.map(id2=>"./data/language/story-scenes/"+id+"-"+id2+".webp"));}
      assert.equal(await p.locator("#options button:disabled").count(),3);assert.ok(await p.locator("#nextQuestion").isVisible());
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
      if(width===390&&id==="park"&&i===3)await p.screenshot({path:path.join(out,"story-order-mobile.png"),fullPage:true});

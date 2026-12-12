@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "story-scenes-01",
+  "generator": "GPT Images",
+  "sourceDimensions": [
+    1536,
+    1024
+  ],
+  "sourceSha256": "3d21299fef581f17b0ab0e6d97649a93566a398640ceccc1e13ba0b6b11f657e",
+  "note": "創作物語用のイメージ。店の買い物の絵は商品選択の場面で、会計そのものではない。",
+  "entries": [
+    {
+      "storyId": "park",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/park-e0.webp",
+      "bytes": 66040,
+      "sha256": "7f98e050c7f0c671d5936c43e2fe113d259aa2fd2b3fd48ba0e81cfc4e0ee5c2",
+      "gitBlobSha1": "af4b7fb76063a44ee253e309f30396e17aa8140e",
+      "width": 508,
+      "height": 508,
+      "description": "あおいが公園で鳥を見つける"
+    },
+    {
+      "storyId": "park",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/park-e1.webp",
+      "bytes": 69354,
+      "sha256": "eb6b9d4e5aec140d5ac454e1da9b5f3139c16e1bc19dd64cfa25f43eda4e28ae",
+      "gitBlobSha1": "5c4d213c2d67b3bc6f6b07d1c301b69109b530d8",
+      "width": 508,
+      "height": 508,
+      "description": "あおいが鳥から少し離れて観察する"
+    },
+    {
+      "storyId": "park",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/park-e2.webp",
+      "bytes": 42426,
+      "sha256": "7ab38f6a834a95b8a6b55d1810f06cdf441492586a0b6cb21145b336e0528314",
+      "gitBlobSha1": "f4cecf224abbe73983f1cba9f89eb45c715f9d0a",
+      "width": 508,
+      "height": 508,
+      "description": "家で母親に話す"
+    },
+    {
+      "storyId": "salad",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/salad-e0.webp",
+      "bytes": 59782,
+      "sha256": "7c35054af290e46e792e00265b43f20384e0e50c7ecb7a245eea687395dec29d",
+      "gitBlobSha1": "83402a142585d5231467021de41c86f3dadf223d",
+      "width": 508,
+      "height": 508,
+      "description": "みおが店でキュウリを見つける"
+    },
+    {
+      "storyId": "salad",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/salad-e1.webp",
+      "bytes": 53754,
+      "sha256": "8df5678812149d4b28fdfb1b8587de91260e9b99214f3bd4217438ba0f041f68",
+      "gitBlobSha1": "e353acdce908cda65233dd45526b5fe0db493b31",
+      "width": 508,
+      "height": 508,
+      "description": "キュウリとキャベツを選ぶ"
+    },
+    {
+      "storyId": "salad",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/salad-e2.webp",
+      "bytes": 52904,
+      "sha256": "e6404421fc067e92874f2186f2a0776dbe1f7839c533db9eedeada1560d233ba",
+      "gitBlobSha1": "f0f494676a497edddd3f66a58440e91a566edd53",
+      "width": 508,
+      "height": 508,
+      "description": "家で大人とサラダを作る"
+    }
+  ]
+}

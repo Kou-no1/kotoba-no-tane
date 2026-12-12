@@ -18,6 +18,15 @@
   }catch(_){fallback();}
  }
  function picture(id){const item=C.getItem(id),frame=node("span",undefined,"art"),img=document.createElement("img"),m=item.image;img.alt="";img.decoding="async";img.style.width=(m.cols||1)*100+"%";img.style.height=(m.rows||1)*100+"%";img.style.left=-(m.col||0)*100+"%";img.style.top=-(m.row||0)*100+"%";img.addEventListener("error",()=>frame.replaceChildren(node("span",item.name+"（えが よみこめません）","missing")),{once:true});img.src=m.src;frame.append(img);return frame;}
+ function hasScenes(id){return window.KotobaStoryScenesReady===true&&["park","salad"].includes(id);}
+ function scenePicture(eventId){
+  if(!task||!hasScenes(task.id)||!/^e[0-2]$/.test(eventId))return null;
+  const frame=node("span",undefined,"story-event-art"),img=document.createElement("img");
+  // The surrounding button or slot retains the event text, including on failure.
+  img.alt="";img.width=508;img.height=508;img.decoding="async";
+  img.addEventListener("error",()=>{frame.replaceChildren(node("span","えが よみこめません","scene-missing"));},{once:true});
+  img.src="./data/language/story-scenes/"+task.id+"-"+eventId+".webp";frame.append(img);return frame;
+ }
  function focus(id){$(id).focus({preventScroll:true});$(id).scrollIntoView({block:"start",behavior:"auto"});}
  function menu(){stop();task=null;$("menu").hidden=false;$("activity").hidden=true;$("finish").hidden=true;focus("menuTitle");}
  function start(id,seed){
@@ -27,7 +36,7 @@
  }
  function renderOrder(){
   const q=question();$("orderSlots").replaceChildren();
-  for(let i=0;i<3;i++){const row=node("div",undefined,"slot");row.append(node("strong",(i+1)+"ばん"),node("span",selected[i]?q.options.find(o=>o.id===selected[i]).text:"ここに えらぶ"));$("orderSlots").append(row);}
+  for(let i=0;i<3;i++){const row=node("div",undefined,"slot");row.append(node("strong",(i+1)+"ばん"));if(selected[i]){const art=scenePicture(selected[i]);if(art)row.append(art);}row.append(node("span",selected[i]?q.options.find(o=>o.id===selected[i]).text:"ここに えらぶ"));$("orderSlots").append(row);}
   for(const b of $("options").querySelectorAll("button")){const active=selected.includes(b.dataset.option);b.disabled=solved||active;b.setAttribute("aria-pressed",String(active));}
   $("checkOrder").disabled=solved||selected.length!==3;$("resetOrder").disabled=solved;
  }
@@ -36,7 +45,8 @@
   $("progress").textContent=(index+1)+" / 4 もん";$("question").textContent=q.prompt;$("feedback").textContent="";$("feedback").dataset.outcome="";
   $("options").replaceChildren();$("evidence").replaceChildren();$("evidenceBox").hidden=true;$("nextQuestion").hidden=true;
   $("orderSlots").hidden=q.type!=="order";$("answerActions").hidden=q.type!=="order";
-  q.options.forEach((o,i)=>{const b=node("button",undefined,"option");b.type="button";b.dataset.option=o.id;b.setAttribute("aria-label",o.text);b.append(node("span",(i+1)+".","number"));if(o.imageId)b.append(picture(o.imageId));b.append(node("span",o.text));
+  const illustrated=q.type==="order"&&hasScenes(task.id);$("scenePrompt").hidden=!illustrated;$("options").classList.toggle("with-scenes",illustrated);
+  q.options.forEach((o,i)=>{const b=node("button",undefined,"option");b.type="button";b.dataset.option=o.id;b.setAttribute("aria-label",o.text);b.append(node("span",(i+1)+".","number"));if(o.imageId)b.append(picture(o.imageId));if(illustrated){const art=scenePicture(o.id);if(art)b.append(art);}b.append(node("span",o.text,"option-text"));
    b.addEventListener("click",()=>{if(solved)return;if(q.type==="choice")judge([o.id]);else if(!selected.includes(o.id)){selected.push(o.id);renderOrder();$("feedback").textContent="";if(selected.length===3)$("checkOrder").focus({preventScroll:true});else $("options").querySelector("button:not(:disabled)")?.focus({preventScroll:true});}});$("options").append(b);
   });
   if(q.type==="order")renderOrder();if(move)focus("question");
@@ -52,7 +62,7 @@
   $("nextQuestion").hidden=false;$("nextQuestion").textContent=index===3?"ふりかえりへ":"つぎの もんだい";$("nextQuestion").focus({preventScroll:true});
  }
  function finish(){stop();$("activity").hidden=true;$("finish").hidden=false;$("reflection").textContent=task.reflection;focus("finishTitle");}
- for(const s of catalogue){const b=node("button",undefined,"story-card");b.type="button";b.dataset.storyId=s.id;b.append(picture(s.items[0]),node("span",s.title));b.addEventListener("click",()=>start(s.id,randomSeed()));$("storyCards").append(b);}
+ for(const s of catalogue){const b=node("button",undefined,"story-card");b.type="button";b.dataset.storyId=s.id;b.append(picture(s.items[0]),node("span",s.title));if(hasScenes(s.id))b.append(node("span","3コマの えつき","small"));b.addEventListener("click",()=>start(s.id,randomSeed()));$("storyCards").append(b);}
  $("hearStory").addEventListener("click",()=>{if(task)speak(task.sentences.join(" "),true);});
  $("hearQuestion").addEventListener("click",()=>{if(task){const q=question();speak(q.prompt+" "+q.options.map((o,i)=>(i+1)+"ばん、"+o.text+"。").join(" "),false);}});
  $("stopSpeech").addEventListener("click",()=>{stop();notice("");});$("showText").addEventListener("click",()=>revealText($("storyText").hidden));

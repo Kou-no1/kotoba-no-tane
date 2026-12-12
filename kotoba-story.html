@@ -13,6 +13,7 @@
 <div id="storyText" class="story-text" hidden></div>
 <div class="question-box">
 <p id="progress" class="small"></p><h3 id="question" tabindex="-1"></h3><button id="hearQuestion" type="button">もんだいを きく</button>
+<p id="scenePrompt" class="small" hidden>ばめんの えを みて、はじめ・つぎ・さいごの じゅんばんに えらぼう。</p>
 <div id="orderSlots" class="slots" hidden aria-label="えらんだ じゅんばん"></div>
 <div id="options" class="options" aria-label="こたえを えらぶ"></div>
 <div id="answerActions" class="actions" hidden><button class="primary" id="checkOrder" type="button" disabled>たしかめる</button><button id="resetOrder" type="button">ならべなおす</button></div>
@@ -21,7 +22,7 @@
 <button id="nextQuestion" class="primary" type="button" hidden>つぎの もんだい</button>
 </div></section>
 <section id="finish" class="panel" hidden aria-labelledby="finishTitle"><h2 id="finishTitle" tabindex="-1">おはなしを たしかめられたね！</h2><p>4つの もんだいを かくにんしたよ。</p><h3>きみの かんがえを はなそう</h3><p id="reflection"></p><p class="small">じぶんの ことばで はなしてみよう。こたえは ひとつでは ないよ。</p><button id="nextStory" class="primary" type="button">つぎの おはなしへ</button><button id="finishMenu" type="button">すきな おはなしを えらぶ</button></section>
-<details class="adult"><summary>大人の方へ｜ねらいと遊び方</summary><p>短い創作の物語を聞き、登場人物・場所・出来事・明示された理由・順序を確かめる活動です。読んで取り組むこともできます。絵は既存の学習用の創作イラストを語彙カードとして使用しており、物語の場面や時系列を示すものではありません。</p><p>最初は端末内の日本語音声、または大人の読み上げで聞いてみましょう。文字で確かめる支援や繰り返しも自由です。最後の問いは自由回答で、採点しません。学力・発達の診断ではありません。保存・録音・送信はありません。</p></details>
+<details class="adult"><summary>大人の方へ｜ねらいと遊び方</summary><p>短い創作の物語を聞き、登場人物・場所・出来事・明示された理由・順序を確かめる活動です。読んで取り組むこともできます。最初の絵は語彙カードで、物語の場面や時系列を示すものではありません。場面イラストが登録済みの物語では、順序問題に本文に沿った創作の場面絵も表示します。絵に表されない理由や人物名は本文で確かめます。</p><p>最初は端末内の日本語音声、または大人の読み上げで聞いてみましょう。文字で確かめる支援や繰り返しも自由です。最後の問いは自由回答で、採点しません。学力・発達の診断ではありません。保存・録音・送信はありません。</p></details>
 <p><a href="./kotoba-sort.html">なかまを わけかえる</a> ／ <a href="./kotoba-play-guide.html">おうちの えカード</a></p>
 <noscript>この活動にはJavaScriptが必要です。<a href="./kotoba-play-guide.html">紙の教材へ</a></noscript>
-</main><script src="./kotoba-play-data.js"></script><script src="./kotoba-story-data.js"></script><script src="./kotoba-story-core.js"></script><script src="./kotoba-story.js"></script></body></html>
+</main><script src="./kotoba-play-data.js"></script><script src="./kotoba-story-data.js"></script><script src="./kotoba-story-core.js"></script><script src="./kotoba-story-scenes-ready.js"></script><script src="./kotoba-story.js"></script></body></html>
