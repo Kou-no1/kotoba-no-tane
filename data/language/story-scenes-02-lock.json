@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "story-scenes-02",
+  "generator": "GPT Images",
+  "sourceDimensions": [
+    1536,
+    1024
+  ],
+  "sourceSha256": "e2321ed21f4f2623e85e1d1f2626eb663f82d39337c9e1540f0757c053d6637b",
+  "note": "創作物語用のイメージ。切手の貼付位置など郵便の手順を教える図ではない。",
+  "entries": [
+    {
+      "storyId": "rainy",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/rainy-e0.webp",
+      "bytes": 88488,
+      "sha256": "810d426c616a8beb68b78c6617346fe3731470cb73400c918aea055df6374843",
+      "gitBlobSha1": "1f9c087b9539cdaae85fa2caead60592b6645b22",
+      "width": 508,
+      "height": 508,
+      "description": "はるが窓から雨を見る"
+    },
+    {
+      "storyId": "rainy",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/rainy-e1.webp",
+      "bytes": 82718,
+      "sha256": "ba967dc0bfdd12eb6f3b508b25950c6fc2c47a0e993cfc9b60e47c5e6f2bb387",
+      "gitBlobSha1": "9cb1fbf8be0a5dcbd3f7e3a682e249617187a34c",
+      "width": 508,
+      "height": 508,
+      "description": "雨の日に室内で絵を描く"
+    },
+    {
+      "storyId": "rainy",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/rainy-e2.webp",
+      "bytes": 74844,
+      "sha256": "c70109d0e1dfd499e62797549db2703d544cf32b2af7bf81c65f654b8d0580bc",
+      "gitBlobSha1": "646703dedc629a899b54baf095a84aa4dd5ebeaa",
+      "width": 508,
+      "height": 508,
+      "description": "雨がやんでから窓の外を見る"
+    },
+    {
+      "storyId": "letter",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/letter-e0.webp",
+      "bytes": 68032,
+      "sha256": "fee6ed5a6d04d3b7ea4116c08e914f39532808b5181ac2dd7c8ead51742cae07",
+      "gitBlobSha1": "f6a854da0c638a4d2028fe9f4770aa3fb9e0d2ab",
+      "width": 508,
+      "height": 508,
+      "description": "けんが手紙を書く"
+    },
+    {
+      "storyId": "letter",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/letter-e1.webp",
+      "bytes": 64244,
+      "sha256": "874bca4f6ba1cac3a7d8bf67de58c4a72c45fa07931548aede8cd30f2bd72908",
+      "gitBlobSha1": "d07bbe8efca1f9580b4c2ea4b46cbd1873f99203",
+      "width": 508,
+      "height": 508,
+      "description": "封筒に切手を貼る"
+    },
+    {
+      "storyId": "letter",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/letter-e2.webp",
+      "bytes": 78058,
+      "sha256": "2f212d5a8a7d7906c0be34b4c145c97a28073142bcf6c1beb32c2b741091c2f3",
+      "gitBlobSha1": "9b4ca415d0564ceeb616792a3a1dd5f2a4ecf767",
+      "width": 508,
+      "height": 508,
+      "description": "大人と一緒に郵便ポストへ行く"
+    }
+  ]
+}

@@ -18,7 +18,7 @@
   }catch(_){fallback();}
  }
  function picture(id){const item=C.getItem(id),frame=node("span",undefined,"art"),img=document.createElement("img"),m=item.image;img.alt="";img.decoding="async";img.style.width=(m.cols||1)*100+"%";img.style.height=(m.rows||1)*100+"%";img.style.left=-(m.col||0)*100+"%";img.style.top=-(m.row||0)*100+"%";img.addEventListener("error",()=>frame.replaceChildren(node("span",item.name+"（えが よみこめません）","missing")),{once:true});img.src=m.src;frame.append(img);return frame;}
- function hasScenes(id){return window.KotobaStoryScenesReady===true&&["park","salad"].includes(id);}
+ function hasScenes(id){return window.KotobaStoryScenesReady===true&&Array.isArray(window.KotobaStoryIllustratedIds)&&window.KotobaStoryIllustratedIds.includes(id);}
  function scenePicture(eventId){
   if(!task||!hasScenes(task.id)||!/^e[0-2]$/.test(eventId))return null;
   const frame=node("span",undefined,"story-event-art"),img=document.createElement("img");

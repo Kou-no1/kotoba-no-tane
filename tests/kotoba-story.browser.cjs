@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const C=require("../kotoba-story-core.js"),root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||"artifacts/story-review");
-const scenesReady=require("node:fs").readFileSync(path.join(root,"kotoba-story-scenes-ready.js"),"utf8").includes("Ready=true;");
+const illustratedIds=["park","salad","rainy","letter"];
 const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
 const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const data=await fs.readFile(p);res.writeHead(200,{"Content-Type":types[path.extname(p)]||"application/octet-stream"});res.end(data);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
 const sentinel={"kotoba-v1":"legacy-a","kotoba-test-draft-v1":"legacy-b","kotoba-test-library-v1":"legacy-c","kotoba-play-v1":"original-d"};
@@ -16,7 +16,7 @@ async function main(){
    await p.goto(origin+"/kotoba-play.html");await p.locator('a[href="./kotoba-story.html"]').click();await p.locator("#storyCards button").first().waitFor({state:"visible",timeout:10000}).catch(e=>{throw Error("Story menu did not render: "+e.message+"; page errors: "+errors.join(" | "));});assert.equal(await p.locator("#storyCards button").count(),8);
    assert.ok(await p.locator("#storyCards img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth>0);}));
    if(width===390)await p.screenshot({path:path.join(out,"story-menu-mobile.png"),fullPage:true});
-   const ids=width===390?C.catalogue().map(s=>s.id):["park","salad"];
+   const ids=width===390?C.catalogue().map(s=>s.id):illustratedIds;
    for(const id of ids){
     await p.goto(origin+"/kotoba-story.html?story="+id+"&seed=42");const task=C.make(id,42);await p.locator("#question").waitFor();
     assert.ok(await p.locator("#storyText").isHidden());assert.equal(await p.evaluate(()=>window.__speech.length),0);
@@ -25,7 +25,7 @@ async function main(){
     await p.evaluate(()=>window.__noVoice=false);await p.locator("#hearStory").click();assert.equal(await p.evaluate(()=>window.__speech.at(-1).text),task.sentences.join(" "));
     for(let i=0;i<4;i++){const q=task.questions[i];
      assert.equal(await p.locator("#question").textContent(),q.prompt);assert.ok(await p.locator("#evidenceBox").isHidden());
-     const illustrated=i===3&&scenesReady&&["park","salad"].includes(id);assert.equal(await p.locator("#options .story-event-art").count(),illustrated?3:0);assert.equal(await p.locator("#scenePrompt").isVisible(),illustrated);
+     const illustrated=i===3&&illustratedIds.includes(id);assert.equal(await p.locator("#options .story-event-art").count(),illustrated?3:0);assert.equal(await p.locator("#scenePrompt").isVisible(),illustrated);
      if(illustrated){const urls=await p.locator("#options .story-event-art img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("scene decode failed");return es.map(e=>e.getAttribute("src"));});assert.deepEqual(urls,q.options.map(o=>"./data/language/story-scenes/"+id+"-"+o.id+".webp"));}
      if(i===0){await p.evaluate(()=>window.__speech[0].onend?.());await p.locator("#hearQuestion").click();assert.ok((await p.evaluate(()=>window.__speech.at(-1).text)).includes(q.prompt));}
      if(q.type==="choice"){const bad=q.options.find(o=>o.id!==q.answer[0]);await p.locator('[data-option="'+bad.id+'"]').click();assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"retry");assert.ok(await p.locator("#evidenceBox").isHidden());await p.locator('[data-option="'+q.answer[0]+'"]').click();}
@@ -34,7 +34,7 @@ async function main(){
      if(illustrated){assert.deepEqual(await p.locator("#orderSlots .story-event-art img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.map(e=>e.getAttribute("src"));}),q.answer.map(id2=>"./data/language/story-scenes/"+id+"-"+id2+".webp"));}
      assert.equal(await p.locator("#options button:disabled").count(),3);assert.ok(await p.locator("#nextQuestion").isVisible());
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
-     if(width===390&&id==="park"&&i===3)await p.screenshot({path:path.join(out,"story-order-mobile.png"),fullPage:true});
+     if(width===390&&illustrated&&i===3)await p.screenshot({path:path.join(out,"story-order-"+id+"-mobile.png"),fullPage:true});
      await p.locator("#nextQuestion").click();
     }
     assert.ok(await p.locator("#finish").isVisible());assert.equal(await p.locator("#reflection").textContent(),task.reflection);

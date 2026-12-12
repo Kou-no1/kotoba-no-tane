@@ -37,6 +37,7 @@ def state(rows):
         p=ROOT/r["file"];require(p.is_file() and not p.is_symlink(),"Unexpected file");check_bytes(r,p.read_bytes())
     return len(rows)
 def main():
+    require(not (ROOT/"data/language/story-scenes-02-lock.json").exists(),"v0.71 importer is retired after v0.72; use check-story-scenes-v072.py")
     p=argparse.ArgumentParser()
     p.add_argument("archive",nargs="?",type=Path)
     p.add_argument("--check-state",action="store_true")

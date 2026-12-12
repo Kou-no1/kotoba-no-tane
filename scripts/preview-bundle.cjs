@@ -12,6 +12,7 @@ const staticFiles=[
  "kotoba-sort.html","kotoba-sort.css","kotoba-sort-core.js","kotoba-sort.js","docs/classification-v069.md",
  "kotoba-story.html","kotoba-story.css","kotoba-story-data.js","kotoba-story-core.js","kotoba-story.js","docs/story-v070.md",
  "kotoba-story-scenes-ready.js","data/language/story-scenes-lock.json","docs/story-scenes-v071.md",
+ "kotoba-story-scene-index.js","data/language/story-scenes-02-lock.json","docs/story-scenes-v072.md",
  "data/language/NOTICE.md","data/language/sound-cards.png","data/language/sound-cards-lock.json",
  "docs/development-design-v067.md","docs/language-sources-v067.md","docs/language-image-prompt-v067.md","docs/muse-register-b48-r07-v067.md",
  "kanji-study.html","kanji-study.css","kanji-study.js","kanji-study-core.js",
@@ -158,24 +159,35 @@ const walk=(dir,prefix="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>
  return [rel];
 });
 function storySceneFiles(dir){
- const read=p=>fs.readFileSync(path.join(dir,p)),lockBytes=read("data/language/story-scenes-lock.json"),ready=read("kotoba-story-scenes-ready.js").toString("utf8");
- assert.equal(sha(lockBytes),"e2ab1296f47cfe2540c046bb164e03a3b103e504841f76fa598e17e804286072","story scene lock changed");
- const off='"use strict";\nwindow.KotobaStoryScenesReady=false;\n',on='"use strict";\nwindow.KotobaStoryScenesReady=true;\n';
- assert.ok(ready===off||ready===on,"invalid story scene marker");
- const lock=JSON.parse(lockBytes);assert.equal(lock.schemaVersion,1);assert.equal(lock.collectionId,"story-scenes-01");
- const expected=["park-e0","park-e1","park-e2","salad-e0","salad-e1","salad-e2"];
- assert.deepEqual(lock.entries.map(e=>e.storyId+"-"+e.eventId),expected);
- const files=expected.map(k=>"data/language/story-scenes/"+k+".webp"),folder=path.join(dir,"data/language/story-scenes");
- if(ready===off){assert.ok(!fs.existsSync(folder)||fs.readdirSync(folder).length===0,"unregistered story scenes present");return [];}
- assert.deepEqual(fs.readdirSync(folder).sort(),files.map(p=>path.basename(p)).sort(),"incomplete or extra story scene assets");
- lock.entries.forEach((r,i)=>{
-  assert.equal(r.file,files[i]);const bytes=read(r.file);
-  assert.equal(sha(bytes),r.sha256,"story scene SHA-256: "+r.file);
-  assert.equal(bytes.length,r.bytes);assert.equal(crypto.createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),r.gitBlobSha1);
-  assert.equal(bytes.subarray(0,4).toString(),"RIFF");assert.equal(bytes.subarray(8,16).toString(),"WEBPVP8 ");
-  assert.equal(bytes.readUInt16LE(26)&0x3fff,508);assert.equal(bytes.readUInt16LE(28)&0x3fff,508);assert.equal(r.width,508);assert.equal(r.height,508);
- });
- return files;
+ const read=p=>fs.readFileSync(path.join(dir,p));
+ const ready=read("kotoba-story-scenes-ready.js").toString("utf8");
+ assert.equal(ready,'"use strict";\nwindow.KotobaStoryScenesReady=true;\n',"invalid first story scene marker");
+ const collections=[
+  {file:"data/language/story-scenes-lock.json",digest:"e2ab1296f47cfe2540c046bb164e03a3b103e504841f76fa598e17e804286072",id:"story-scenes-01",stories:["park","salad"]},
+  {file:"data/language/story-scenes-02-lock.json",digest:"3fa51fd38261c178924e06ceda11ae7f83e54036bdded6ffe396e9c8bb14aaa2",id:"story-scenes-02",stories:["rainy","letter"]}
+ ];
+ const all=[];
+ for(const c of collections){
+  const lockBytes=read(c.file);assert.equal(sha(lockBytes),c.digest,"story scene lock changed: "+c.id);
+  const lock=JSON.parse(lockBytes);assert.equal(lock.schemaVersion,1);assert.equal(lock.collectionId,c.id);
+  const expected=c.stories.flatMap(s=>[0,1,2].map(i=>s+"-e"+i));
+  assert.deepEqual(lock.entries.map(e=>e.storyId+"-"+e.eventId),expected);
+  const files=expected.map(k=>"data/language/story-scenes/"+k+".webp");
+  lock.entries.forEach((r,i)=>{
+   assert.equal(r.file,files[i]);const bytes=read(r.file);
+   assert.equal(sha(bytes),r.sha256,"story scene SHA-256: "+r.file);
+   assert.equal(bytes.length,r.bytes);assert.equal(crypto.createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),r.gitBlobSha1);
+   assert.equal(bytes.subarray(0,4).toString(),"RIFF");assert.equal(bytes.subarray(8,16).toString(),"WEBPVP8 ");
+   assert.equal(bytes.readUInt16LE(26)&0x3fff,508);assert.equal(bytes.readUInt16LE(28)&0x3fff,508);assert.equal(r.width,508);assert.equal(r.height,508);
+  });
+  all.push(...files);
+ }
+ const marker='"use strict";\nwindow.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter"]);\n';
+ assert.equal(read("kotoba-story-scene-index.js").toString("utf8"),marker,"invalid illustrated-story index");
+ assert.equal(new Set(all).size,all.length,"duplicate story image");
+ const folder=path.join(dir,"data/language/story-scenes");
+ assert.deepEqual(fs.readdirSync(folder).sort(),all.map(p=>path.basename(p)).sort(),"incomplete or extra story scene assets");
+ return all;
 }
 function counts(dir){
  const strokes=fs.readFileSync(path.join(dir,"data/kanjivg/strokes.json"));
@@ -266,7 +278,7 @@ function checkLinks(dir){
 }
 function verify(dir){
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,"preview-manifest.json"),"utf8"));
- assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.71-language-play");assert.equal(manifest.previewOnly,true);
+ assert.equal(manifest.schemaVersion,1);assert.equal(manifest.release,"v0.72-language-play");assert.equal(manifest.previewOnly,true);
  assert.match(manifest.sourceCommit,/^[0-9a-f]{40}$/);
  assert.deepEqual(manifest.entryPages,entryPages);
  const expected=[...staticFiles,...secondSceneFiles(dir),...storySceneFiles(dir),...generated].sort();
@@ -287,8 +299,8 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.71 ことばあそび・漢字統合 開発確認版\n\nはじめに kanji-home.html を開き、ようじ／小1〜6／じゆうから選べます。\nことばあそびだけなら kotoba-play.html、親子用の4ページ教材は kotoba-play-guide.html。\n追加活動は kotoba-sound-chain.html、kotoba-sort.html、kotoba-story.html（保存なし）。\n場面イラストの同梱数は preview-manifest.json の content.language.storySceneImages を参照。未同梱時は従来の文字による順序問題を使えます。\n22枚の絵、5つの基礎活動、音のつながり・基準変更・8話の物語理解の追加活動、字幕・手がかり・端末音声、大人の読み上げ、任意の端末内保存とJSONバックアップに対応。\nことばあそびはJavaScript有効のブラウザーでファイルからも使えます。漢字図鑑の全機能にはローカルサーバーを利用してください。\n\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n従来の index.html / test.html の入口もあります。\n\n教育漢字1,026字、成り立ち50例、古字形16点は既存の検証済み資料を保持。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。音声は端末内日本語音声の有無によって大人の読み上げへ切り替えます。\n親子用ワークはA4たて・倍率100％・ブラウザーのヘッダーとフッターなしで印刷。白黒切替ができます。\n\n設計と対応範囲: docs/development-design-v067.md\n素材・音の根拠: data/language/NOTICE.md\n筆順の出典・利用条件: data/kanjivg/NOTICE.md\n字源の出典・利用条件: data/origins/NOTICE.md\n本番公開・販売は未実施の開発確認版です。\n");
- const manifest={schemaVersion:1,release:"v0.71-language-play",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...storySceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.72 ことばあそび・漢字統合 開発確認版\n\nはじめに kanji-home.html を開き、ようじ／小1〜6／じゆうから選べます。\nことばあそびだけなら kotoba-play.html、親子用の4ページ教材は kotoba-play-guide.html。\n追加活動は kotoba-sound-chain.html、kotoba-sort.html、kotoba-story.html（保存なし）。\n場面イラストの同梱数は preview-manifest.json の content.language.storySceneImages を参照。未同梱時は従来の文字による順序問題を使えます。\n22枚の絵、5つの基礎活動、音のつながり・基準変更・8話の物語理解の追加活動、字幕・手がかり・端末音声、大人の読み上げ、任意の端末内保存とJSONバックアップに対応。\nことばあそびはJavaScript有効のブラウザーでファイルからも使えます。漢字図鑑の全機能にはローカルサーバーを利用してください。\n\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n従来の index.html / test.html の入口もあります。\n\n教育漢字1,026字、成り立ち50例、古字形16点は既存の検証済み資料を保持。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。音声は端末内日本語音声の有無によって大人の読み上げへ切り替えます。\n親子用ワークはA4たて・倍率100％・ブラウザーのヘッダーとフッターなしで印刷。白黒切替ができます。\n\n設計と対応範囲: docs/development-design-v067.md\n素材・音の根拠: data/language/NOTICE.md\n筆順の出典・利用条件: data/kanjivg/NOTICE.md\n字源の出典・利用条件: data/origins/NOTICE.md\n本番公開・販売は未実施の開発確認版です。\n");
+ const manifest={schemaVersion:1,release:"v0.72-language-play",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...storySceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);
 }
