@@ -1,0 +1,10 @@
+"use strict";
+const a=require("node:assert/strict"),C=require("../kotoba-map-core.js"),P=require("../kotoba-play-data.js"),S=require("../kotoba-story-core.js");
+const counts=C.validate(),cat=C.catalogue();a.equal(counts.maps,8);a.equal(counts.words,22);a.equal(new Set(cat.flatMap(m=>m.items)).size,P.items.length);
+const expect={sky:{see:["sun","moon"],fall:["rain"]},water:{substance:["water"],moving:["rain","river"],living:["fish"],grow:["field"]},landscape:{high:["mountain"],flow:["river"],cultivate:["field"],branches:["tree"]},animals:{fins:["fish"],beak:["bird"],mane:["horse"],horns:["cow"]},body:{whole:["person"],seeing:["eye"],eating:["mouth"]},plants:{tree:["tree"],vegetables:["cabbage","cucumber"],field:["field"]},daily:{mail:["stamp"],ride:["train"],eat:["cake"],sound:["trumpet"]},light:{emit:["sun","fire"],reflect:["moon"]}};
+let checks=0;
+for(const m of cat){const map=C.get(m.id);a.deepEqual(Object.fromEntries(map.groups.map(g=>[g.id,g.words.map(w=>w.id)])),expect[m.id]);if(map.story)a.ok(S.catalogue().some(s=>s.id===map.story));
+ for(const id of m.items){const w=C.word(m.id,id);a.equal(w.name,P.items.find(x=>x.id===id).name);a.deepEqual(w.otherMaps.map(x=>x.id),cat.filter(x=>x.id!==m.id&&x.items.includes(id)).map(x=>x.id));a.ok(w.why.length);}
+ for(let seed=0;seed<100;seed++){const t=C.make(m.id,seed);a.deepEqual(t,C.make(m.id,seed));a.ok(Object.isFrozen(t.questions));a.deepEqual(t.questions.map(q=>q.itemId).sort(),m.items.slice().sort());for(const [i,q] of t.questions.entries()){a.equal(q.answer,Object.keys(expect[m.id]).find(k=>expect[m.id][k].includes(q.itemId)));a.equal(new Set(q.options.map(o=>o.id)).size,map.groups.length);for(const o of q.options){const r=C.check(t,i,o.id);a.equal(r.correct,o.id===q.answer);a.deepEqual(r.detail,r.correct?C.word(m.id,q.itemId):null);checks++;}a.equal(C.check(t,i,"unknown").correct,false);}a.throws(()=>C.check({...t,seed:-1},0,"x"));}
+}
+a.throws(()=>C.make("bad",1));a.throws(()=>C.word("sky","cake"));a.throws(()=>C.make("sky",-1));a.doesNotThrow(()=>C.make("sky",0xffffffff));console.log("Vocabulary map PASS: "+JSON.stringify(counts)+" / "+checks+" answer checks");

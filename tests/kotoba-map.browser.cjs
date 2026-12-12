@@ -1,0 +1,27 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright"),C=require("../kotoba-map-core.js");
+const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
+const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const bytes=await fs.readFile(p);res.writeHead(200,{"Content-Type":types[path.extname(p)]||"application/octet-stream"});res.end(bytes);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
+const saved={"kotoba-v1":"old","kotoba-test-draft-v1":"draft","kotoba-test-library-v1":"test","kotoba-play-v1":"language"};
+async function main(){await fs.mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,b=await chromium.launch();let runs=0;try{
+ for(const width of [320,390,768,1440]){
+  const ctx=await b.newContext({viewport:{width,height:900},reducedMotion:"reduce"}),errors=[],external=[];
+  await ctx.addInitScript(values=>{for(const [k,v] of Object.entries(values))if(localStorage.getItem(k)===null)localStorage.setItem(k,v);},saved);
+  await ctx.route("**/*",r=>{if(new URL(r.request().url()).origin!==origin){external.push(r.request().url());return r.abort();}return r.continue();});
+  const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));await p.goto(origin+"/kotoba-play.html");await p.locator("#vocabularyMapEntry").click();await p.locator("#mapCards button").first().waitFor();assert.equal(await p.locator("#mapCards button").count(),8);
+  for(const m of width===390?C.catalogue():[C.catalogue()[1]]){
+   await p.locator('#mapCards [data-map="'+m.id+'"]').click();await p.locator("#branches .word-card").first().waitFor();assert.deepEqual(await p.locator("#branches [data-word]").evaluateAll(es=>es.map(e=>e.dataset.word)),m.items);
+   assert.ok(await p.locator("#branches img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth>0);}));
+   for(const id of m.items){await p.locator('#branches [data-word="'+id+'"]').click();const w=C.word(m.id,id);assert.ok((await p.locator("#detailWhy").textContent()).includes(w.why));assert.deepEqual(await p.locator("#otherMaps button").evaluateAll(es=>es.map(e=>e.dataset.relatedMap)),w.otherMaps.map(x=>x.id));assert.equal(await p.locator("#kanjiLink").isVisible(),!!w.kanji);if(w.kanji)assert.equal(await p.locator("#kanjiLink").getAttribute("href"),"./kanji-library.html?kanji="+encodeURIComponent(w.kanji));}
+   if(m.id==="water"){await p.locator('[data-word="fish"]').click();await p.locator('[data-related-map="animals"]').click();assert.equal(await p.locator("#explore").getAttribute("data-map"),"animals");assert.match(await p.locator("#detailWord").textContent(),/さかな/);await p.locator('[data-related-map="water"]').click();assert.equal(await p.locator("#explore").getAttribute("data-map"),"water");}
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);if(width===390&&m.id==="water")await p.screenshot({path:path.join(out,"map-water-mobile.png"),fullPage:true});
+   await p.locator("#startQuiz").click();const task=C.make(m.id,Number(await p.locator("#quiz").getAttribute("data-seed")));
+   for(const [i,q] of task.questions.entries()){assert.equal(await p.locator("#quizWord").getAttribute("data-word"),q.itemId);assert.ok(await p.locator("#quizDetail").isHidden());const wrong=q.options.find(o=>o.id!==q.answer);await p.locator('[data-option="'+wrong.id+'"]').click();assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"retry");await p.locator('[data-option="'+q.answer+'"]').focus();await p.keyboard.press("Enter");assert.equal(await p.locator("#feedback").getAttribute("data-outcome"),"correct");assert.ok((await p.locator("#quizDetail").textContent()).includes(C.word(m.id,q.itemId).why));await p.locator("#next").click();}
+   assert.ok(await p.locator("#finish").isVisible());await p.locator("#finishMenu").click();runs++;
+  }
+  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))),saved);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await ctx.close();
+ }
+ const p=await b.newPage({viewport:{width:390,height:900}});await p.route("**/*",r=>/\.(webp|png)$/.test(new URL(r.request().url()).pathname)?r.fulfill({status:404,body:""}):r.continue());await p.goto(origin+"/kotoba-map.html?map=daily");await p.locator("#branches .missing").first().waitFor();await p.locator('[data-word="stamp"]').click();assert.match(await p.locator("#detailWord").textContent(),/きって/);await p.locator("#startQuiz").click();assert.ok(await p.locator("#options button").first().isEnabled());await p.close();
+ console.log("Vocabulary map browser PASS: "+runs+" completed maps, four widths, all eight themes, related-map jump, keyboard, image fallback and unchanged storage");
+ }finally{await b.close();server.close();}}
+main().catch(e=>{console.error(e);server.close();process.exitCode=1;});

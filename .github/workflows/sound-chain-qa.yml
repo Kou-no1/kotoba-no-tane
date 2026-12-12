@@ -38,6 +38,9 @@ jobs:
           node --check kotoba-explain.js
           node --check kotoba-reading-work-core.js
           node --check kotoba-reading-work.js
+          node --check kotoba-map-data.js
+          node --check kotoba-map-core.js
+          node --check kotoba-map.js
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs
@@ -46,6 +49,7 @@ jobs:
           node tests/kotoba-reading.test.cjs
           node tests/kotoba-explain.test.cjs
           node tests/kotoba-reading-work.test.cjs
+          node tests/kotoba-map.test.cjs
       - name: Build and verify preview links and assets
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/extra-preview "$(git rev-parse HEAD)"
@@ -64,6 +68,7 @@ jobs:
           node tests/kotoba-reading.browser.cjs artifacts/extra-preview artifacts/extra-language/reading
           node tests/kotoba-explain.browser.cjs artifacts/extra-preview artifacts/extra-language/explain
           node tests/kotoba-reading-work.browser.cjs artifacts/extra-preview artifacts/extra-language/reading-works
+          node tests/kotoba-map.browser.cjs artifacts/extra-preview artifacts/extra-language/vocabulary-map
       - uses: actions/upload-artifact@v4
         if: always()
         with:

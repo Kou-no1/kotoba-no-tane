@@ -1,0 +1,29 @@
+"use strict";
+(()=>{const C=window.KotobaMap,$=id=>document.getElementById(id);if(!C){$("mapCards").textContent="教材を よみこめませんでした。";return;}
+ const cat=C.catalogue(),node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
+ let mapId=null,task=null,index=0,solved=false,selected=null;
+ const seed=()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0];}catch(_){return Date.now()>>>0;}};
+ function focus(id,scroll=true){$(id).focus({preventScroll:true});if(scroll)$(id).scrollIntoView({block:"start",behavior:"auto"});}
+ function screen(id){for(const k of ["menu","explore","quiz","finish"])$(k).hidden=k!==id;}
+ function art(w){const box=node("span",undefined,"art"),img=document.createElement("img"),m=w.image;img.alt="";img.decoding="async";img.style.width=(m.cols||1)*100+"%";img.style.height=(m.rows||1)*100+"%";img.style.left=-(m.col||0)*100+"%";img.style.top=-(m.row||0)*100+"%";img.addEventListener("error",()=>box.replaceChildren(node("span",w.name+"（えが よみこめません）","missing")),{once:true});img.src=m.src;box.append(img);return box;}
+ function menu(){task=null;selected=null;mapId=null;$("detail").hidden=true;screen("menu");focus("menuTitle");}
+ function detail(id){const w=C.word(mapId,id),m=C.get(mapId);selected=id;$("detail").hidden=false;$("detailWord").replaceChildren(art(w),node("strong",w.name+(w.kanji?"（"+w.kanji+"）":"")));$("detailWhy").textContent=w.label+"： "+w.why;$("detailBeats").textContent=w.morae.join("・")+"（おと "+w.morae.length+"つ）";$("otherMaps").replaceChildren();
+  if(w.otherMaps.length){$("otherMaps").append(node("p","この ことばが つながる べつの テーマ"));for(const x of w.otherMaps){const b=node("button",x.title);b.type="button";b.dataset.relatedMap=x.id;b.addEventListener("click",()=>{open(x.id,id);});$("otherMaps").append(b);}}
+  $("kanjiLink").hidden=!w.kanji;$("kanjiLink").href=w.kanji?"./kanji-library.html?kanji="+encodeURIComponent(w.kanji):"./kanji-library.html";
+  $("storyLink").hidden=!m.story;$("storyLink").href=m.story?"./kotoba-story.html?story="+encodeURIComponent(m.story):"./kotoba-story.html";
+  for(const b of $("branches").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.word===id));
+ }
+ function open(id,wordId){mapId=id;task=null;selected=null;const m=C.get(id);screen("explore");$("mapTitle").textContent=m.title+"の マップ";$("hub").textContent=m.title;$("mapQuestion").textContent=m.question;$("explore").dataset.map=id;$("detail").hidden=true;$("detailWord").replaceChildren();$("otherMaps").replaceChildren();$("branches").replaceChildren();
+  for(const g of m.groups){const group=node("section",undefined,"branch");group.dataset.group=g.id;group.append(node("h3",g.label));const cards=node("div",undefined,"word-grid");for(const item of g.words){const w=C.word(id,item.id),b=node("button",undefined,"word-card");b.type="button";b.dataset.word=w.id;b.setAttribute("aria-pressed","false");b.append(art(w),node("span",w.name));b.addEventListener("click",()=>detail(w.id));cards.append(b);}group.append(cards);$("branches").append(group);}
+  if(wordId){detail(wordId);$("branches").querySelector('[data-word="'+wordId+'"]')?.focus({preventScroll:true});}else focus("mapTitle");
+ }
+ function startQuiz(){task=C.make(mapId,seed());index=0;screen("quiz");$("quiz").dataset.map=task.id;$("quiz").dataset.seed=String(task.seed);showQuiz();}
+ function showQuiz(){solved=false;const q=task.questions[index],w=C.word(task.id,q.itemId);$("quiz").dataset.question=String(index);$("progress").textContent=(index+1)+" / "+task.questions.length+" もん";$("quizPrompt").textContent=C.get(task.id).title+"の マップでは、どの つながりに なるかな？";$("quizWord").replaceChildren(art(w),node("strong",w.name));$("quizWord").dataset.word=w.id;$("options").replaceChildren();$("feedback").textContent="";$("feedback").dataset.outcome="";$("quizDetail").replaceChildren();$("quizDetail").hidden=true;$("next").hidden=true;
+  for(const o of q.options){const b=node("button",o.label,"option");b.type="button";b.dataset.option=o.id;b.addEventListener("click",()=>answer(o.id));$("options").append(b);}focus("quizTitle");
+ }
+ function answer(id){if(solved)return;const r=C.check(task,index,id);$("feedback").dataset.outcome=r.correct?"correct":"retry";if(!r.correct){$("feedback").textContent="もういちど、ことばの つながりを かんがえよう。";return;}solved=true;$("feedback").textContent="できたね！ つながりを たしかめよう。";$("quizDetail").append(node("strong",r.detail.label),node("p",r.detail.why));$("quizDetail").hidden=false;for(const b of $("options").querySelectorAll("button")){b.disabled=true;if(b.dataset.option===id)b.classList.add("correct");}$("next").hidden=false;$("next").textContent=index===task.questions.length-1?"ふりかえりへ":"つぎの もんだい";focus("next",false);}
+ function finish(){screen("finish");$("finishText").textContent=C.get(task.id).title+"の "+task.questions.length+"つの ことばを たしかめたよ。べつの テーマでも つながりを さがしてみよう。";focus("finishTitle");}
+ for(const m of cat){const b=node("button",undefined,"map-card"),p=node("span",undefined,"previews");b.type="button";b.dataset.map=m.id;for(const id of m.items.slice(0,3))p.append(art(C.word(m.id,id)));b.append(node("strong",m.title),p,node("span",m.items.length+"つの ことば","small"));b.addEventListener("click",()=>open(m.id));$("mapCards").append(b);}
+ $("back").onclick=menu;$("startQuiz").onclick=startQuiz;$("quizBack").onclick=()=>open(mapId);$("retry").onclick=startQuiz;$("finishMap").onclick=()=>open(mapId);$("finishMenu").onclick=menu;$("next").onclick=()=>{if(!solved)return;if(index+1===task.questions.length)finish();else{index++;showQuiz();}};
+ const p=new URLSearchParams(location.search),id=p.get("map");if(cat.some(m=>m.id===id))open(id);else menu();
+})();
