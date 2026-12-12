@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fetch only reviewed CC0 candidates into a separate, non-published review artifact.
-The output is not an approval or runtime asset. Never modify existing collection data.
+"""Fetch source-checked CC0/PD candidates into a separate review artifact.
+Visual inspection is required before runtime inclusion. Existing collections are read-only.
 """
 import argparse
 import hashlib
@@ -29,10 +29,16 @@ def validate_ledger(data):
     for r in rows:
         require(r["page"]=="https://commons.wikimedia.org/wiki/File:"+urllib.parse.quote(r["file"],safe=""),"Wrong source page")
         require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}",r["revisionMinute"]),"Invalid revision")
-        require(r["status"]==("hold" if r["id"]=="bird" else "candidate"),"Unexpected approval state")
-        if r["status"]=="candidate":
+        require(r["status"]=="candidate","Unexpected review state")
+        require(isinstance(r["pageRevision"],int) and r["pageRevision"]>0,"Missing source page revision")
+        if r["id"]=="bird":
+            require(r["uploader"]=="Chanueting" and r["license"]=="Public domain (PD ancient script)" and r["databaseRef"]=="Richard Sears, Chinese Etymology, j09544","Unreviewed bird source")
+            require(r["sourceSHA1"]=="a5cbd477f54f1eecd5b0b8d9e2eb7119415992d8" and r["sourceBytes"]==4774,"Bird source changed")
+            require(r["permissionPage"]=="https://commons.wikimedia.org/w/index.php?title=Commons:Ancient_Chinese_characters/Richard_Sears_Agreement&oldid=560294416" and r["permissionTicket"]=="2007040410013753","Missing bird permission evidence")
+        else:
             require(r["uploader"]=="Wargaz" and r["license"]=="CC0 1.0 / public domain" and r["databaseRef"].startswith("Sinica "),"Unreviewed permission")
-        if "sourceSHA1" in r: require(re.fullmatch(r"[0-9a-f]{40}",r["sourceSHA1"]),"Invalid digest")
+        require(re.fullmatch(r"[0-9a-f]{40}",r["sourceSHA1"]),"Invalid digest")
+        require(isinstance(r["sourceBytes"],int) and 0<r["sourceBytes"]<100000,"Invalid pinned size")
     return rows
 
 def original_url(file,api_url):
@@ -52,7 +58,7 @@ def validate_info(row,info):
     expected=sha1hex(info["sha1"])
     if "sourceSHA1" in row: require(expected==row["sourceSHA1"],"Pinned SHA-1 mismatch")
     if "sourceBytes" in row: require(info["size"]==row["sourceBytes"],"Pinned byte count mismatch")
-    # License metadata must still indicate CC0/PD; the cited source page documents CC0.
+    # Five Sinica/Wargaz files are CC0/PD; bird is separately pinned PD with Sears credit.
     meta=info.get("extmetadata",{})
     lic=meta.get("LicenseShortName",{}).get("value","")
     url=meta.get("LicenseUrl",{}).get("value","")
@@ -78,10 +84,11 @@ def review(row,out):
     require(0<len(png)<2000000 and png[:8]==b"\x89PNG\r\n\x1a\n" and png[12:16]==b"IHDR","Invalid raster")
     require(struct.unpack(">II",png[16:24])==(600,600),"Wrong raster dimensions")
     (out/"images"/(row["id"]+".png")).write_bytes(png)
-    return {"kanji":row["kanji"],"id":row["id"],"state":"fetched-awaiting-visual-review","sourcePage":row["page"],"sourceFile":row["file"],"sourceRevision":info["timestamp"],"sourceUploader":info["user"],"databaseRef":row["databaseRef"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"sourceBytes":len(raw),"rasterSHA256":hashlib.sha256(png).hexdigest(),"rasterBytes":len(png),"rasterWidth":600,"rasterHeight":600,"licenseMetadata":lic,"licenseUrl":license_url,"resolvedUrl":url}
+    source_page="https://commons.wikimedia.org/w/index.php?title=File:"+urllib.parse.quote(row["file"],safe="")+"&oldid="+str(row["pageRevision"])
+    return {"kanji":row["kanji"],"id":row["id"],"state":"fetched-awaiting-visual-review","sourcePage":source_page,"sourceFile":row["file"],"sourceRevision":info["timestamp"],"sourceUploader":info["user"],"databaseRef":row["databaseRef"],"license":row["license"],"sourceSHA1":expected,"sourceSHA256":hashlib.sha256(raw).hexdigest(),"sourceBytes":len(raw),"rasterSHA256":hashlib.sha256(png).hexdigest(),"rasterBytes":len(png),"rasterWidth":600,"rasterHeight":600,"licenseMetadata":lic,"licenseUrl":license_url,"resolvedUrl":url}
 
 def self_test(rows):
-    assert len(rows)==6 and sum(r["status"]=="candidate" for r in rows)==5
+    assert len(rows)==6 and sum(r["status"]=="candidate" for r in rows)==6
     r=rows[1]
     good="https://upload.wikimedia.org/wikipedia/commons/d/d0/%E9%9B%A8-oracle.svg"
     assert original_url(r["file"],good+"?utm_source=commons.wikimedia.org")==good
@@ -92,6 +99,13 @@ def self_test(rows):
         try: validate_info(r,bad)
         except ValueError: pass
         else: raise AssertionError("Accepted changed "+key)
+    bird=rows[3]
+    bird_info={"timestamp":"2007-05-19T09:44:00Z","user":"Chanueting","mime":"image/svg+xml","size":4774,"sha1":bird["sourceSHA1"],"url":"https://upload.wikimedia.org/wikipedia/commons/a/a6/%E9%B3%A5-oracle.svg","extmetadata":{"LicenseShortName":{"value":"Public domain"}}}
+    assert validate_info(bird,bird_info)[0]==bird["sourceSHA1"]
+    changed=json.loads(LEDGER.read_text(encoding="utf8"));changed["entries"][3]["permissionTicket"]="missing"
+    try: validate_ledger(changed)
+    except ValueError: pass
+    else: raise AssertionError("Accepted missing bird permission record")
     print("Review ledger and fail-closed metadata checks passed.")
 
 def main():
@@ -109,15 +123,12 @@ def main():
     (out/"images").mkdir()
     report=[]
     for r in rows:
-        if r["status"]=="hold":
-            report.append({"kanji":r["kanji"],"id":r["id"],"state":"rights-review-hold","reason":r["reason"],"sourcePage":r["page"]})
-        else:
-            try: report.append(review(r,out))
-            except Exception as e: report.append({"kanji":r["kanji"],"id":r["id"],"state":"fetch-failed","error":str(e),"sourcePage":r["page"]})
+        try: report.append(review(r,out))
+        except Exception as e: report.append({"kanji":r["kanji"],"id":r["id"],"state":"fetch-failed","error":str(e),"sourcePage":r["page"]})
         (out/"review-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
         print(r["kanji"],report[-1]["state"],flush=True)
-    require(sum(r["state"]=="fetched-awaiting-visual-review" for r in report)==5,"Some candidates were not fetched; inspect review-report.json")
-    print("Five candidate images fetched. Visual review and separate approval still required.")
+    require(sum(r["state"]=="fetched-awaiting-visual-review" for r in report)==6,"Some candidates were not fetched; inspect review-report.json")
+    print("Six candidate images fetched. Inspect the rendered glyphs before runtime inclusion.")
 
 if __name__=="__main__":
     main()

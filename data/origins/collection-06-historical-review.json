@@ -3,7 +3,7 @@
   "collectionId": "06",
   "status": "review-only",
   "reviewedOn": "2026-12-12",
-  "description": "甲骨文字（商代）の描き起こし候補。画像本体・専門的字形・ライセンスの最終照合前。公開画面へは同梱しない。",
+  "description": "甲骨文字（商代）の描き起こし候補。固定した出典・利用条件・画像本体を検証してから画面用データに取り込む。",
   "entries": [
     {
       "kanji": "田",
@@ -14,7 +14,10 @@
       "databaseRef": "Sinica 43.F31B（菁1.1 合6057 賓組）",
       "status": "candidate",
       "license": "CC0 1.0 / public domain",
-      "page": "https://commons.wikimedia.org/wiki/File:%E7%94%B0-oracle.svg"
+      "page": "https://commons.wikimedia.org/wiki/File:%E7%94%B0-oracle.svg",
+      "pageRevision": 457670316,
+      "sourceSHA1": "bd9d42baeb037590f01c725a6c7b4d6bacbca720",
+      "sourceBytes": 1668
     },
     {
       "kanji": "雨",
@@ -50,14 +53,16 @@
       "file": "鳥-oracle.svg",
       "uploader": "Chanueting",
       "revisionMinute": "2007-05-19T09:44",
-      "databaseRef": "Richard Sears j09544",
-      "status": "hold",
-      "license": "PD ancient script tag; separate Richard Sears permission/copyright statement",
+      "databaseRef": "Richard Sears, Chinese Etymology, j09544",
+      "status": "candidate",
+      "license": "Public domain (PD ancient script)",
       "sourceSHA1": "a5cbd477f54f1eecd5b0b8d9e2eb7119415992d8",
       "sourceBytes": 4774,
-      "pageRevision": 345352335,
-      "reason": "CommonsのPD表記と元資料の利用条件の関係を追加確認するまで取得・同梱しない。",
-      "page": "https://commons.wikimedia.org/wiki/File:%E9%B3%A5-oracle.svg"
+      "pageRevision": 1275869215,
+      "reason": "CommonsのPD ancient script表示とSears許諾記録（VRT確認済み）を照合。原資料とSVG作者への出典表記を付けて利用する。",
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%B3%A5-oracle.svg",
+      "permissionPage": "https://commons.wikimedia.org/w/index.php?title=Commons:Ancient_Chinese_characters/Richard_Sears_Agreement&oldid=560294416",
+      "permissionTicket": "2007040410013753"
     },
     {
       "kanji": "馬",
@@ -69,7 +74,10 @@
       "status": "candidate",
       "license": "CC0 1.0 / public domain",
       "reason": "馬-oracle.svgではなく、Sinica出典とCC0が明示された別字形を選択。",
-      "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%AC-oracle-4.svg"
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%AC-oracle-4.svg",
+      "pageRevision": 457833711,
+      "sourceSHA1": "48d1ca5ec203c354e67e9fa985e3f6f3cad59534",
+      "sourceBytes": 6178
     },
     {
       "kanji": "牛",
@@ -81,7 +89,9 @@
       "status": "candidate",
       "license": "CC0 1.0 / public domain",
       "pageRevision": 457657499,
-      "page": "https://commons.wikimedia.org/wiki/File:%E7%89%9B-oracle.svg"
+      "page": "https://commons.wikimedia.org/wiki/File:%E7%89%9B-oracle.svg",
+      "sourceSHA1": "ea7aa300cb6101941776e0af866ed0f08a718c89",
+      "sourceBytes": 2313
     }
   ]
 }
