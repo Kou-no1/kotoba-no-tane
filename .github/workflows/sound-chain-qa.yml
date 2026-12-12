@@ -1,0 +1,25 @@
+name: Kotoba sound chain QA (development only)
+on:
+  push:
+    branches:
+      - feature/kanji-library-v066-origin-collection
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sound-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate static JS
+        run: |
+          node --check kotoba-sound-chain-core.js
+          node --check kotoba-sound-chain.js
+      - name: Run sound-chain seed and answer checks
+        run: node tests/kotoba-sound-chain.test.cjs
+      - name: Ensure original student state is untouched
+        run: |
+          git diff --exit-code c6a23151cc49cb98613b8ef762a1668cec008f87 HEAD -- kotoba-core.js index.html test.html test-engine.js test-pdf.js data/kanjivg/strokes.json
