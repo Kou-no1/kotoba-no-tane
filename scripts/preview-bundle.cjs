@@ -29,6 +29,13 @@ const staticFiles=[
  "data/origins/collection-02-assets-lock.json",
  "data/origins/collection-02-scenes-lock.json",
  "data/origins/collection-02-scenes-ready.json",
+ "data/origins/collection-06-scenes-lock.json",
+ "data/origins/collection-06/scenes/field.webp",
+ "data/origins/collection-06/scenes/rain.webp",
+ "data/origins/collection-06/scenes/fish.webp",
+ "data/origins/collection-06/scenes/bird.webp",
+ "data/origins/collection-06/scenes/horse.webp",
+ "data/origins/collection-06/scenes/cow.webp",
  "data/origins/collection-02/image-report.json",
  "data/origins/collection-02/images/tree.png",
  "data/origins/collection-02/images/water.png",
@@ -74,6 +81,17 @@ function secondSceneFiles(dir){
   const b=read(files[i]);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);assert.equal(b.subarray(0,4).toString(),"RIFF");assert.equal(b.subarray(8,16).toString(),"WEBPVP8 ");assert.equal(b.readUInt16LE(26)&0x3fff,508);assert.equal(b.readUInt16LE(28)&0x3fff,508);
  }
  return files;
+}
+function verifySixthScenes(dir,models){
+ const read=p=>fs.readFileSync(path.join(dir,p)),base="data/origins/";
+ const bytes=read(base+"collection-06-scenes-lock.json");
+ const gitSha=b=>crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+ assert.equal(gitSha(bytes),"5cf82f5d629780aff18d348adbc495de7281ac6f","sixth scene lock mismatch");
+ const lock=JSON.parse(bytes);assert.equal(lock.schemaVersion,1);assert.equal(lock.collectionId,"06");
+ assert.deepEqual(lock.entries.map(r=>[r.kanji,r.id]),models.map(r=>[r.kanji,r.sceneId]));
+ assert.equal(lock.entries.length,6);
+ for(const r of lock.entries){const b=read(base+"collection-06/scenes/"+r.id+".webp");assert.equal(r.file,r.id+".webp");assert.equal(sha(b),r.sha256);assert.equal(gitSha(b),r.gitBlobSha1);assert.equal(b.length,r.bytes);assert.equal(b.subarray(0,4).toString(),"RIFF");assert.equal(b.subarray(8,16).toString(),"WEBPVP8 ");assert.equal(b.readUInt16LE(26)&0x3fff,508);assert.equal(b.readUInt16LE(28)&0x3fff,508);assert.equal(r.width,508);assert.equal(r.height,508);}
+ return lock.entries.length;
 }
 const walk=(dir,prefix="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{
  const rel=prefix+e.name,absolute=path.join(dir,e.name);
@@ -125,7 +143,7 @@ function counts(dir){
   assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
   assert.equal(png.readUInt32BE(16),600);assert.equal(png.readUInt32BE(20),600);
  }
- const extraScenes=secondSceneFiles(dir).length;
+ const extraScenes=secondSceneFiles(dir).length,sixthScenes=verifySixthScenes(dir,originCore.pictureExamples(ctx.gradeMap));
  const lock=json("data/origins/assets-lock.json"),scenes=json("data/origins/scenes-lock.json");
  assert.equal(sha(get("data/origins/catalogue.json")),lock.catalogueSha256);
  assert.equal(sha(get("data/origins/image-report.json")),lock.reportSha256);
@@ -135,8 +153,8 @@ function counts(dir){
   assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
  }
  for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
- result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount,phoneticModels:phoneticCount,pictureModels:originCore.pictureExamples(ctx.gradeMap).length,masterReviewCharacters:masterCount};
- assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:5+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5,signModels:7,compoundModels:12,phoneticModels:15,pictureModels:6,masterReviewCharacters:50});
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes+sixthScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount,phoneticModels:phoneticCount,pictureModels:originCore.pictureExamples(ctx.gradeMap).length,masterReviewCharacters:masterCount};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:11+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5,signModels:7,compoundModels:12,phoneticModels:15,pictureModels:6,masterReviewCharacters:50});
  return result;
 }
 function checkLinks(dir){
@@ -181,7 +199,7 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.66 成り立ち図鑑第2集 開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.66 成り立ち図鑑50字・情景イラスト16枚 開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
  const manifest={schemaVersion:1,release:"v0.66-origin-collection",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);

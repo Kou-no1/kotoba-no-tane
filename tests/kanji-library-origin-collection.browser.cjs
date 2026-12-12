@@ -124,7 +124,7 @@ async function main(){
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    // Cross-collection review: four choices, balanced quick round, retry only missed.
-   // Extra six source-linked pictograph lessons use present-day characters, not unverified image placeholders.
+   // Collection 06: exact six creative scene illustrations, not historical glyphs.
    assert.ok(await p.locator("#originPictureModels").isVisible());
    const pictureKeys=["田","雨","魚","鳥","馬","牛"];
    assert.deepEqual(await p.locator("#pictureExamples button").allTextContents(),pictureKeys);
@@ -137,7 +137,10 @@ async function main(){
     assert.match(await p.locator("#pictureStatus").textContent(),/もういちど/);assert.ok(await p.locator("#pictureAnswer").isHidden());
     await p.locator('[data-picture-option="'+k+'"]').click();
     assert.ok(await p.locator("#pictureAnswer").isVisible());assert.match(await p.locator("#pictureSource").getAttribute("href"),/^https:\/\/www\.kanjipedia\.jp\/kanji\//);
-    assert.equal(await p.locator("#originPictureModels img").count(),0);
+    const sceneId={"田":"field","雨":"rain","魚":"fish","鳥":"bird","馬":"horse","牛":"cow"}[k];
+    assert.equal(await p.locator("#pictureChoices button img").count(),4);
+    assert.equal(await p.locator("#pictureScene img").getAttribute("src"),"./data/origins/collection-06/scenes/"+sceneId+".webp");
+    assert.ok(await p.locator("#originPictureModels img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth===508&&e.naturalHeight===508&&!e.hidden);}));
     if(out&&width===390&&k==="牛")await p.locator("#originPictureModels").screenshot({path:path.join(out,"collection06-pictures-mobile.png")});
     await p.locator("#pictureReset").click();assert.ok(await p.locator("#pictureAnswer").isHidden());
    }
@@ -410,7 +413,16 @@ async function main(){
    assert.equal(await missingScene.locator(".origin-work-page").count(),0);
    await missingScene.close();
   }
-  console.log("Origins collections: 4 widths, review labels, exact set selection, preserved first workbook and invalid-second fallback passed");
+  const missingPicture=await browser.newPage({viewport:{width:390,height:900}});
+  await missingPicture.route("**/collection-06/scenes/field.webp",r=>r.fulfill({status:404,body:""}));
+  await missingPicture.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("田"));
+  await missingPicture.locator('[data-picture-example="田"]').click();
+  const field=missingPicture.locator('[data-picture-option="田"]');
+  await field.locator("img").waitFor({state:"hidden"});assert.equal(await field.textContent(),"田んぼ");assert.ok(await field.isEnabled());
+  await field.click();assert.ok(await missingPicture.locator("#pictureAnswer").isVisible());
+  await missingPicture.locator("#pictureScene img").waitFor({state:"hidden"});assert.match(await missingPicture.locator("#pictureExplanation").textContent(),/耕作地/);
+  await missingPicture.close();
+  console.log("Origins collections: 4 widths, illustrated choices and missing-scene fallback, review labels, exact set selection, preserved first workbook and invalid-second fallback passed");
  }finally{await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;server.close();});

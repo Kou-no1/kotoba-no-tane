@@ -389,15 +389,15 @@ const KanjiOrigins=(()=>{
 
  // Collection 06: source-linked explanations, with no unverified ancient drawings or placeholder illustrations.
  const PICTURE_MODELS=Object.freeze([
-  {"kanji":"田","grade":1,"motif":"田んぼ","hint":"あぜ道で 土地を 区切っているよ。","explanation":"耕作地をあぜ道で区切った様子を表した字。今の「田」には外側の囲みと中の区切りが見えるね。","source":"https://www.kanjipedia.jp/kanji/0005083100"},
-  {"kanji":"雨","grade":1,"motif":"雨のしずく","hint":"空から 水の つぶが 落ちてくるよ。","explanation":"空から雨のしずくが降る様子を表した字。今の「雨」の内側にある点にも注目しよう。","source":"https://www.kanjipedia.jp/kanji/0000315200"},
-  {"kanji":"魚","grade":2,"motif":"さかな","hint":"ひれや 尾を 使って 水の中を 泳ぐよ。","explanation":"魚の姿をかたどった字。昔の字形と今の形を比べると、魚の頭や体などを見つけられるよ。","source":"https://www.kanjipedia.jp/kanji/0001450900"},
-  {"kanji":"鳥","grade":2,"motif":"とり","hint":"羽が あり、枝などに とまるよ。","explanation":"鳥がとまっている姿を表した字。今の字でも、もとの動物の形を想像してみよう。","source":"https://www.kanjipedia.jp/kanji/0004804200"},
-  {"kanji":"馬","grade":2,"motif":"うま","hint":"たてがみが あり、四本足で 走るよ。","explanation":"馬の全身の形からできた字。古い字形には馬の特徴が表されているよ。","source":"https://www.kanjipedia.jp/kanji/0005542700/"},
-  {"kanji":"牛","grade":2,"motif":"うしの頭","hint":"頭に つのが ある 動物だよ。","explanation":"牛の頭、とくに前へ曲がって出た角のある形を表した字。牛の全身ではなく頭に注目しよう。","source":"https://www.kanjipedia.jp/kanji/0001417100"}
+  {"kanji":"田","grade":1,"sceneId":"field","motif":"田んぼ","hint":"あぜ道で 土地を 区切っているよ。","explanation":"耕作地をあぜ道で区切った様子を表した字。今の「田」には外側の囲みと中の区切りが見えるね。","source":"https://www.kanjipedia.jp/kanji/0005083100"},
+  {"kanji":"雨","grade":1,"sceneId":"rain","motif":"雨のしずく","hint":"空から 水の つぶが 落ちてくるよ。","explanation":"空から雨のしずくが降る様子を表した字。今の「雨」の内側にある点にも注目しよう。","source":"https://www.kanjipedia.jp/kanji/0000315200"},
+  {"kanji":"魚","grade":2,"sceneId":"fish","motif":"さかな","hint":"ひれや 尾を 使って 水の中を 泳ぐよ。","explanation":"魚の姿をかたどった字。昔の字形と今の形を比べると、魚の頭や体などを見つけられるよ。","source":"https://www.kanjipedia.jp/kanji/0001450900"},
+  {"kanji":"鳥","grade":2,"sceneId":"bird","motif":"とり","hint":"羽が あり、枝などに とまるよ。","explanation":"鳥がとまっている姿を表した字。今の字でも、もとの動物の形を想像してみよう。","source":"https://www.kanjipedia.jp/kanji/0004804200"},
+  {"kanji":"馬","grade":2,"sceneId":"horse","motif":"うま","hint":"たてがみが あり、四本足で 走るよ。","explanation":"馬の全身の形からできた字。古い字形には馬の特徴が表されているよ。","source":"https://www.kanjipedia.jp/kanji/0005542700/"},
+  {"kanji":"牛","grade":2,"sceneId":"cow","motif":"うしの頭","hint":"頭に つのが ある 動物だよ。","explanation":"牛の頭、とくに前へ曲がって出た角のある形を表した字。牛の全身ではなく頭に注目しよう。","source":"https://www.kanjipedia.jp/kanji/0001417100"}
  ].map(Object.freeze));
  function pictureExamples(curriculum){
-  if(PICTURE_MODELS.some(r=>curriculum.get(r.kanji)!==r.grade||!r.motif||!r.hint||!r.explanation||!/^https:\/\/www\.kanjipedia\.jp\/kanji\/\d+\/?$/.test(r.source)))throw Error("象形文字の配当と出典を確認してください。");
+  if(PICTURE_MODELS.some(r=>curriculum.get(r.kanji)!==r.grade||!r.motif||!r.hint||!r.explanation||!["field","rain","fish","bird","horse","cow"].includes(r.sceneId)||!/^https:\/\/www\.kanjipedia\.jp\/kanji\/\d+\/?$/.test(r.source)))throw Error("象形文字の配当と出典を確認してください。");
   return PICTURE_MODELS;
  }
  function pictureOptions(row,random=Math.random){
@@ -412,17 +412,23 @@ const KanjiOrigins=(()=>{
   const examples=$("pictureExamples"),start=$("pictureQuizStart"),target=$("pictureTarget"),prompt=$("picturePrompt"),hint=$("pictureHint"),choices=$("pictureChoices"),status=$("pictureStatus"),answer=$("pictureAnswer"),motif=$("pictureMotif"),explanation=$("pictureExplanation"),source=$("pictureSource"),study=$("pictureStudy"),next=$("pictureNext"),reset=$("pictureReset");
   const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
   let row=rows[0],mode="learn",queue=[],index=0,solved=false;
+  const scene=$("pictureScene");
+  function sceneImage(r,decorative=false){
+   const img=document.createElement("img");img.width=508;img.height=508;img.alt=decorative?"":r.motif+"の学習用イメージ図";img.decoding="async";
+   img.addEventListener("error",()=>{img.hidden=true;});
+   img.src="./data/origins/collection-06/scenes/"+r.sceneId+".webp";return img;
+  }
   function show(){
    solved=false;target.hidden=false;hint.hidden=false;choices.hidden=false;reset.hidden=false;answer.hidden=true;study.hidden=true;next.hidden=true;status.textContent="";
-   target.textContent=row.kanji;hint.textContent=row.hint;prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　何の形かな？":"何の形から できたのかな？";
+   scene.replaceChildren();target.textContent=row.kanji;hint.textContent=row.hint;prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　何の形かな？":"何の形から できたのかな？";
    for(const b of examples.children)b.setAttribute("aria-pressed",String(mode==="learn"&&b.dataset.pictureExample===row.kanji));
    choices.replaceChildren(...pictureOptions(row).map(option=>{
-    const b=el("button",option.motif);b.type="button";b.dataset.pictureOption=option.kanji;
+    const b=el("button","");b.type="button";b.dataset.pictureOption=option.kanji;b.append(sceneImage(option,true),el("span",option.motif));
     b.addEventListener("click",()=>{
      if(solved||mode==="done")return;
      if(option!==row){status.textContent="もういちど、形や ヒントを 考えよう。";return;}
      solved=true;status.textContent="せいかい！";for(const option of choices.children)option.disabled=true;b.classList.add("master-correct");
-     motif.textContent=row.motif;explanation.textContent=row.explanation;source.href=row.source;source.textContent="「"+row.kanji+"」の成り立ち（漢字ペディア）";
+     motif.textContent=row.motif;scene.replaceChildren(sceneImage(row));explanation.textContent=row.explanation;source.href=row.source;source.textContent="「"+row.kanji+"」の成り立ち（漢字ペディア）";
      answer.hidden=false;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";next.hidden=mode!=="quiz";next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";
      (mode==="quiz"?next:study).focus();
     });return b;

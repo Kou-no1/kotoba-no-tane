@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "06",
+  "purpose": "学習用イメージイラスト（古文字資料ではない）",
+  "creation": "GPT Images",
+  "sourceAtlasSha256": "41c9b7d9f155f0b4efe5459f01c2b0b3f4f8188d9dc5e7d41e5b1ef33a5c2f19",
+  "sourceAtlasWidth": 1536,
+  "sourceAtlasHeight": 1024,
+  "entries": [
+    {
+      "kanji": "田",
+      "id": "field",
+      "file": "field.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 104408,
+      "sha256": "73620ea810049f239fa9abf5de309e1237d6004a659d6e5b25a3a578e25f1d88",
+      "gitBlobSha1": "33ec6036dd62c4e31beee5273e0a7ba5148d81e7",
+      "crop": [
+        2,
+        2,
+        510,
+        510
+      ]
+    },
+    {
+      "kanji": "雨",
+      "id": "rain",
+      "file": "rain.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 49960,
+      "sha256": "fb82afa9413e8fe5041b9b8c60ad1a648e4ca0c2eb2985520cde512495dd2209",
+      "gitBlobSha1": "b281e66610534e182e6dbf51301c9dbb4f957a65",
+      "crop": [
+        514,
+        2,
+        1022,
+        510
+      ]
+    },
+    {
+      "kanji": "魚",
+      "id": "fish",
+      "file": "fish.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 67036,
+      "sha256": "29d52989673631fa79973ef324b6f029c3d742409cdf26b686f7874af399a408",
+      "gitBlobSha1": "98e4da37f2496b24f87d65e0823f9cd4ee8a878b",
+      "crop": [
+        1026,
+        2,
+        1534,
+        510
+      ]
+    },
+    {
+      "kanji": "鳥",
+      "id": "bird",
+      "file": "bird.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 65018,
+      "sha256": "5b87a4179a8ec77f6d04d3775a88a2a2f76baa4fb244940bce4f393ea08bbb6e",
+      "gitBlobSha1": "a99a911629f8b5e31549571040f11d5fa6014059",
+      "crop": [
+        2,
+        514,
+        510,
+        1022
+      ]
+    },
+    {
+      "kanji": "馬",
+      "id": "horse",
+      "file": "horse.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 63334,
+      "sha256": "f4e7b044bb67b4b754f3e9c7fe303349b0c370a2f1fc51bb0352ef89d514bf96",
+      "gitBlobSha1": "0935e16f4f83e69e17c84fe5de89eb9e35f4117e",
+      "crop": [
+        514,
+        514,
+        1022,
+        1022
+      ]
+    },
+    {
+      "kanji": "牛",
+      "id": "cow",
+      "file": "cow.webp",
+      "width": 508,
+      "height": 508,
+      "bytes": 69256,
+      "sha256": "9813efd5d04fddea03d6ba67e4d308444bf32c682029508e7b5115272dcb155a",
+      "gitBlobSha1": "260b5c5e1efb7e0dd6551f6177b16b51cc17923e",
+      "crop": [
+        1026,
+        514,
+        1534,
+        1022
+      ]
+    }
+  ]
+}
