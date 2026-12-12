@@ -1,0 +1,25 @@
+"use strict";
+(()=>{const C=window.KotobaLearning,$=id=>document.getElementById(id);
+ if(!C){$("selectionStatus").textContent="学習マップを 読みこめませんでした。";return;}
+ const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
+ const all=C.domains(),labels={picture:"絵・音",text:"文字",paper:"紙",all:"すべて"};
+ const p=new URLSearchParams(location.search);let area=all.some(d=>d.id===p.get("area"))?p.get("area"):"all",style=["picture","text","paper"].includes(p.get("style"))?p.get("style"):"all";
+ function card(a,current){const link=node("a",undefined,"activity-card");link.href=a.href;link.dataset.activity=a.id;link.dataset.formats=a.styles.join(" ");
+  const visual=node("div",undefined,"activity-visual"),sample=node("span",a.sample);visual.setAttribute("aria-hidden","true");visual.append(sample);
+  if(a.image){const img=document.createElement("img");img.alt="";img.loading="lazy";img.width=160;img.height=160;img.onerror=()=>img.remove();img.src=a.image;visual.append(img);}
+  const copy=node("div",undefined,"activity-copy");copy.append(node("strong",a.title),node("span",a.desc,"desc"),node("span",a.styles.map(s=>labels[s]).join("・"),"format-note"));
+  const related=C.areasFor(a.id).filter(d=>d.id!==current);if(related.length)copy.append(node("span","ほかの 領域："+related.map(d=>d.label).join("・"),"shared-note"));copy.append(node("span","教材を ひらく →","open-label"));link.append(visual,copy);return link;
+ }
+ function render(){const view=C.select(area,style),count=view.activities.length;
+  for(const b of document.querySelectorAll("[data-area]")){b.setAttribute("aria-pressed",String(b.dataset.area===area));if(b.dataset.area!=="all"){const c=view.counts.find(x=>x.id===b.dataset.area);b.querySelector("small").textContent=c.count+"教材";}}
+  for(const b of document.querySelectorAll("[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
+  $("selectionStatus").textContent=(area==="all"?"すべての 領域":all.find(d=>d.id===area).label)+" × "+labels[style]+"： "+count+"教材";
+  $("results").dataset.area=area;$("results").dataset.style=style;$("resultsTitle").textContent=area==="all"?"③ 教材を えらぼう":"③ "+all.find(d=>d.id===area).label+" 教材を えらぼう";
+  $("activityGroups").replaceChildren();$("empty").hidden=count!==0;
+  for(const d of view.domains.filter(d=>d.activities.length)){const group=node("section",undefined,"domain-group");group.dataset.domain=d.id;const h=node("h3",undefined,"domain-title");h.id="domain-"+d.id;h.append(node("span",d.mark,"mini-mark"),node("span",d.label+"（"+d.activities.length+"教材）"));group.setAttribute("aria-labelledby",h.id);const grid=node("div",undefined,"activity-grid");for(const a of d.activities)grid.append(card(a,d.id));group.append(h,node("p",d.description,"domain-caption"),grid);$("activityGroups").append(group);}
+ }
+ for(const d of all){const b=node("button",undefined,"area-button");b.type="button";b.dataset.area=d.id;const copy=node("span",undefined,"area-copy");copy.append(node("strong",d.label),node("small",""));const mark=node("span",d.mark,"area-mark");mark.setAttribute("aria-hidden","true");b.append(mark,copy);b.onclick=()=>{area=d.id;render();};$("areaButtons").append(b);}
+ $("allAreas").onclick=()=>{area="all";render();};for(const b of document.querySelectorAll("[data-style]"))b.onclick=()=>{style=b.dataset.style;render();};
+ $("reset").onclick=()=>{area="all";style="all";render();$("allAreas").focus({preventScroll:true});$("choose").scrollIntoView({block:"start",behavior:"auto"});};
+ $("clearFormat").onclick=()=>{style="all";render();$("formatButtons").querySelector('[data-style="all"]').focus();};render();
+})();
