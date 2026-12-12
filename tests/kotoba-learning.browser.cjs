@@ -14,23 +14,23 @@ try{for(const width of [320,390,768,1440]){
  for(const area of ["all",...C.domains().map(d=>d.id)])for(const style of ["all","picture","text","paper"]){
   await p.locator('button[data-area="'+area+'"]').click();await p.locator('button[data-style="'+style+'"]').click();
   const v=C.select(area,style),want=v.domains.filter(d=>d.activities.length);
-  assert.equal(await p.locator('[data-area][aria-pressed="true"]').getAttribute("data-area"),area);assert.equal(await p.locator('[data-style][aria-pressed="true"]').getAttribute("data-style"),style);
-  assert.equal(await p.locator("#results").getAttribute("data-area"),area);assert.equal(await p.locator("#results").getAttribute("data-style"),style);
+  assert.equal(await p.locator('button[data-area][aria-pressed="true"]').getAttribute("data-area"),area);assert.equal(await p.locator('button[data-style][aria-pressed="true"]').getAttribute("data-style"),style);
+  assert.equal(await p.locator("button[data-area][aria-pressed=true]").count(),1);assert.equal(await p.locator("button[data-style][aria-pressed=true]").count(),1);assert.equal(await p.locator("#results").getAttribute("aria-pressed"),null);assert.equal(await p.locator("#results").getAttribute("data-area"),area);assert.equal(await p.locator("#results").getAttribute("data-style"),style);
   assert.equal(await p.locator("#empty").isVisible(),v.activities.length===0);assert.ok((await p.locator("#selectionStatus").textContent()).includes(v.activities.length+"教材"));
   assert.deepEqual(await p.locator(".domain-group").evaluateAll(es=>es.map(e=>e.dataset.domain)),want.map(d=>d.id));
   for(const d of want){const cards=p.locator('[data-domain="'+d.id+'"] .activity-card');assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>[e.dataset.activity,e.getAttribute("href")])),d.activities.map(a=>[a.id,a.href]));}
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   assert.ok(await p.locator("#areaButtons button").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)));views++;
  }
- await p.locator('[data-area="kanji"]').click();await p.locator('[data-style="picture"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
- await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),32);
+ await p.locator('button[data-area="kanji"]').click();await p.locator('button[data-style="picture"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
+ await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),32);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
  await p.locator(".activity-visual img").evaluateAll(async es=>{for(const e of es){e.loading="eager";}await Promise.all(es.map(e=>e.decode()));});assert.ok(await p.locator(".activity-visual img").evaluateAll(es=>es.every(e=>e.naturalWidth>0)));
  if(width===390||width===1440)await p.screenshot({path:path.join(out,"learning-map-"+width+".png"),fullPage:true});
  if(width===390)for(const a of C.activities()){const r=await ctx.request.get(new URL(a.href,origin+"/kotoba-learning.html").href);assert.equal(r.status(),200,a.href);assert.match(r.headers()["content-type"],/text\/html/);links++;}
  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))),sentinel);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await ctx.close();
  const nav=await b.newContext({viewport:{width,height:900}}),n=await nav.newPage();
  await n.goto(origin+"/kanji-home.html?grade=4");await n.locator('[data-home-grade="4"][aria-pressed="true"]').waitFor();assert.ok(await n.locator(".purpose").first().evaluate(e=>e.getBoundingClientRect().top<600));
- await n.locator("#learningMapHome").click();await n.locator("#areaButtons button").first().waitFor();assert.match(n.url(),/kotoba-learning\.html/);
+ await n.locator("#learningMapQuick").click();await n.locator("#areaButtons button").first().waitFor();assert.match(n.url(),/kotoba-learning\.html/);await n.goto(origin+"/kanji-home.html?grade=4");await n.locator("#learningMapHome").click();await n.locator("#areaButtons button").first().waitFor();
  await n.goto(origin+"/kotoba-play.html");await n.locator("#learningMapPlay").click();await n.locator("#areaButtons button").first().waitFor();assert.match(n.url(),/kotoba-learning\.html/);
  await nav.close();
 }

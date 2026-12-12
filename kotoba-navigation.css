@@ -1,0 +1,11 @@
+/* Shared, screen-only navigation for supplementary language activities. */
+.kt-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px;min-width:0}
+.kt-nav a{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:48px;padding:8px 12px;border:1.5px solid #8ba5b3;border-radius:10px;background:#fffefa;color:#285b76;font-size:16px;font-weight:700;line-height:1.4;text-decoration:none;overflow-wrap:anywhere;min-width:0}
+.kt-nav a.kt-nav-all{background:#e7f0f3;justify-content:flex-start;border-color:#6f94a6}.kt-nav-mark{font-size:20px;line-height:1;flex-shrink:0}
+.kt-nav a:hover,.kt-home-map:hover{background:#dcebf0}.kt-nav a:focus-visible,.kt-home-map:focus-visible,.kt-map-feature:focus-visible{outline:3px solid #9a4b1f;outline-offset:3px}
+.kt-home-choose{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}.kt-home-choose h2{margin:0!important;min-width:0;line-height:1.35}.kt-home-map{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;white-space:nowrap;font-weight:700;text-decoration:none;border-radius:8px;color:#275e65;background:#eef5f4;border:1px solid #a4b9c2;padding:4px 8px;font-size:15px;line-height:1.3;flex-shrink:0}
+.welcome-actions .kt-map-feature{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:1 1 100%;background:#e7f0f3;border:1.5px solid #7e9cab;border-radius:12px;text-decoration:none;padding:12px 14px;min-height:72px;order:-1}
+.kt-map-feature strong,.kt-map-feature small{display:block}.kt-map-feature strong{font-size:19px}.kt-map-feature small{font-size:14px;font-weight:400;line-height:1.5;color:#405c6a}.kt-map-feature>span:last-child{font-size:24px;font-weight:700}
+.welcome-actions .text-link:not(.kt-map-feature){border:1px solid #a8bbc4;background:#fffefa;border-radius:9px;padding:8px 12px;text-decoration:none;min-height:48px;flex:1 1 240px}
+@media(max-width:480px){.kt-nav{gap:6px}.kt-nav a{padding:7px 8px;font-size:15px;min-height:48px}.kt-nav-mark{font-size:18px}.kt-home-map{font-size:14px;padding:4px 6px}.kt-home-choose h2{font-size:18px}.kt-map-feature strong{font-size:17px}.kt-map-feature small{font-size:13px}.welcome-actions .text-link:not(.kt-map-feature){flex-basis:100%}}
+@media print{.kt-nav,.kt-home-map{display:none!important}}

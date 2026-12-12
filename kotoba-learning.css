@@ -3,3 +3,6 @@
 @media(max-width:700px){.area-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.area-button{min-height:76px;padding:7px;grid-template-columns:36px minmax(0,1fr);gap:6px}.area-mark{width:34px;height:36px;font-size:21px}.area-copy strong{font-size:18px}.area-copy small{font-size:13px}.activity-grid{grid-template-columns:1fr}.activity-card{grid-template-columns:76px minmax(0,1fr);gap:10px}.format-buttons button{font-size:16px;min-height:52px}.activity-copy strong{font-size:18px}.activity-copy .desc{font-size:15px}}
 @media(max-width:350px){.area-buttons{gap:6px}.area-button{grid-template-columns:28px minmax(0,1fr);gap:4px}.area-mark{width:28px;height:34px;font-size:18px}.area-copy strong{font-size:16px}.activity-card{grid-template-columns:62px minmax(0,1fr);gap:8px;padding:8px}.activity-copy strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* v0.83: jump from the filter panel to the chosen result without changing filters. */
+#showResults{width:100%;margin-top:10px;min-height:52px;font-size:18px}#results{scroll-margin-top:10px}.result-top h2:focus{outline:3px solid #9a4b1f;outline-offset:4px;border-radius:3px}

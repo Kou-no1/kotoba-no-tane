@@ -84,6 +84,7 @@ jobs:
           node tests/kotoba-relations.browser.cjs artifacts/extra-preview artifacts/extra-language/relations
           node tests/kotoba-homophones.browser.cjs artifacts/extra-preview artifacts/extra-language/homophones
           node tests/kotoba-learning.browser.cjs artifacts/extra-preview artifacts/extra-language/learning-map
+          node tests/kotoba-navigation.browser.cjs artifacts/extra-preview artifacts/extra-language/navigation
       - uses: actions/upload-artifact@v4
         if: always()
         with:
