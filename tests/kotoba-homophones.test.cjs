@@ -11,7 +11,7 @@ for(const kind of ["daily","school"]){
   for(let variant=0;variant<2;variant++)for(let seed=0;seed<30;seed++){
    const t=C.make(kind,g.id,variant,seed);a.deepEqual(t,C.make(kind,g.id,variant,seed));a.ok(Object.isFrozen(t.questions));a.equal(t.questions.length,g.words.length);a.deepEqual(t.questions.map(q=>q.entryIndex).sort(),g.words.map((_,i)=>i));
    for(const [i,q] of t.questions.entries()){
-    const e=source.entries[q.entryIndex],v=2+variant*2;a.equal(q.prompt,e[v].replace("{}","「"+g.reading+"」"));a.equal(q.full,e[v].replace("{}",e[0]));a.equal(q.reason,e[v+1]);a.equal(q.meaningOptions.find(o=>o.id===q.answer).text,e[1]);a.equal(q.spellingOptions.find(o=>o.id===q.answer).text,e[0]);
+    const e=source.entries[q.entryIndex],v=2+variant*2;a.equal(q.prompt,e[v].replace("{}","「"+g.reading+"」"));a.ok(g.words.every(w=>!q.prompt.includes(w)),"問題文に漢字の答えが出ていない");a.equal(q.full,e[v].replace("{}",e[0]));a.equal(q.reason,e[v+1]);a.equal(q.meaningOptions.find(o=>o.id===q.answer).text,e[1]);a.equal(q.spellingOptions.find(o=>o.id===q.answer).text,e[0]);
     for(const step of ["meaning","spelling"])for(const o of step==="meaning"?q.meaningOptions:q.spellingOptions){const r=C.check(t,i,step,o.id);a.equal(r.correct,o.id===q.answer);a.equal(r.detail?.full,r.correct&&step==="spelling"?q.full:undefined);checked++;}
    }
    a.throws(()=>C.check({...t,seed:-1},0,"meaning","w0"));a.equal(C.check(t,0,"meaning","bad").correct,false);

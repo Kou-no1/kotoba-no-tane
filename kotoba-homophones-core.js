@@ -9,7 +9,7 @@
   if(groups.length!==32||byId.size!==32||groups.filter(g=>g.kind==="daily").length!==8||groups.filter(g=>g.kind==="school").length!==24||!unique(groups.map(g=>g.reading)))throw Error("教材数");
   let words=0,contexts=0;
   for(const g of groups){if(!/^[a-z-]+$/.test(g.id)||!validKind(g.kind)||!txt(g.reading)||!txt(g.guidance)||!int(g.entries.length,2,3)||!unique(g.entries.map(e=>e[0]))||!unique(g.entries.map(e=>e[1]))||(g.kind==="school"&&!int(g.grade,1,6)))throw Error("組: "+g.id);
-   for(const e of g.entries){if(e.length!==6||!e.every(txt)||![e[2],e[4]].every(t=>t.split("{}").length===2&&t.endsWith("。"))||e[2]===e[4])throw Error("文: "+g.id);words++;contexts+=2;}
+   for(const e of g.entries){if(e.length!==6||!e.every(txt)||![e[2],e[4]].every(t=>t.split("{}").length===2&&t.endsWith("。")&&!g.entries.some(row=>t.includes(row[0])))||e[2]===e[4])throw Error("文: "+g.id);words++;contexts+=2;}
   }
   return {groups:groups.length,dailyGroups:8,schoolGroups:24,words,contexts,stages:contexts*2};
  }
