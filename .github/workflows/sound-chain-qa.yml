@@ -23,10 +23,14 @@ jobs:
           node --check kotoba-sound-chain.js
           node --check kotoba-sort-core.js
           node --check kotoba-sort.js
+          node --check kotoba-story-data.js
+          node --check kotoba-story-core.js
+          node --check kotoba-story.js
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs
           node tests/kotoba-sort.test.cjs
+          node tests/kotoba-story.test.cjs
       - name: Build and verify preview links and assets
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/extra-preview "$(git rev-parse HEAD)"
@@ -36,8 +40,10 @@ jobs:
           sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
-      - name: Test both additional pages in packaged app
-        run: node tests/kotoba-extra-language.browser.cjs artifacts/extra-preview artifacts/extra-language
+      - name: Test additional pages in packaged app
+        run: |
+          node tests/kotoba-extra-language.browser.cjs artifacts/extra-preview artifacts/extra-language
+          node tests/kotoba-story.browser.cjs artifacts/extra-preview artifacts/extra-language
       - uses: actions/upload-artifact@v4
         if: always()
         with:
