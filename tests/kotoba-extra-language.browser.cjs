@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const C=require("../kotoba-sort-core.js"),Sound=require("../kotoba-sound-chain-core.js"),root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||"artifacts/extra-language");
 const mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
-const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(await fs.readFile(p));}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
+const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const data=await fs.readFile(p);res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"application/octet-stream"});res.end(data);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
 const sentinel={"kotoba-v1":"legacy-a","kotoba-test-draft-v1":"legacy-b","kotoba-test-library-v1":"legacy-c","kotoba-play-v1":"original-d"};
 async function main(){
  await fs.mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch();
@@ -41,7 +41,7 @@ async function main(){
     const choices=await p.locator("#choices button").evaluateAll(es=>es.map(e=>e.dataset.id));const wrong=choices.find(id=>Sound.first(Sound.get(id))!==sound),right=choices.find(id=>Sound.first(Sound.get(id))===sound);assert.ok(wrong&&right);
     await p.locator('[data-id="'+wrong+'"]').click();assert.equal(await p.locator("#result").getAttribute("data-state"),"retry");
     await p.locator('[data-id="'+right+'"]').click();assert.equal(await p.locator("#result").getAttribute("data-state"),"correct");
-    assert.ok(await p.locator("#next").isVisible());assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+    assert.ok(await p.locator("#next").isVisible());assert.ok(await p.locator("#choices img, #source img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.length>=4&&es.every(e=>e.naturalWidth>0);}));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    }
    assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(sentinel)),sentinel);
    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();
