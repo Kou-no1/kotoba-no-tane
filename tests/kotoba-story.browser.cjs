@@ -13,10 +13,10 @@ async function main(){
    await ctx.addInitScript(values=>{for(const [k,v] of Object.entries(values))if(localStorage.getItem(k)===null)localStorage.setItem(k,v);window.__speech=[];window.__noVoice=true;Object.defineProperty(window,"SpeechSynthesisUtterance",{value:class{constructor(t){this.text=t;}}});Object.defineProperty(window,"speechSynthesis",{value:{getVoices:()=>window.__noVoice?[]:[{lang:"ja-JP",localService:true}],cancel(){},speak(u){window.__speech.push(u);}}});},sentinel);
    await ctx.route("**/*",r=>{if(new URL(r.request().url()).origin!==origin){external.push(r.request().url());return r.abort();}return r.continue();});
    const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));
-   await p.goto(origin+"/kotoba-play.html");await p.locator('a[href="./kotoba-story.html"]').click();assert.equal(await p.locator("#storyCards button").count(),8);
+   await p.goto(origin+"/kotoba-play.html");await p.locator('a[href="./kotoba-story.html"]').click();await p.locator("#storyCards button").first().waitFor({state:"visible",timeout:10000}).catch(e=>{throw Error("Story menu did not render: "+e.message+"; page errors: "+errors.join(" | "));});assert.equal(await p.locator("#storyCards button").count(),8);
    assert.ok(await p.locator("#storyCards img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth>0);}));
    if(width===390)await p.screenshot({path:path.join(out,"story-menu-mobile.png"),fullPage:true});
-   const ids=width===390?C.catalogue().map(s=>s.id):["park"];
+   const ids=width===390?C.catalogue().map(s=>s.id):["park","salad"];
    for(const id of ids){
     await p.goto(origin+"/kotoba-story.html?story="+id+"&seed=42");const task=C.make(id,42);await p.locator("#question").waitFor();
     assert.ok(await p.locator("#storyText").isHidden());assert.equal(await p.evaluate(()=>window.__speech.length),0);
