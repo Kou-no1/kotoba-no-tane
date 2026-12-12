@@ -39,6 +39,7 @@
  function finish(){
   stop();resetWriting();$("activity").hidden=true;$("finish").hidden=false;
   task.writing.forEach((prompt,i)=>{const w=node("div",undefined,"writing-field"),label=node("label",(i+1)+"　"+prompt),input=node("textarea"),count=node("span","0 / 120 もじ","small");input.id="draft"+i;input.rows=3;input.maxLength=120;input.autocomplete="off";label.htmlFor=input.id;input.addEventListener("input",()=>count.textContent=input.value.length+" / 120 もじ");w.append(label,input,count);$("writingFields").append(w);});
+  $("readingWorkFinish").href="./kotoba-reading-work.html?kind=explain&text="+encodeURIComponent(task.id)+"&seed="+task.seed;
   focus($("finishTitle"),true);
  }
  catalog.forEach((t,i)=>{const b=node("button",undefined,"explain-card");b.type="button";b.dataset.text=t.id;b.append(node("span",String(i+1),"chapter"),node("strong",t.title));b.addEventListener("click",()=>start(t.id,seed()));$("textCards").append(b);});
