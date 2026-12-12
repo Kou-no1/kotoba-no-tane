@@ -28,7 +28,8 @@ jobs:
           node --check kotoba-story.js
           node --check kotoba-story-scenes-ready.js
           node --check kotoba-story-scene-index.js
-          python3 scripts/check-story-scenes-v073.py
+          python3 scripts/check-story-scenes-v074.py
+          node --check kotoba-story-work.js
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs
@@ -43,10 +44,12 @@ jobs:
           sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium
+          sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y fonts-noto-cjk poppler-utils
       - name: Test additional pages in packaged app
         run: |
           node tests/kotoba-extra-language.browser.cjs artifacts/extra-preview artifacts/extra-language
           node tests/kotoba-story.browser.cjs artifacts/extra-preview artifacts/extra-language
+          node tests/kotoba-story-work.browser.cjs artifacts/extra-preview artifacts/extra-language/story-works
       - uses: actions/upload-artifact@v4
         if: always()
         with:

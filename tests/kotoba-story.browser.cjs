@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const C=require("../kotoba-story-core.js"),root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||"artifacts/story-review");
-const illustratedIds=["park","salad","rainy","letter","train","moon"];
+const illustratedIds=["park","salad","rainy","letter","train","moon","fish"];
 const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
 const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const data=await fs.readFile(p);res.writeHead(200,{"Content-Type":types[path.extname(p)]||"application/octet-stream"});res.end(data);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
 const sentinel={"kotoba-v1":"legacy-a","kotoba-test-draft-v1":"legacy-b","kotoba-test-library-v1":"legacy-c","kotoba-play-v1":"original-d"};

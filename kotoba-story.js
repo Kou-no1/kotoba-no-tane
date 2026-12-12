@@ -71,7 +71,7 @@
    const art=scenePicture(id);if(art)item.append(art);
    item.append(node("p",task.sentences[order.evidence[i]],"review-sentence"));review.append(item);
   }
-  $("finishReview").hidden=false;$("activity").hidden=true;$("finish").hidden=false;$("reflection").textContent=task.reflection;focus("finishTitle");
+  $("finishReview").hidden=false;$("activity").hidden=true;$("finish").hidden=false;$("reflection").textContent=task.reflection;$("finishWork").href="./kotoba-story-work.html?story="+encodeURIComponent(task.id);focus("finishTitle");
  }
  for(const s of catalogue){const b=node("button",undefined,"story-card");b.type="button";b.dataset.storyId=s.id;b.append(picture(s.items[0]),node("span",s.title));if(hasScenes(s.id))b.append(node("span","3コマの えつき","small"));b.addEventListener("click",()=>start(s.id,randomSeed()));$("storyCards").append(b);}
  $("hearStory").addEventListener("click",()=>{if(task)speak(task.sentences.join(" "),true);});

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "story-scenes-04",
+  "generator": "GPT Images",
+  "sourceDimensions": [
+    2172,
+    724
+  ],
+  "sourceSha256": "63ae7d8577f2271b1aa1927caafdf0fa120919709a37e02741b3b7780f5c4567",
+  "note": "本文に対応する創作の場面絵。実在の水族館を示すものではない。",
+  "entries": [
+    {
+      "storyId": "fish",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/fish-e0.webp",
+      "bytes": 93264,
+      "sha256": "4f8468e0934bcb6e93d51dc45ddafff5978f590deed464e73819473760abbc03",
+      "gitBlobSha1": "6cdf40ca203345ec15e25bf5216986a55b4e176b",
+      "width": 508,
+      "height": 508,
+      "description": "そらが大人と水族館に入る"
+    },
+    {
+      "storyId": "fish",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/fish-e1.webp",
+      "bytes": 97918,
+      "sha256": "5a4b88348f5fb97bd7fbbe8818bff69fab768c46f74006c43ee44a588aab2bd7",
+      "gitBlobSha1": "13e6fa9531ad3f1c9a7a1da956a129fd3798bcd6",
+      "width": 508,
+      "height": 508,
+      "description": "魚が泳ぐ様子を水槽の前で見る"
+    },
+    {
+      "storyId": "fish",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/fish-e2.webp",
+      "bytes": 82928,
+      "sha256": "c8b2d10e266d4893b68dea616ad8e118d26fa9e8f83d2a45e0a295b2ab74ec70",
+      "gitBlobSha1": "867a749ff1851dae1cc8a52d9e8ee240942e0853",
+      "width": 508,
+      "height": 508,
+      "description": "家で見た魚の絵を描く"
+    }
+  ]
+}

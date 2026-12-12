@@ -30,8 +30,10 @@ try{
  report[3].sourceUploader="different source";fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+"\n");rehashManifest(reportRel);
  assert.throws(()=>verify(tmp),/sixth historical report digest mismatch/);
  fs.writeFileSync(reportPath,reportBytes);rehashManifest(reportRel);
- assert.equal(manifest.content.language.storySceneImages,18);
- assert.equal(manifest.content.language.illustratedStories,6);
+ assert.equal(manifest.content.language.storySceneImages,21);
+ assert.equal(manifest.content.language.illustratedStories,7);
+ assert.equal(manifest.content.language.storyWorksheetStories,8);assert.equal(manifest.content.language.storyWorksheetPagesPerStory,2);
+ const fishRel="data/language/story-scenes/fish-e1.webp",fishPath=path.join(tmp,fishRel),fishBytes=fs.readFileSync(fishPath);fs.copyFileSync(path.join(tmp,"data/language/story-scenes/fish-e0.webp"),fishPath);rehashManifest(fishRel);assert.throws(()=>verify(tmp),/story scene SHA-256/);fs.writeFileSync(fishPath,fishBytes);rehashManifest(fishRel);
  const storyRel="data/language/story-scenes/train-e1.webp",storyPath=path.join(tmp,storyRel),storyBytes=fs.readFileSync(storyPath);
  // Swapping a scene is forbidden even if an attacker updates the outer manifest.
  fs.copyFileSync(path.join(tmp,"data/language/story-scenes/train-e0.webp"),storyPath);rehashManifest(storyRel);
