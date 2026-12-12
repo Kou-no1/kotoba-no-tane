@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#283c57">
+ <title>ことばで あそぶ｜ことばのたね</title>
+ <meta name="description" content="絵を見て、聞いて、伝えてあそぶ。音の数、聞いて動かす、仲間分け、お話づくりを親子で楽しめます。">
+ <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
+ <link rel="stylesheet" href="./kotoba-play.css?v=067">
+</head>
+<body>
+ <a class="skip" href="#modeCards">あそびを えらぶ</a>
+ <header class="mast"><div class="shell mast-inner"><a href="./kanji-home.html" class="brand-link">ことばのたね</a><a class="back-link" href="./kanji-home.html">かんじの がくしゅう →</a></div></header>
+ <main class="shell">
+  <section id="welcome" class="welcome" aria-labelledby="pageTitle">
+   <p class="eyebrow">えを みて、きいて、つたえて。</p>
+   <h1 id="pageTitle">ことばで あそぶ</h1>
+   <p class="lede">すきな あそびを えらぼう。<br class="mobile-break">おとなと いっしょでも、ひとりでも。</p>
+   <div id="modeCards" class="mode-grid" aria-label="あそびを えらぶ"></div>
+   <div class="welcome-actions"><button id="continueActivity" class="secondary" type="button" hidden>つづきから あそぶ</button><a href="./kotoba-play-guide.html" class="text-link">おうちで あそぶ カード →</a></div>
+   <p class="small">就学前・低学年からのことば遊び。学年を選ばず、どの活動からでも始められます。</p>
+  </section>
+
+  <section id="activity" class="activity" aria-labelledby="activityTitle" hidden>
+   <div class="activity-heading"><div><p id="sessionProgress" class="eyebrow"></p><h2 id="activityTitle" tabindex="-1"></h2></div><button id="backToModes" class="quiet" type="button">あそびを えらぶ</button></div>
+   <div id="levelControls" class="segmented" role="group" aria-label="しじの かず" hidden><button type="button" data-level="1" aria-pressed="true">ひとつ きく</button><button type="button" data-level="2" aria-pressed="false">ふたつ きく</button></div>
+   <div class="instruction"><h3 id="question"></h3><p id="activityIntro"></p></div>
+   <div class="audio-panel" aria-label="おとと てがかり">
+    <div class="audio-actions"><button id="speechPlay" type="button" class="secondary">おはなしを きく</button><button id="speechStop" type="button" class="quiet">とめる</button><button id="captionToggle" type="button" class="quiet" aria-expanded="false" aria-controls="captionText">ことばを みる</button></div>
+    <div id="rateControls" class="segmented compact" role="group" aria-label="よむ はやさ"><button type="button" data-rate="0.8" aria-pressed="false">ゆっくり</button><button type="button" data-rate="1" aria-pressed="true">ふつう</button></div>
+    <p id="voiceStatus" class="small" role="status"></p>
+    <p id="captionText" class="caption" hidden></p>
+    <button id="adultRead" type="button" class="text-button" aria-pressed="false">おとなに よんでもらう</button>
+   </div>
+   <div id="mediaNotice" class="notice" role="status" hidden></div>
+   <div id="choiceCards" class="choice-grid" aria-label="えの カード"></div>
+   <div id="placementArea" hidden><p id="placementInstruction" class="placement-instruction">えを おしてから、おく ばしょを おそう。</p><div id="placementBoard" class="placement-board" aria-label="カードを おく ばしょ"></div><p id="placementHistory" class="small" aria-live="polite"></p></div>
+   <div id="soundArea" hidden><p>こえに あわせて、ゆびで とんとん。</p><div class="beat-counter"><button id="beatTap" type="button" class="beat-tap">とん <span id="beatCount" aria-live="polite">0</span></button><button id="beatReset" type="button" class="quiet">0に もどす</button></div><p class="small">たたく かずを ためしてから、こたえを えらぼう。</p><div id="soundChoices" class="sound-choices" role="group" aria-label="おとの かず"></div></div>
+   <div id="conversation" class="conversation" hidden><p id="conversationLead"></p><ul id="conversationPrompts"></ul><p id="conversationNote" class="small"></p></div>
+   <div class="help-line"><button id="hintButton" type="button" class="text-button" aria-expanded="false" aria-controls="hintPanel">てがかりを みる</button><button id="resetAnswer" type="button" class="text-button">えらびなおす</button></div>
+   <div id="hintPanel" class="hint-panel" hidden></div>
+   <p id="result" class="result" role="status" aria-live="polite"></p>
+   <div class="activity-actions"><button id="checkAnswer" type="button" class="primary" disabled>たしかめる</button><button id="finishShared" type="button" class="primary" hidden>おはなし したよ</button><button id="nextActivity" type="button" class="primary" hidden>つぎの あそびへ →</button><button id="takeBreak" type="button" class="quiet">ここで おわる</button></div>
+  </section>
+
+  <section id="summary" class="summary panel" aria-labelledby="summaryTitle" hidden>
+   <p class="eyebrow">きょうの ことばあそび</p><h2 id="summaryTitle" tabindex="-1">あそんだ ことを ふりかえろう</h2>
+   <ul id="summaryRows" class="summary-rows"></ul>
+   <p id="homeActivity" class="home-activity"></p>
+   <div class="summary-actions"><button id="recommendedAction" type="button" class="primary"></button><button id="modeMenu" type="button" class="secondary">すきな あそびを えらぶ</button><a id="relatedKanji" class="text-link" href="./kanji-library.html">かんじでも みてみる →</a></div><p id="recommendationReason" class="small"></p>
+  </section>
+
+  <details id="parentDetails" class="parent-panel"><summary>保護者・先生へ ／ つづき・記録</summary>
+   <p>絵・ことば・操作を通して、聞いたことを確かめたり、理由を話したりします。特徴やお話の説明は、いろいろな答えを認めて会話を楽しんでください。発音や能力を採点しません。</p>
+   <p><a href="./kotoba-play-guide.html">絵カード・親子ワークと声かけガイド</a> ／ <a href="./kanji-home.html">漢字・熟語・プリントへ</a></p>
+   <h3>この端末でつづける</h3>
+   <label class="save-option"><input id="saveEnabled" type="checkbox"> この端末に、つづきと活動の記録を残す</label>
+   <p class="small">共用端末では保存せず遊べます。名前や録音は不要です。「ことばであそぶ」の記録だけを扱います。</p>
+   <p id="progressStatus" class="notice" role="status"></p>
+   <div id="records" class="records"></div>
+   <div class="parent-actions"><button id="exportProgress" type="button" class="secondary">記録をファイルに保存</button><label class="file-label">記録ファイルを選ぶ<input id="importFile" type="file" accept="application/json,.json"></label><button id="forgetProgress" type="button" class="quiet">この遊びの記録を消す</button></div>
+   <div id="importPreview" class="confirm-panel" hidden><p id="importDescription"></p><div class="parent-actions"><button id="confirmImport" type="button" class="primary">この内容を取り込む</button><button id="cancelImport" type="button" class="secondary">やめる</button></div></div>
+   <div id="forgetPreview" class="confirm-panel" hidden><p>この端末の「ことばであそぶ」の記録を消します。必要な場合は先にファイルへ保存してください。</p><div class="parent-actions"><button id="confirmForget" type="button" class="danger">記録を消す</button><button id="cancelForget" type="button" class="secondary">やめる</button></div></div>
+   <details class="source-details"><summary>音声・教材と記録について</summary><p>読み上げは端末内の日本語音声が利用できるときに使えます。音声がない・うまく読めないときは、表示されたことばを大人が読み上げてください。声の認識・録音・送信は行いません。</p><p>絵は学習用の創作イラストです。音の数は「拍」を数えます。小さい「ゃ・ゅ・ょ」は前の字とまとめ、「っ・ん・ー」や長くのばす部分も1拍分として扱います。読み上げは語全体を読み、各文字を別々には読ませません。</p><p>記録は取り組んだ活動と、使った字幕・ヒント・再生・大人の読み上げを残します。学力・年齢相当・発達の評価ではありません。「お話した」は本人・保護者の振り返りです。</p><p>内容の根拠：<a href="https://www.coelang.tufs.ac.jp/mt/ja/pmod/practical/01-10-01.php" target="_blank" rel="noopener noreferrer">東京外国語大学 日本語発音教材「拍感覚基礎」</a>。能力との対応は、まなびたね幼児教育研究室 v0.2の設計案を参照しています。教育効果・児童による使用検証は未実施です。</p></details>
+  </details>
+  <footer><p>ことばのたね｜まなびたね　v0.67 開発確認版</p></footer>
+  <noscript><div class="notice">あそびにはJavaScriptが必要です。<a href="./kotoba-play-guide.html">親子用の紙教材</a>も使えます。</div></noscript>
+ </main>
+ <script src="./kotoba-play-data.js?v=067"></script><script src="./kotoba-play-core.js?v=067"></script><script src="./kotoba-play.js?v=067"></script>
+</body>
+</html>

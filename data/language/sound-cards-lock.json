@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "assetId": "language-sound-atlas-01",
+  "file": "sound-cards.png",
+  "kind": "original-generated-illustration",
+  "createdOn": "2026-12-12",
+  "generator": "GPT Images built-in tool",
+  "width": 1536,
+  "height": 1024,
+  "bytes": 2557910,
+  "sha256": "23f6e37fe21934b767eb3e9b02aa494a938c04ace9e5b00ebb960ba02255bcb7",
+  "layout": {
+    "columns": 3,
+    "rows": 2,
+    "cellWidth": 512,
+    "cellHeight": 512
+  },
+  "panels": [
+    "stamp",
+    "cabbage",
+    "cucumber",
+    "train",
+    "cake",
+    "trumpet"
+  ],
+  "review": "Six objects and 3 by 2 composition visually checked. Vocabulary illustration, not a photograph or scientific/mechanical reference. No generated text."
+}

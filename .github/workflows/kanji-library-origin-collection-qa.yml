@@ -1,4 +1,4 @@
-name: Kanji origin collection 02 and integration QA (development only)
+name: Kotoba language play and kanji integration QA (development only)
 on:
   push:
     branches: ['feature/kanji-library-v066-origin-collection']
@@ -135,7 +135,44 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v066-origin-collection-preview
+          name: kotoba-v067-language-play-preview
           path: artifacts/full-preview/
+          retention-days: 14
+
+  language:
+    if: github.ref == 'refs/heads/feature/kanji-library-v066-origin-collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Language canonical models and storage isolation
+        run: |
+          set -euo pipefail
+          for f in kotoba-play-core.js kotoba-play-data.js kotoba-play.js kotoba-play-guide.js kanji-home.js; do node --check "$f"; done
+          node tests/kotoba-play.test.cjs
+          node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/language-preview "$(git rev-parse HEAD)"
+      - name: Install browser and print tools
+        run: |
+          sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y fonts-noto-cjk poppler-utils
+      - name: Language browser and parent worksheet QA
+        run: |
+          set -euo pipefail
+          KOTOBA_LANGUAGE_QA_DIR="$PWD/artifacts/language" node tests/kotoba-play.browser.cjs artifacts/language-preview
+          KOTOBA_LANGUAGE_QA_DIR="$PWD/artifacts/language" node tests/kotoba-play-navigation.browser.cjs artifacts/language-preview
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kotoba-language-play-review
+          path: artifacts/language/
+          if-no-files-found: ignore
           retention-days: 14
 

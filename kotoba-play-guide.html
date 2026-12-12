@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#275e65">
+ <title>親子のことばあそび・絵カード｜ことばのたね</title>
+ <meta name="description" content="切り取り絵カード、聞いて置く配置盤、音の拍、特徴説明、おはなし作りをつなぐ4ページの親子ワーク。カラー・白黒で印刷できます。">
+ <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml"><link rel="stylesheet" href="./kotoba-play-guide.css?v=067-language">
+</head>
+<body>
+ <a class="skip screen-only" href="#guidePages">紙の教材へ</a>
+ <header class="guide-mast screen-only"><div class="guide-shell"><p class="brand">ことばのたね / おうちで あそぼう</p><h1>えと ことばの 親子ワーク</h1><p>画面で試したら、紙・会話・身のまわりへ。</p><nav aria-label="学習の入口"><a href="./kotoba-play.html">えで ことばあそびへ</a><a href="./kanji-home.html">学び方をえらぶ</a><a href="./kanji-library.html?kanji=鳥">「鳥」の漢字も見る</a></nav></div></header>
+ <main class="guide-shell">
+  <section class="guide-controls screen-only" aria-labelledby="printTitle">
+   <div><h2 id="printTitle">4ページを いっしょに使う</h2><p>①絵カード → ②聞く・音 → ③伝える・おはなし → ④大人のガイド。必要なページだけ印刷しても遊べます。</p></div>
+   <div class="print-actions"><button type="button" id="guidePrint">4ページを印刷する</button><label class="check-row"><input type="checkbox" id="guideMono">白黒で見る・印刷する</label></div>
+   <p class="print-note">A4・たて・倍率100%を選び、ブラウザーのヘッダーとフッターはオフにしてください。カードの絵は40mm角です。はさみを使うときは、大人の人と一緒に。</p>
+   <p id="guidePrintStatus" role="status">絵カードを準備しています。</p>
+  </section>
+  <div class="guide-pages" id="guidePages">
+   <section class="print-page cards-page" data-print-page="1" aria-labelledby="cardsTitle">
+    <header class="page-heading"><p class="page-kicker">おやこで あそぶ / 1　えカード</p><h2 id="cardsTitle">えを えらんで あそぼう</h2><p>てんせんで きろう。なまえを いったり、かたちを はなしたり してみよう。</p></header>
+    <div class="cut-cards" id="guideCards" aria-label="切り取り用の絵カード12枚"></div>
+    <p class="page-foot">ことばのたね / 絵カード 12枚　<span>1 / 4</span></p>
+   </section>
+   <section class="print-page listening-page" data-print-page="2" aria-labelledby="listeningTitle">
+    <header class="page-heading"><p class="page-kicker">おやこで あそぶ / 2　きく・おと</p><h2 id="listeningTitle">きいて おこう</h2><p>おとなのひとに よんでもらって、カードを おこう。</p></header>
+    <div class="listen-board" aria-label="自分から見た左・真ん中・右の配置盤">
+     <div class="listen-slot" data-slot="0"><h3>ひだり</h3><span>ここに おこう</span></div>
+     <div class="listen-slot" data-slot="1"><h3>まんなか</h3><span>ここに おこう</span></div>
+     <div class="listen-slot" data-slot="2"><h3>みぎ</h3><span>ここに おこう</span></div>
+    </div>
+    <div class="child-note"><p>この かみを みる じぶんからの「ひだり・みぎ」だよ。</p><p>「もういちど」と いっても いいよ。つぎは カードを もどそう。</p></div>
+    <section class="beat-section" aria-labelledby="beatsTitle"><h3 id="beatsTitle">おとに あわせて、とん、とん。</h3><p>ことばを いってみよう。おとの かずだけ、○を ぬっても いいよ。</p><div id="guideBeats" class="beat-tasks"></div><p class="gentle-note">かずを かくかわりに、ゆびや てびょうしで たしかめても いいよ。</p></section>
+    <p class="page-foot">大人の方へ：読む文・拍の確認は4ページにあります。　<span>2 / 4</span></p>
+   </section>
+   <section class="print-page expression-page" data-print-page="3" aria-labelledby="expressionTitle">
+    <header class="page-heading"><p class="page-kicker">おやこで あそぶ / 3　わける・つたえる</p><h2 id="expressionTitle">どんな なかま？ どんな はなし？</h2></header>
+    <section class="activity-block group-block" aria-labelledby="groupTitle"><h3 id="groupTitle"><span>1</span> どうぶつの カードを えらぼう</h3><p>1ページの カードの みぎうえに、○を つけても いいよ。</p><div class="writing-row"><b>ほかの わけかたは？</b><div class="writing-lines" aria-label="別の分け方を話す・描く場所"></div></div></section>
+    <section class="activity-block describe-block" aria-labelledby="describeTitle"><h3 id="describeTitle"><span>2</span> なまえを いわずに つたえよう</h3><p>すきな カードを1まい えらぼう。あいてに みせずに、ヒントを はなそう。</p><div class="feature-grid"><div><b>かたち・いろ</b><div class="writing-lines"></div></div><div><b>できること・つかいみち</b><div class="writing-lines"></div></div></div><p class="gentle-note">ことば・え・みぶりで つたえても いいよ。かくのは おとなでも いいよ。</p></section>
+    <section class="activity-block story-block" aria-labelledby="storyTitle"><h3 id="storyTitle"><span>3</span> 3まいで おはなしを つくろう</h3><p>すきな じゅんに ならべよう。ほんとうの できごとで なくても いいよ。</p><div class="story-board"><div><h4>はじめ</h4><span>カードを おく・えを かく</span></div><div><h4>それから</h4><span>カードを おく・えを かく</span></div><div><h4>さいご</h4><span>カードを おく・えを かく</span></div></div><div class="story-lines"><p>だれが・なにが、どうしたの？</p><div class="writing-lines"></div><p>どうして そうなったの？ つぎは どうなる？</p><div class="writing-lines"></div></div></section>
+    <p class="page-foot">おはなし・自由な分け方には、ひとつだけの正解はありません。　<span>3 / 4</span></p>
+   </section>
+   <section class="print-page adult-page" data-print-page="4" aria-labelledby="adultGuideTitle">
+    <header class="page-heading"><p class="page-kicker">保護者・先生用 / 4　進め方・答えの確認</p><h2 id="adultGuideTitle">聞く・話す・紙を行き来する</h2></header>
+    <section class="adult-section"><h3>準備と、支え方</h3><p>カードを大人と切り、初めは使う絵の名前を一緒に確かめます。1回に全部行う必要はありません。指さし・身ぶり・大人の代筆も使えます。途中で終えたり、同じ活動を繰り返したりできます。</p></section>
+    <section class="adult-section"><h3>2ページ：聞いて置く</h3><p>紙を見る子ども側の左右を使います。毎回カードを盤から戻し、次の文を一つずつ読みます。③は二つの指示を順番どおりに行う活動です。</p><table class="instruction-table"><thead><tr><th scope="col">読む文</th><th scope="col">確かめること</th></tr></thead><tbody><tr><td>①「さかなを、まんなかに おいてね。」</td><td>魚 → まんなか</td></tr><tr><td>②「とりを、ひだりに おいてね。」</td><td>鳥 → ひだり</td></tr><tr><td>③「うしを、ひだりに おいてね。それから、とりを、みぎに おいてね。」</td><td>牛 → ひだり、次に鳥 → みぎ</td></tr></tbody></table><p>難しいときは、絵を2枚に減らす、置く場所を指す、一つずつ読むなど、変える支援を一つに絞ります。</p></section>
+    <section class="adult-section"><h3>2ページ：ことばの「拍」</h3><div id="guideBeatAnswers" class="beat-answers"></div><p>「きゃ」は一つの拍。「っ」や「ー」はそれぞれ一拍です。文字の個数を数えず、普段の言い方で言ってから手を打ちます。「ん」や、母音で書く伸ばす音も一拍ずつ数えます。</p></section>
+    <section class="adult-section"><h3>3ページ：分類・特徴・おはなし</h3><p>この12枚で「どうぶつ」に合うのは、さかな・とり・うま・うし。自由な分類では、別の基準や理由も聞きましょう。特徴の説明や作ったおはなしは採点しません。絵は独立した場面で、一つの出来事の正しい順序を示すものではありません。</p></section>
+    <section class="adult-section observation-note"><h3>ふりかえり：事実と支援を残す</h3><p>たとえば「もう一度読んだら置けた」「指さしで特徴を伝えた」。再読・文字を見た・ヒント・大人の手助けは別々に記します。誤答から能力や原因を決めつけません。</p><div class="writing-lines" aria-label="大人の観察メモ"></div></section>
+    <section class="adult-section connect-note"><h3>次のあそびへ</h3><p>画面の「きいて」「おと」「つたえる」「なかま」「おはなし」で別の絵も試せます。身のまわりの道具を特徴で伝えたり、絵に対応する「魚・鳥・馬・牛」の漢字を図鑑で見たりしてみましょう。</p></section>
+    <p class="rights-note">学習用イラスト：GPT Images。本文・活動は独自制作。家庭・授業の試作教材。効果・発達の判定は行いません。公開先は未確定のためQRは付けていません。</p>
+    <p class="page-foot">ことばのたね / 親子ワーク 開発版 v0.67　<span>4 / 4</span></p>
+   </section>
+  </div>
+  <section class="guide-followup screen-only" aria-labelledby="followupTitle"><h2 id="followupTitle">紙で試したら、つぎのあそびへ</h2><div class="mode-links"><a href="./kotoba-play.html?mode=listen">きいて おこう</a><a href="./kotoba-play.html?mode=sounds">おとを たたこう</a><a href="./kotoba-play.html?mode=describe">ことばで つたえよう</a><a href="./kotoba-play.html?mode=group">なかまを みつけよう</a><a href="./kotoba-play.html?mode=story">おはなしを つくろう</a><a href="./kanji-library.html?kanji=魚鳥馬牛">絵の漢字を 調べる</a></div><p>未公開の開発プレビューです。印刷した紙だけでも活動が成立するよう、読む文と確認用の説明を収録しています。</p><p><a href="./data/language/NOTICE.md">ことば教材の出典・素材について</a> / <a href="./data/origins/NOTICE.md">既存イラスト・字形資料について</a></p></section>
+  <noscript><p>絵カードの表示にはJavaScriptが必要です。文字だけのページはこのまま読めます。</p></noscript>
+ </main>
+ <script src="./kotoba-play-data.js?v=067-language"></script><script src="./kotoba-play-core.js?v=067-language"></script><script src="./kotoba-play-guide.js?v=067-language"></script>
+</body></html>
