@@ -404,6 +404,27 @@ const KanjiOrigins=(()=>{
   if(!PICTURE_MODELS.includes(row))throw Error("象形文字の教材が違います。");
   return shuffle([row,...shuffle(PICTURE_MODELS.filter(r=>r!==row),random).slice(0,3)],random);
  }
+ // The source images are separately reviewed; scene learning still works without this optional catalogue.
+ function validateSixth(data,curriculum){
+  if(data?.schemaVersion!==1||data.collectionId!=="06"||data.status!=="reviewed"||data.script!=="甲骨文字"||!Array.isArray(data.entries)||data.entries.length!==6)throw Error("第6集の字形資料の形式が違います。");
+  const assets=[
+   ["田-oracle.svg","3/3f","2019-01-08T15:13","bd9d42baeb037590f01c725a6c7b4d6bacbca720"],
+   ["雨-oracle.svg","d/d0","2018-06-05T18:49","f232d7f3eef38f17761138c567407e3019a9b72c"],
+   ["魚-oracle.svg","8/8d","2018-05-20T06:18","c16e8c95ebcb978e5fbb378ab508f62999eaa77b"],
+   ["鳥-oracle.svg","a/a6","2007-05-19T09:44","a5cbd477f54f1eecd5b0b8d9e2eb7119415992d8"],
+   ["馬-oracle-4.svg","a/a9","2018-01-01T02:32","48d1ca5ec203c354e67e9fa985e3f6f3cad59534"],
+   ["牛-oracle.svg","0/0c","2018-05-17T01:51","ea7aa300cb6101941776e0af866ed0f08a718c89"]
+  ];
+  for(const [i,r] of data.entries.entries()){
+   const model=PICTURE_MODELS[i],[file,folder,minute,sha1]=assets[i],asset=r?.asset;
+   if(r?.kanji!==model.kanji||r.id!==model.sceneId||r.grade!==model.grade||curriculum.get(r.kanji)!==model.grade||!["prompt","sourceTitle","databaseRef","credit"].every(k=>typeof r[k]==="string"&&r[k].trim()&&r[k].length<1000)||r.source!==model.source)throw Error("第6集の漢字と出典が違います。");
+   const bird=r.id==="bird",prefix="https://commons.wikimedia.org/w/index.php?title=File:"+encodeURIComponent(file)+"&oldid=";
+   if(!asset||asset.file!==file||asset.url!=="https://upload.wikimedia.org/wikipedia/commons/"+folder+"/"+encodeURIComponent(file)||typeof asset.page!=="string"||!asset.page.startsWith(prefix)||!/^[1-9]\d*$/.test(asset.page.slice(prefix.length))||asset.author!==(bird?"Chanueting":"Wargaz")||asset.sha1!==sha1||typeof asset.revision!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(asset.revision)||asset.revision.slice(0,16)!==minute||!Number.isFinite(Date.parse(asset.revision)))throw Error("第6集の画像資料が違います。");
+   if(bird?!["Public domain (PD ancient script)","Public domain (ancient script)"].includes(asset.license):asset.license!=="CC0 1.0 / public domain")throw Error("第6集の利用条件が違います。");
+   if(!r.databaseRef.startsWith(bird?"Richard Sears":"Sinica "))throw Error("第6集の原資料が違います。");
+  }
+  return data;
+ }
  function mountPictures({curriculum,onNavigate}){
   const $=id=>document.getElementById(id),root=$("originPictureModels");
   if(!root)return;
@@ -411,16 +432,35 @@ const KanjiOrigins=(()=>{
   root.hidden=false;
   const examples=$("pictureExamples"),start=$("pictureQuizStart"),target=$("pictureTarget"),prompt=$("picturePrompt"),hint=$("pictureHint"),choices=$("pictureChoices"),status=$("pictureStatus"),answer=$("pictureAnswer"),motif=$("pictureMotif"),explanation=$("pictureExplanation"),source=$("pictureSource"),study=$("pictureStudy"),next=$("pictureNext"),reset=$("pictureReset");
   const el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
-  let row=rows[0],mode="learn",queue=[],index=0,solved=false;
-  const scene=$("pictureScene");
+  let row=rows[0],mode="learn",queue=[],index=0,solved=false,historical=null,historicalState="loading",imageVersion=0;
+  const scene=$("pictureScene"),historicalPicture=$("pictureHistorical"),historicalStatus=$("pictureHistoricalStatus"),comparePrompt=$("pictureComparePrompt"),modern=$("pictureModern"),historicalSources=$("pictureHistoricalSources"),historicalSource=$("pictureHistoricalSource"),historicalCredit=$("pictureHistoricalCredit"),historicalReference=$("pictureHistoricalReference");
   function sceneImage(r,decorative=false){
    const img=document.createElement("img");img.width=508;img.height=508;img.alt=decorative?"":r.motif+"の学習用イメージ図";img.decoding="async";
    img.addEventListener("error",()=>{img.hidden=true;});
    img.src="./data/origins/collection-06/scenes/"+r.sceneId+".webp";return img;
   }
+  function clearHistorical(){
+   imageVersion++;historicalPicture.replaceChildren();historicalStatus.textContent="";comparePrompt.textContent="";comparePrompt.hidden=true;
+   historicalSources.hidden=true;historicalSources.open=false;historicalSource.removeAttribute("href");historicalSource.textContent="";historicalCredit.textContent="";historicalReference.textContent="";
+  }
+  function showHistorical(){
+   clearHistorical();
+   if(!solved||mode==="done"||answer.hidden)return;
+   const selected=row,entry=historical?.entries.find(r=>r.kanji===selected.kanji);
+   if(!entry){historicalStatus.textContent=historicalState==="loading"?"字形の資料を よみこんでいます。":"字形の資料を よみこめませんでした。絵と今の漢字で学べます。";return;}
+   const version=imageVersion,img=document.createElement("img");
+   img.width=600;img.height=600;img.alt=selected.kanji+"の甲骨文字の一例（資料の描き起こし）";img.decoding="async";img.hidden=true;historicalPicture.append(img);
+   historicalStatus.textContent="昔の字形を よみこんでいます。";
+   historicalSource.href=entry.asset.page;historicalSource.textContent="「"+selected.kanji+"」の字形資料（Wikimedia Commons）";
+   historicalCredit.textContent=entry.credit;historicalReference.textContent="原資料："+entry.databaseRef;historicalSources.hidden=false;
+   const current=()=>version===imageVersion&&row===selected&&solved&&mode!=="done"&&!answer.hidden&&img.isConnected&&historicalPicture.firstElementChild===img;
+   img.onerror=()=>{if(!current())return;img.hidden=true;historicalStatus.textContent="昔の字形の画像を よみこめませんでした。絵と今の漢字で学べます。";comparePrompt.hidden=true;};
+   img.onload=()=>{if(!current())return;if(img.naturalWidth!==600||img.naturalHeight!==600){img.onerror();return;}img.hidden=false;historicalStatus.textContent="";comparePrompt.textContent=entry.prompt;comparePrompt.hidden=false;};
+   img.src="./data/origins/collection-06/images/"+entry.id+".png";
+  }
   function show(){
    solved=false;target.hidden=false;hint.hidden=false;choices.hidden=false;reset.hidden=false;answer.hidden=true;study.hidden=true;next.hidden=true;status.textContent="";
-   scene.replaceChildren();target.textContent=row.kanji;hint.textContent=row.hint;prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　何の形かな？":"何の形から できたのかな？";
+   clearHistorical();modern.textContent="";scene.replaceChildren();target.textContent=row.kanji;hint.textContent=row.hint;prompt.textContent=mode==="quiz"?(index+1)+" / "+queue.length+" もん　何の形かな？":"何の形から できたのかな？";
    for(const b of examples.children)b.setAttribute("aria-pressed",String(mode==="learn"&&b.dataset.pictureExample===row.kanji));
    choices.replaceChildren(...pictureOptions(row).map(option=>{
     const b=el("button","");b.type="button";b.dataset.pictureOption=option.kanji;b.append(sceneImage(option,true),el("span",option.motif));
@@ -429,7 +469,7 @@ const KanjiOrigins=(()=>{
      if(option!==row){status.textContent="もういちど、形や ヒントを 考えよう。";return;}
      solved=true;status.textContent="せいかい！";for(const option of choices.children)option.disabled=true;b.classList.add("master-correct");
      motif.textContent=row.motif;scene.replaceChildren(sceneImage(row));explanation.textContent=row.explanation;source.href=row.source;source.textContent="「"+row.kanji+"」の成り立ち（漢字ペディア）";
-     answer.hidden=false;study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";next.hidden=mode!=="quiz";next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";
+     answer.hidden=false;modern.textContent=row.kanji;showHistorical();study.hidden=false;study.textContent=row.kanji+"の筆順を学ぶ";next.hidden=mode!=="quiz";next.textContent=index+1===queue.length?"おわる":"つぎの もんだい";
      (mode==="quiz"?next:study).focus();
     });return b;
    }));
@@ -443,13 +483,19 @@ const KanjiOrigins=(()=>{
   next.addEventListener("click",()=>{
    if(mode!=="quiz"||!solved)return;index++;
    if(index===queue.length){
-    mode="done";prompt.textContent="おわり！";target.hidden=true;hint.hidden=true;choices.hidden=true;answer.hidden=true;study.hidden=true;next.hidden=true;reset.hidden=true;
+    mode="done";clearHistorical();prompt.textContent="おわり！";target.hidden=true;hint.hidden=true;choices.hidden=true;answer.hidden=true;study.hidden=true;next.hidden=true;reset.hidden=true;
     status.textContent="6もん ぜんぶ かくにんできたよ！";start.textContent="もういちど 6もん";start.focus();return;
    }
    row=queue[index];show();choices.firstElementChild?.focus();
   });
   study.addEventListener("click",()=>{if(solved&&mode!=="done")onNavigate(row.kanji);});
   show();
+  // Resolving a slow request updates only the currently solved card; it never reveals a reset or a different question.
+  (async()=>{
+   try{const response=await fetch("./data/origins/collection-06.json",{cache:"no-cache"});if(!response.ok)throw Error("missing");historical=validateSixth(await response.json(),curriculum);historicalState="ready";}
+   catch{historicalState="unavailable";}
+   if(solved&&mode!=="done"&&!answer.hidden)showHistorical();
+  })();
  }
 
  // Cross-collection review of the taught models, not a universal etymology classifier.
@@ -693,6 +739,6 @@ const KanjiOrigins=(()=>{
   load().then(loadSecond);
   return {snapshot(){return {catalogue:pack==="01"?catalogue:secondScenesReady?second:null,secondCatalogue:pack==="02"?second:null,masterRows:master.rows(),masterGrade:master.grade(),strokes};},select(k,next){const changed=k!==selected;selected=k;strokes=next;if(changed&&find(catalogue,k))choosePack("01",k);else if(changed&&find(second,k))choosePack("02",k);render();}};
  }
- return {validate,validateSecond,find,makeQuizQuestions,signExamples,compoundExamples,compoundOptions,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,pictureExamples,pictureOptions,masterExamples,masterQuestions,masterGradeRows,masterGradeQuestions,masterWorksheetRows,MASTER_KINDS,mount};
+ return {validate,validateSecond,validateSixth,find,makeQuizQuestions,signExamples,compoundExamples,compoundOptions,addCompoundPart,phoneticExamples,phoneticFamilies,phoneticOptions,matchesPhoneticRole,pictureExamples,pictureOptions,masterExamples,masterQuestions,masterGradeRows,masterGradeQuestions,masterWorksheetRows,MASTER_KINDS,mount};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=KanjiOrigins;

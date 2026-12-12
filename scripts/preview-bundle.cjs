@@ -30,6 +30,21 @@ const staticFiles=[
  "data/origins/collection-02-scenes-lock.json",
  "data/origins/collection-02-scenes-ready.json",
  "data/origins/collection-06-scenes-lock.json",
+ "data/origins/collection-06.json",
+ "data/origins/collection-06-assets-lock.json",
+ "data/origins/collection-06/image-report.json",
+ "data/origins/collection-06/images/field.png",
+ "data/origins/collection-06/images/rain.png",
+ "data/origins/collection-06/images/fish.png",
+ "data/origins/collection-06/images/bird.png",
+ "data/origins/collection-06/images/horse.png",
+ "data/origins/collection-06/images/cow.png",
+ "data/origins/collection-06/originals/field.svg",
+ "data/origins/collection-06/originals/rain.svg",
+ "data/origins/collection-06/originals/fish.svg",
+ "data/origins/collection-06/originals/bird.svg",
+ "data/origins/collection-06/originals/horse.svg",
+ "data/origins/collection-06/originals/cow.svg",
  "data/origins/collection-06/scenes/field.webp",
  "data/origins/collection-06/scenes/rain.webp",
  "data/origins/collection-06/scenes/fish.webp",
@@ -93,6 +108,40 @@ function verifySixthScenes(dir,models){
  for(const r of lock.entries){const b=read(base+"collection-06/scenes/"+r.id+".webp");assert.equal(r.file,r.id+".webp");assert.equal(sha(b),r.sha256);assert.equal(gitSha(b),r.gitBlobSha1);assert.equal(b.length,r.bytes);assert.equal(b.subarray(0,4).toString(),"RIFF");assert.equal(b.subarray(8,16).toString(),"WEBPVP8 ");assert.equal(b.readUInt16LE(26)&0x3fff,508);assert.equal(b.readUInt16LE(28)&0x3fff,508);assert.equal(r.width,508);assert.equal(r.height,508);}
  return lock.entries.length;
 }
+function verifySixthHistorical(dir,catalogue){
+ const get=file=>fs.readFileSync(path.join(dir,file)),base="data/origins/",assets=base+"collection-06/";
+ const lockBytes=get(base+"collection-06-assets-lock.json");
+ assert.equal(sha(lockBytes),"24526bbdc3ab4e4fc8744dc7bd6940028a400966bfe9bb5a3306a90eeda710e0","sixth historical lock digest mismatch");
+ const lock=JSON.parse(lockBytes);
+ assert.equal(lock.schemaVersion,1);assert.equal(lock.collectionId,"06");
+ assert.equal(sha(get(base+"collection-06.json")),lock.catalogueSha256,"sixth historical catalogue digest mismatch");
+ const reportBytes=get(assets+"image-report.json");
+ assert.equal(sha(reportBytes),lock.reportSha256,"sixth historical report digest mismatch");
+ const report=JSON.parse(reportBytes),expected=catalogue.entries.map(r=>[r.kanji,r.id]);
+ assert.deepEqual(lock.entries.map(r=>[r.kanji,r.id]),expected,"sixth historical lock set mismatch");
+ assert.deepEqual(report.map(r=>[r.kanji,r.id]),expected,"sixth historical report set mismatch");
+ assert.equal(expected.length,6);
+ for(const [i,r] of lock.entries.entries()){
+  const e=catalogue.entries[i],m=report[i],raw=get(assets+"originals/"+r.id+".svg"),png=get(assets+"images/"+r.id+".png");
+  assert.equal(m.sourceFile,e.asset.file);assert.equal(m.sourcePage,e.asset.page);
+  assert.equal(m.sourceRevision,r.revision);assert.equal(r.revision,e.asset.revision);
+  assert.equal(m.sourceUploader,e.asset.author);assert.equal(m.databaseRef,e.databaseRef);
+  assert.equal(m.license,e.asset.license);assert.equal(m.resolvedUrl,e.asset.url);
+  assert.equal(m.sourceSHA1,r.sourceSHA1);assert.equal(r.sourceSHA1,e.asset.sha1);
+  assert.equal(m.sourceSHA256,r.sourceSHA256);assert.equal(m.sourceBytes,r.sourceBytes);
+  assert.equal(m.rasterSHA256,r.rasterSHA256);assert.equal(m.rasterBytes,r.rasterBytes);
+  assert.equal(crypto.createHash("sha1").update(raw).digest("hex"),r.sourceSHA1,"sixth historical source SHA-1 mismatch: "+r.id);
+  assert.equal(sha(raw),r.sourceSHA256,"sixth historical source SHA-256 mismatch: "+r.id);
+  assert.equal(raw.length,r.sourceBytes,"sixth historical source size mismatch: "+r.id);
+  assert.equal(sha(png),r.rasterSHA256,"sixth historical PNG digest mismatch: "+r.id);
+  assert.equal(png.length,r.rasterBytes,"sixth historical PNG size mismatch: "+r.id);
+  assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.equal(png.subarray(12,16).toString(),"IHDR");
+  assert.equal(png.readUInt32BE(16),600);assert.equal(png.readUInt32BE(20),600);
+  assert.equal(r.width,600);assert.equal(r.height,600);assert.equal(m.rasterWidth,600);assert.equal(m.rasterHeight,600);
+ }
+ return expected.length;
+}
 const walk=(dir,prefix="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{
  const rel=prefix+e.name,absolute=path.join(dir,e.name);
  if(e.isSymbolicLink())throw Error("unexpected symbolic link: "+rel);
@@ -125,6 +174,8 @@ function counts(dir){
  const originCore=require(path.join(dir,"kanji-study-origins.js"));
  const origins=originCore.validate(json("data/origins/catalogue.json"),ctx.gradeMap);
  const second=originCore.validateSecond(json("data/origins/collection-02.json"),ctx.gradeMap);
+ const sixth=originCore.validateSixth(json("data/origins/collection-06.json"),ctx.gradeMap);
+ const sixthHistorical=verifySixthHistorical(dir,sixth);
  const signCount=originCore.signExamples(ctx.gradeMap).length,compoundCount=originCore.compoundExamples(ctx.gradeMap).length,phoneticCount=originCore.phoneticExamples(ctx.gradeMap).length,masterCount=originCore.masterExamples(origins,second,ctx.gradeMap).length;
  assert.equal(new Set([...origins.entries,...second.entries].map(r=>r.kanji)).size,10);
  const lock02=json("data/origins/collection-02-assets-lock.json"),base02="data/origins/collection-02/";
@@ -153,8 +204,8 @@ function counts(dir){
   assert.equal(sha(get("data/origins/originals/"+r.id+".svg")),r.sourceSHA256);
  }
  for(const r of scenes.entries){const b=get("data/origins/scenes/"+r.file);assert.equal(sha(b),r.sha256);assert.equal(b.length,r.bytes);}
- result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes+sixthScenes,originExplanations:origins.entries.length+second.entries.length,originHistoricalImages:origins.entries.length+second.entries.length,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount,phoneticModels:phoneticCount,pictureModels:originCore.pictureExamples(ctx.gradeMap).length,masterReviewCharacters:masterCount};
- assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:11+extraScenes,originExplanations:10,originHistoricalImages:10,originReviewCharacters:5,signModels:7,compoundModels:12,phoneticModels:15,pictureModels:6,masterReviewCharacters:50});
+ result.library={readings:1026,components:1026,comparisonGroups:lib.comparisonCatalogue(ctx.gradeMap).length,originCharacters:origins.entries.length,sceneImages:scenes.entries.length+extraScenes+sixthScenes,originExplanations:origins.entries.length+second.entries.length+sixth.entries.length,originHistoricalImages:origins.entries.length+second.entries.length+sixthHistorical,originReviewCharacters:second.entries.length,signModels:signCount,compoundModels:compoundCount,phoneticModels:phoneticCount,pictureModels:originCore.pictureExamples(ctx.gradeMap).length,masterReviewCharacters:masterCount};
+ assert.deepEqual(result.library,{readings:1026,components:1026,comparisonGroups:24,originCharacters:5,sceneImages:11+extraScenes,originExplanations:16,originHistoricalImages:16,originReviewCharacters:5,signModels:7,compoundModels:12,phoneticModels:15,pictureModels:6,masterReviewCharacters:50});
  return result;
 }
 function checkLinks(dir){
@@ -199,7 +250,7 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.66 成り立ち図鑑50字・情景イラスト16枚 開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.66 成り立ち図鑑50字・情景イラスト16枚・古字形16点 開発確認版（v0.63公開版を維持）\n公開・販売用の承認済み版ではありません。\n第6集の田・雨・魚・鳥・馬・牛は、絵のイメージ・昔の字形・今の漢字を見比べられます。\n古字形は出典資料の描き起こしの一例で、出典・利用条件は data/origins/NOTICE.md に記録しています。\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n既存の index.html / test.html の入口も残しています。\n直接ファイルを開くと筆順JSONを読み込めない場合があります。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。\n筆順データの出典・利用条件: data/kanjivg/NOTICE.md\n");
  const manifest={schemaVersion:1,release:"v0.66-origin-collection",previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);

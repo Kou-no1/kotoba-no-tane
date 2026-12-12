@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "06",
+  "catalogueSha256": "2063eca1c20cf2a6a1a18b9fe304d8d1347d0bc3cff6b26c032dd8d8c1c8a4ad",
+  "reportSha256": "2c4202f1ad80a88ecb893216379469a6730565ed1dc729eff82e0cb1b7925e10",
+  "entries": [
+    {
+      "kanji": "田",
+      "id": "field",
+      "revision": "2019-01-08T15:13:38Z",
+      "sourceSHA1": "bd9d42baeb037590f01c725a6c7b4d6bacbca720",
+      "sourceSHA256": "d25f2ec3d2ad5b7eea6e95660d3a015cc2c911d18910b8a30ab6e813c67162c3",
+      "sourceBytes": 1668,
+      "rasterSHA256": "ea76a63ce1e2f305ebef5cac9371a8add3ec36c160b219ae22de8eeb485295ca",
+      "rasterBytes": 12561,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "雨",
+      "id": "rain",
+      "revision": "2018-06-05T18:49:17Z",
+      "sourceSHA1": "f232d7f3eef38f17761138c567407e3019a9b72c",
+      "sourceSHA256": "13b3a745130260f43f04b93ac56032719418e3b08d4932e20333ae0f904ded63",
+      "sourceBytes": 2128,
+      "rasterSHA256": "f42b132ab7a1894d7f096d730e6c5d62e40745c3701bcd56ad287ccc03756494",
+      "rasterBytes": 9278,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "魚",
+      "id": "fish",
+      "revision": "2018-05-20T06:18:15Z",
+      "sourceSHA1": "c16e8c95ebcb978e5fbb378ab508f62999eaa77b",
+      "sourceSHA256": "67e8b30bf5fca681ee3aabad60a88fed54517c1e40d25ded338bc4caef611a89",
+      "sourceBytes": 3652,
+      "rasterSHA256": "6f4e43926dd277fc63e9113d417007f887072503272b50ed9243ea01c12ddc2a",
+      "rasterBytes": 22663,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "鳥",
+      "id": "bird",
+      "revision": "2007-05-19T09:44:44Z",
+      "sourceSHA1": "a5cbd477f54f1eecd5b0b8d9e2eb7119415992d8",
+      "sourceSHA256": "ce0f88e1e8ea728aee0a0bf0cde1a60d24eebce5f48bbd96a05bdb36461ef6b7",
+      "sourceBytes": 4774,
+      "rasterSHA256": "516e81132fc058784d09d4f70fbe597cbb6ed63b79c2a6ac32efcc79742ef403",
+      "rasterBytes": 14365,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "馬",
+      "id": "horse",
+      "revision": "2018-01-01T02:32:51Z",
+      "sourceSHA1": "48d1ca5ec203c354e67e9fa985e3f6f3cad59534",
+      "sourceSHA256": "e644f3d80141d97bccecfcba5d9c163d8e926fa8d7832ef7346a46a013cb640a",
+      "sourceBytes": 6178,
+      "rasterSHA256": "e09fa4101e0b6e2d0a63ccd70f54578e85361bcb299e33510091cc74516f00fd",
+      "rasterBytes": 14634,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "kanji": "牛",
+      "id": "cow",
+      "revision": "2018-05-17T01:51:26Z",
+      "sourceSHA1": "ea7aa300cb6101941776e0af866ed0f08a718c89",
+      "sourceSHA256": "2165c80c272dd74b882ce1c08ca895907ba0bd7c467fe2d07bd48450e6f736a5",
+      "sourceBytes": 2313,
+      "rasterSHA256": "75108a31aa754dc9381613b1b971ce9b449f336ff79c0e7173b0e4833b57a88c",
+      "rasterBytes": 12949,
+      "width": 600,
+      "height": 600
+    }
+  ]
+}

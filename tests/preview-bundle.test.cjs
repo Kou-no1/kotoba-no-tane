@@ -1,7 +1,12 @@
 "use strict";
-const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),os=require("node:os"),{verify}=require("../scripts/preview-bundle.cjs");
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),os=require("node:os"),crypto=require("node:crypto"),{verify}=require("../scripts/preview-bundle.cjs");
 const src=path.resolve(process.argv[2]);
 const manifest=verify(src),tmp=fs.mkdtempSync(path.join(os.tmpdir(),"kotoba-preview-"));
+function rehashManifest(file){
+ const manifestPath=path.join(tmp,"preview-manifest.json"),m=JSON.parse(fs.readFileSync(manifestPath)),b=fs.readFileSync(path.join(tmp,file));
+ Object.assign(m.files.find(r=>r.path===file),{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex")});
+ fs.writeFileSync(manifestPath,JSON.stringify(m,null,2)+"\n");
+}
 try{
  fs.cpSync(src,tmp,{recursive:true});
  const p=path.join(tmp,"kanji-home.html"),bytes=fs.readFileSync(p);
@@ -14,6 +19,17 @@ try{
  fs.writeFileSync(path.join(tmp,"unexpected.txt"),"not part of preview");
  assert.throws(()=>verify(tmp),/unexpected or missing preview files/);
  fs.unlinkSync(path.join(tmp,"unexpected.txt"));
+ assert.equal(manifest.content.library.originHistoricalImages,16);
+ assert.equal(manifest.content.library.originExplanations,16);
+ const pngRel="data/origins/collection-06/images/bird.png",pngPath=path.join(tmp,pngRel),png=fs.readFileSync(pngPath),changed=Buffer.from(png);
+ changed[changed.length-1]^=1;fs.writeFileSync(pngPath,changed);rehashManifest(pngRel);
+ // Updating the outer ZIP manifest cannot silently replace a reviewed glyph.
+ assert.throws(()=>verify(tmp),/sixth historical PNG digest mismatch: bird/);
+ fs.writeFileSync(pngPath,png);rehashManifest(pngRel);
+ const reportRel="data/origins/collection-06/image-report.json",reportPath=path.join(tmp,reportRel),reportBytes=fs.readFileSync(reportPath),report=JSON.parse(reportBytes);
+ report[3].sourceUploader="different source";fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+"\n");rehashManifest(reportRel);
+ assert.throws(()=>verify(tmp),/sixth historical report digest mismatch/);
+ fs.writeFileSync(reportPath,reportBytes);rehashManifest(reportRel);
  assert.deepEqual(verify(tmp),manifest);
- console.log("Bundle tampering, missing asset and extra asset rejection passed");
+ console.log("Bundle tampering, missing/extra assets, and collection 06 glyph/provenance substitution rejection passed");
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

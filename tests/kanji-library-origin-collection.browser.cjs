@@ -128,6 +128,7 @@ async function main(){
    assert.ok(await p.locator("#originPictureModels").isVisible());
    const pictureKeys=["田","雨","魚","鳥","馬","牛"];
    assert.deepEqual(await p.locator("#pictureExamples button").allTextContents(),pictureKeys);
+   assert.equal(requests.filter(url=>url.includes("/collection-06/images/")).length,0);
    for(const k of pictureKeys){
     await p.locator('[data-picture-example="'+k+'"]').click();assert.equal(await p.locator("#pictureTarget").textContent(),k);
     assert.ok(await p.locator("#pictureAnswer").isHidden());
@@ -140,9 +141,17 @@ async function main(){
     const sceneId={"田":"field","雨":"rain","魚":"fish","鳥":"bird","馬":"horse","牛":"cow"}[k];
     assert.equal(await p.locator("#pictureChoices button img").count(),4);
     assert.equal(await p.locator("#pictureScene img").getAttribute("src"),"./data/origins/collection-06/scenes/"+sceneId+".webp");
-    assert.ok(await p.locator("#originPictureModels img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth===508&&e.naturalHeight===508&&!e.hidden);}));
+    assert.ok(await p.locator("#pictureChoices img, #pictureScene img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.every(e=>e.naturalWidth===508&&e.naturalHeight===508&&!e.hidden);}));
+    const ancient=p.locator("#pictureHistorical img");await ancient.waitFor({state:"visible"});
+    assert.equal(await ancient.getAttribute("src"),"./data/origins/collection-06/images/"+sceneId+".png");
+    assert.deepEqual(await ancient.evaluate(e=>[e.naturalWidth,e.naturalHeight]),[600,600]);
+    assert.match(await ancient.getAttribute("alt"),new RegExp(k+"の甲骨文字の一例"));assert.equal(await p.locator("#pictureModern").textContent(),k);
+    assert.ok(await p.locator("#pictureComparePrompt").isVisible());assert.equal(await p.locator("#pictureHistoricalStatus").textContent(),"");
+    assert.match(await p.locator("#pictureHistoricalSource").getAttribute("href"),/^https:\/\/commons\.wikimedia\.org\/w\/index\.php\?title=File:.*&oldid=\d+$/);
+    if(k==="鳥")assert.match(await p.locator("#pictureHistoricalCredit").textContent(),/Richard Sears/);
+    assert.ok(await p.locator("#pictureAnswer").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     if(out&&width===390&&k==="牛")await p.locator("#originPictureModels").screenshot({path:path.join(out,"collection06-pictures-mobile.png")});
-    await p.locator("#pictureReset").click();assert.ok(await p.locator("#pictureAnswer").isHidden());
+    await p.locator("#pictureReset").click();assert.ok(await p.locator("#pictureAnswer").isHidden());assert.equal(await p.locator("#pictureHistorical img").count(),0);
    }
    await p.locator("#pictureQuizStart").click();const extraPictureSeen=new Set();
    for(let i=0;i<6;i++){
@@ -422,7 +431,45 @@ async function main(){
   await field.click();assert.ok(await missingPicture.locator("#pictureAnswer").isVisible());
   await missingPicture.locator("#pictureScene img").waitFor({state:"hidden"});assert.match(await missingPicture.locator("#pictureExplanation").textContent(),/耕作地/);
   await missingPicture.close();
-  console.log("Origins collections: 4 widths, illustrated choices and missing-scene fallback, review labels, exact set selection, preserved first workbook and invalid-second fallback passed");
+  // Missing or corrupt optional metadata cannot disable the primary scene lesson or the existing collections.
+  for(const failure of ["missing","invalid"]){
+   const page=await browser.newPage({viewport:{width:390,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
+   await page.route("**/data/origins/collection-06.json",route=>route.fulfill({status:failure==="missing"?404:200,contentType:"application/json",body:failure==="missing"?"":"{broken"}));
+   await page.goto(origin+"/kanji-library.html");await page.locator('[data-picture-example="田"]').click();await page.locator('[data-picture-option="田"]').click();
+   await page.waitForFunction(()=>document.getElementById("pictureHistoricalStatus").textContent.includes("よみこめません"));
+   assert.ok(await page.locator("#pictureAnswer").isVisible());assert.equal(await page.locator("#pictureModern").textContent(),"田");assert.equal(await page.locator("#pictureHistorical img").count(),0);
+   assert.match(await page.locator("#pictureExplanation").textContent(),/耕作地/);assert.ok(await page.locator("#pictureHistoricalSources").isHidden());
+   await page.waitForFunction(()=>!document.getElementById("masterStartAll").disabled);assert.ok(await page.locator("#originPack02").isEnabled());
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  const missingGlyph=await browser.newPage({viewport:{width:390,height:900}});
+  await missingGlyph.route("**/collection-06/images/field.png",route=>route.fulfill({status:404,body:""}));
+  await missingGlyph.goto(origin+"/kanji-library.html");await missingGlyph.locator('[data-picture-example="田"]').click();await missingGlyph.locator('[data-picture-option="田"]').click();
+  await missingGlyph.waitForFunction(()=>document.getElementById("pictureHistoricalStatus").textContent.includes("画像を よみこめません"));
+  assert.ok(await missingGlyph.locator("#pictureHistorical img").isHidden());assert.ok(await missingGlyph.locator("#pictureComparePrompt").isHidden());assert.equal(await missingGlyph.locator("#pictureModern").textContent(),"田");
+  await missingGlyph.locator('[data-picture-example="雨"]').click();await missingGlyph.locator('[data-picture-option="雨"]').click();await missingGlyph.locator("#pictureHistorical img").waitFor({state:"visible"});
+  assert.match(await missingGlyph.locator("#pictureHistorical img").getAttribute("src"),/rain\.png$/);await missingGlyph.close();
+  // A late metadata response must not reveal a reset answer, and a late image must not replace the current character.
+  const lateCatalogue=await browser.newPage({viewport:{width:390,height:900}});
+  let releaseCatalogue;const catalogueGate=new Promise(resolve=>{releaseCatalogue=resolve;});
+  await lateCatalogue.route("**/data/origins/collection-06.json",async route=>{await catalogueGate;await route.fulfill({status:200,contentType:"application/json",body:await fs.readFile(path.join(root,"data/origins/collection-06.json"),"utf8")});});
+  await lateCatalogue.goto(origin+"/kanji-library.html");await lateCatalogue.locator('[data-picture-example="田"]').click();await lateCatalogue.locator('[data-picture-option="田"]').click();
+  assert.match(await lateCatalogue.locator("#pictureHistoricalStatus").textContent(),/よみこんでいます/);await lateCatalogue.locator("#pictureReset").click();
+  const catalogueResponse=lateCatalogue.waitForResponse(r=>r.url().endsWith("/data/origins/collection-06.json"));releaseCatalogue();await catalogueResponse;await lateCatalogue.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.ok(await lateCatalogue.locator("#pictureAnswer").isHidden());assert.equal(await lateCatalogue.locator("#pictureHistorical img").count(),0);
+  await lateCatalogue.locator('[data-picture-example="鳥"]').click();await lateCatalogue.locator('[data-picture-option="鳥"]').click();await lateCatalogue.locator("#pictureHistorical img").waitFor({state:"visible"});
+  assert.match(await lateCatalogue.locator("#pictureHistorical img").getAttribute("src"),/bird\.png$/);await lateCatalogue.close();
+  const lateGlyph=await browser.newPage({viewport:{width:390,height:900}});
+  let releaseGlyph;const glyphGate=new Promise(resolve=>{releaseGlyph=resolve;});
+  await lateGlyph.route("**/collection-06/images/field.png",async route=>{await glyphGate;await route.fulfill({status:200,contentType:"image/png",body:await fs.readFile(path.join(root,"data/origins/collection-06/images/field.png"))});});
+  await lateGlyph.goto(origin+"/kanji-library.html");await lateGlyph.locator('[data-picture-example="田"]').click();await lateGlyph.locator('[data-picture-option="田"]').click();
+  await lateGlyph.locator("#pictureHistorical img").waitFor({state:"attached"});
+  await lateGlyph.evaluate(()=>{window.__staleSixthGlyph=document.querySelector("#pictureHistorical img");});
+  await lateGlyph.locator('[data-picture-example="雨"]').click();await lateGlyph.locator('[data-picture-option="雨"]').click();await lateGlyph.locator("#pictureHistorical img").waitFor({state:"visible"});
+  releaseGlyph();await lateGlyph.evaluate(async()=>{await window.__staleSixthGlyph.decode().catch(()=>{});window.__staleSixthGlyph.dispatchEvent(new Event("load"));window.__staleSixthGlyph.dispatchEvent(new Event("error"));});
+  assert.equal(await lateGlyph.locator("#pictureModern").textContent(),"雨");assert.match(await lateGlyph.locator("#pictureHistorical img").getAttribute("src"),/rain\.png$/);assert.equal(await lateGlyph.locator("#pictureHistoricalStatus").textContent(),"");
+  await lateGlyph.locator("#pictureStudy").click();assert.equal(await lateGlyph.locator("#selectedKanji").textContent(),"雨");await lateGlyph.close();
+  console.log("Origins collections: 4 widths, six historical comparisons, source credits, missing/corrupt metadata, failed image and late-response isolation, preserved existing lessons and worksheets passed");
  }finally{await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;server.close();});

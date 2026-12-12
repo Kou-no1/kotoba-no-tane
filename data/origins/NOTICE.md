@@ -101,3 +101,33 @@ GPT Imagesの1536×1024原画を5枚の508×508 WebPに分割。木・水・人�
 ## 第6集の古字形資料の選定（2026-12-12）
 
 古字形は情景イラストとは別管理。田・雨・魚・馬・牛の5字について、Wikimedia Commonsの商代甲骨文字描き起こし（Sinica出典、CC0/PD表記）を候補に選定。馬はRichard Sears出典の原版ではなく `馬-oracle-4.svg` を選択。鳥はCommonsのPD表記とは別にRichard Searsの許諾・著作権表記があるため追加確認まで取得・同梱を保留する。`collection-06-historical-review.json` に6字の出典、投稿者、確認した版の分単位、既知のSHA-1、選定状態を記録。`scripts/review-origin-collection-06.py` は固定した資料の取得・サイズ・版・投稿者・利用条件・SHA-1照合・安全なSVG検査・600px PNG変換を行う読み取り専用CI用であり、画像は成果物のみに出す。結果の目視・教育的確認と承認までは本番/確認版に同梱しない。既存の50字・16情景イラスト・10古字形は維持。前回のCI #48914632839 では第6集の新規ブラウザ試験を含むcollection試験が通過した後、従来の第1集のscene試験が第6集の即時読み込み画像4件を誤ってカウントして失敗した。第1・2集の遅延表示検査を該当パスに限定し、0件の条件は保持した。新CI結果未確認。main・既存資料・学習記録は変更しない。
+
+
+## 第6集の古字形6点と比較画面（2026-12-12）
+
+田・雨・魚・鳥・馬・牛の甲骨文字の描き起こし6点を確認版へ追加した。上の選定記録にある「鳥」の保留は、以下の許諾記録の照合により解消した。歴史資料の画像本体を取得し、固定した投稿者・投稿日時・SHA-1・サイズと照合した上で、全6点を白背景上で目視した。創作イラストとは別の資料であり、各時代の完全な変遷や唯一の正しい字形を示すものではない。
+
+| 字 | 原資料 | SVG作者 | 利用条件 | 固定したファイル説明 |
+|---|---|---|---|---|
+| 田 | 中央研究院 小學堂、Sinica 43.F31B（菁1.1・合6057） | Wargaz | CC0 1.0 / Public domain | [田-oracle.svg](https://commons.wikimedia.org/w/index.php?title=File:%E7%94%B0-oracle.svg&oldid=457670316) |
+| 雨 | 中央研究院 小學堂、Sinica 43.EA46（佚55） | Wargaz | CC0 1.0 / Public domain | [雨-oracle.svg](https://commons.wikimedia.org/w/index.php?title=File:%E9%9B%A8-oracle.svg&oldid=950115564) |
+| 魚 | 中央研究院 小學堂、Sinica 43.EAFC（前4.56.1・合10492） | Wargaz | CC0 1.0 / Public domain | [魚-oracle.svg](https://commons.wikimedia.org/w/index.php?title=File:%E9%AD%9A-oracle.svg&oldid=1175579642) |
+| 鳥 | Richard Sears, Chinese Etymology, j09544 | Chanueting | Public domain（PD ancient script） | [鳥-oracle.svg](https://commons.wikimedia.org/w/index.php?title=File:%E9%B3%A5-oracle.svg&oldid=1275869215) |
+| 馬 | 中央研究院 小學堂、Sinica 43.E398 | Wargaz | CC0 1.0 / Public domain | [馬-oracle-4.svg](https://commons.wikimedia.org/w/index.php?title=File:%E9%A6%AC-oracle-4.svg&oldid=457833711) |
+| 牛 | 中央研究院 小學堂、Sinica 41.E431（乙6964・合9525） | Wargaz | CC0 1.0 / Public domain | [牛-oracle.svg](https://commons.wikimedia.org/w/index.php?title=File:%E7%89%9B-oracle.svg&oldid=457657499) |
+
+中央研究院の字形画像・字形属性情報の[利用条件](https://xiaoxue.iis.sinica.edu.tw/License/License)はCC0 1.0。鳥はCC0とは表記しない。鳥のファイル説明のPD ancient script表示と、[Richard Sears Agreement 固定版](https://commons.wikimedia.org/w/index.php?title=Commons:Ancient_Chinese_characters/Richard_Sears_Agreement&oldid=560294416)のVRT確認記録（2007040410013753）を照合した。同記録は画像自体をパブリックドメインと説明し、SVGに原資料への謝辞・出典表記を求めている。本教材は原資料Richard SearsとSVG作者Chanuetingを画面の出典欄と台帳に記載する。データベースの構成・整理手法を複製していない。
+
+### 原画像・加工・整合性
+
+`collection-06/originals/*.svg` は取得した原ファイルを無改変で保存したもの。画面用の `collection-06/images/*.png` は `rsvg-convert -w 600 -h 600` による600×600pxの透過PNGへの変換のみで、輪郭の描き直し・補筆・AI生成・反転は行っていない。SVGのスクリプト・外部参照・DTD等を検査し、画面は同梱PNGだけを読み込む。目視用の白背景シートは確認用で、画面用画像には含めない。
+
+取得元：開発コミット `d654cb2c256778d5d49cd3c9dca2bc61d9ad0567` の[資料取得CI](https://github.com/Kou-no1/kotoba-no-tane/actions/runs/48918147254)。`collection-06/image-report.json` に実際の原画像URL・投稿日時・投稿者・SHA-1/SHA-256・バイト数・変換後の寸法・目視確認日を記録。全6字の出典と観察の問いは `collection-06.json`、固定ハッシュは `collection-06-assets-lock.json` に保存した。配布用パッケージは台帳・取得記録・原SVG・PNGを全件照合し、画像や出典記録の差し替えを拒否する。
+
+### 教材の動作
+
+既存の絵付き4択に正解すると、「絵のイメージ」「昔の字形」「今の漢字」を表示する。古字形は正解後にだけ取得する。スマートフォンでは創作イラストを上段、古字形と現代字を下段に並べる。問いは部位の観察を促し、現代の各画と古字形の線が厳密に一対一に対応するとは説明しない。牛は角のある頭に注目させる。原資料・作者・利用条件は各字の詳細欄に置く。
+
+資料JSONの欠落・形式不正、PNG欠損でも絵選択・現代字・解説・筆順への移動を維持する。リセットや漢字切り替えの後に遅れて応答が届いても、前の字形を表示しない。歴史資料は計16点、創作情景は計16枚、横断復習は従来の50字。第1・2集の資料、教育漢字1,026字の筆順・音訓・部品データ、保存領域には変更を加えていない。
+
+単体検証と配布用パッケージの正常系・改変拒否検証は成功。ブラウザの4画面幅、6字、読込失敗・遅延応答、既存復習・印刷の検証は、最終コミットに対する統合CIで実施する。
