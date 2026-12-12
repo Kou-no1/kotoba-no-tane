@@ -9,3 +9,12 @@
 .welcome-actions .text-link:not(.kt-map-feature){border:1px solid #a8bbc4;background:#fffefa;border-radius:9px;padding:8px 12px;text-decoration:none;min-height:48px;flex:1 1 240px}
 @media(max-width:480px){.kt-nav{gap:6px}.kt-nav a{padding:7px 8px;font-size:15px;min-height:48px}.kt-nav-mark{font-size:18px}.kt-home-map{font-size:14px;padding:4px 6px}.kt-home-choose h2{font-size:18px}.kt-map-feature strong{font-size:17px}.kt-map-feature small{font-size:13px}.welcome-actions .text-link:not(.kt-map-feature){flex-basis:100%}}
 @media print{.kt-nav,.kt-home-map{display:none!important}}
+
+/* v0.84: a course return is present only on a verified course-specific URL. */
+.kt-course-return{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:8px 0 12px;background:#edf4f6;border:1px solid #92adba;border-radius:10px;color:#285b76;min-width:0}
+.kt-course-return a,.course-entry{display:flex;align-items:center;gap:7px;padding:9px 12px;min-height:48px;font-size:16px;line-height:1.4;font-weight:700;color:#285b76!important;text-decoration:none;border:1.5px solid #8ba5b3;background:#fffefa;border-radius:9px;overflow-wrap:anywhere}
+.kt-course-return span{font-size:14px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.course-entry{background:#e7f0f3;min-height:56px;justify-content:center;text-align:center}
+.kt-course-return a:focus-visible,.course-entry:focus-visible{outline:3px solid #9a4b1f;outline-offset:3px}
+@media(max-width:480px){.kt-course-return a{width:100%;justify-content:center}.kt-course-return span{font-size:13px}.course-entry{font-size:16px}}
+@media print{.kt-course-return{display:none!important}}
