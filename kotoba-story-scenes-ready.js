@@ -1,2 +1,2 @@
 "use strict";
-window.KotobaStoryScenesReady=false;
+window.KotobaStoryScenesReady=true;
