@@ -38,7 +38,7 @@ async function main(){
      await p.locator("#nextQuestion").click();
     }
     assert.ok(await p.locator("#finish").isVisible());assert.equal(await p.locator("#reflection").textContent(),task.reflection);
-    assert.ok(await p.locator("#finishReview").isVisible());assert.deepEqual(await p.locator("#reviewScenes li").evaluateAll(es=>es.map(e=>e.dataset.eventId)),["e0","e1","e2"]);
+    assert.equal(await p.locator("#finishWork").getAttribute("href"),"./kotoba-story-work.html?story="+id);assert.ok(await p.locator("#finishReview").isVisible());assert.deepEqual(await p.locator("#reviewScenes li").evaluateAll(es=>es.map(e=>e.dataset.eventId)),["e0","e1","e2"]);
     assert.deepEqual(await p.locator("#reviewScenes .review-sentence").allTextContents(),task.sentences);
     const expectedImages=illustratedIds.includes(id)?["e0","e1","e2"].map(e=>"./data/language/story-scenes/"+id+"-"+e+".webp"):[];
     const urls=await p.locator("#reviewScenes img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("review image decode");return es.map(e=>e.getAttribute("src"));});

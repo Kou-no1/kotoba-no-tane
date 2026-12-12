@@ -20,7 +20,7 @@ async function main(){
    const imgs=student.locator(".scene");assert.equal(await imgs.count(),illustrated.includes(s.id)?3:0);await imgs.evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("Image decode");});
    for(const mono of [false,true]){
     await p.locator("#mono").setChecked(mono);await p.locator("#listenOnly").setChecked(mono);assert.equal(await student.locator(".text-block p").count(),mono?0:3);
-    await p.evaluate(()=>document.fonts.ready);await p.emulateMedia({media:"print"});const filename=path.join(out,s.id+(mono?"-listen-mono":"-read-color")+".pdf");await p.pdf({path:filename,preferCSSPageSize:true,printBackground:true});
+    await p.evaluate(()=>document.fonts.ready);await student.locator(".scene").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("Image decode before PDF");});await p.emulateMedia({media:"print"});const filename=path.join(out,s.id+(mono?"-listen-mono":"-read-color")+".pdf");await p.pdf({path:filename,preferCSSPageSize:true,printBackground:true});
     const info=execFileSync("pdfinfo",[filename],{encoding:"utf8"});assert.match(info,/^Pages:\s+2\s*$/m,s.id+" must fit two pages");assert.match(info,/^Page size:.*\(A4\)/m);
     execFileSync("pdftoppm",["-r","85","-png",filename,filename.replace(/\.pdf$/,"")]);pdfCount++;await p.emulateMedia({media:"screen"});
     await p.locator("#listenOnly").setChecked(false);
