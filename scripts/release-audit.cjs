@@ -37,7 +37,7 @@ function validateBoxes(xml,pageCount,file){
 }
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
 function audit(preview,artifactRoot,out,expectedCommit){
- const manifest=verify(preview);assert.equal(manifest.release,"v0.87-language-play");
+ const manifest=verify(preview);assert.equal(manifest.release,"v0.88-language-play");
  if(expectedCommit)assert.equal(manifest.sourceCommit,expectedCommit);
  const c=manifest.content,l=c.language;
  assert.equal(c.educationKanji,1026);assert.equal(c.words,4812);assert.equal(c.library.masterReviewCharacters,50);assert.equal(c.library.originHistoricalImages,16);
