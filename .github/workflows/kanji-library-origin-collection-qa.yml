@@ -135,7 +135,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v079-language-play-preview
+          name: kotoba-v080-language-play-preview
           path: artifacts/full-preview/
           retention-days: 14
 
