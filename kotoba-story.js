@@ -28,9 +28,10 @@
   img.src="./data/language/story-scenes/"+task.id+"-"+eventId+".webp";frame.append(img);return frame;
  }
  function focus(id){$(id).focus({preventScroll:true});$(id).scrollIntoView({block:"start",behavior:"auto"});}
- function menu(){stop();task=null;$("menu").hidden=false;$("activity").hidden=true;$("finish").hidden=true;focus("menuTitle");}
+ function clearReview(){$("finishReview").hidden=true;$("reviewScenes").replaceChildren();}
+ function menu(){stop();clearReview();task=null;$("menu").hidden=false;$("activity").hidden=true;$("finish").hidden=true;focus("menuTitle");}
  function start(id,seed){
-  stop();task=C.make(id,seed);index=0;$("menu").hidden=true;$("activity").hidden=false;$("finish").hidden=true;$("activity").dataset.story=task.id;$("activity").dataset.seed=String(task.seed);
+  stop();clearReview();task=C.make(id,seed);index=0;$("menu").hidden=true;$("activity").hidden=false;$("finish").hidden=true;$("activity").dataset.story=task.id;$("activity").dataset.seed=String(task.seed);
   $("activityTitle").textContent=task.title;$("vocabulary").replaceChildren(...task.items.map(id=>{const b=node("span",undefined,"vocab");b.append(picture(id),node("span",C.getItem(id).name));return b;}));
   $("storyText").replaceChildren(...task.sentences.map(text=>node("p",text)));revealText(false);showQuestion(false);focus("activityTitle");
  }
@@ -61,7 +62,17 @@
   $("evidence").replaceChildren(...r.evidence.map(t=>node("p",t)));$("evidenceBox").hidden=false;
   $("nextQuestion").hidden=false;$("nextQuestion").textContent=index===3?"ふりかえりへ":"つぎの もんだい";$("nextQuestion").focus({preventScroll:true});
  }
- function finish(){stop();$("activity").hidden=true;$("finish").hidden=false;$("reflection").textContent=task.reflection;focus("finishTitle");}
+ function finish(){
+  stop();clearReview();
+  const review=$("reviewScenes"),order=task.questions[3];
+  for(const [i,id] of order.answer.entries()){
+   const item=node("li",undefined,"review-scene"),label=node("strong",["はじめ","つぎ","さいご"][i],"review-stage");
+   item.dataset.eventId=id;item.append(label);
+   const art=scenePicture(id);if(art)item.append(art);
+   item.append(node("p",task.sentences[order.evidence[i]],"review-sentence"));review.append(item);
+  }
+  $("finishReview").hidden=false;$("activity").hidden=true;$("finish").hidden=false;$("reflection").textContent=task.reflection;focus("finishTitle");
+ }
  for(const s of catalogue){const b=node("button",undefined,"story-card");b.type="button";b.dataset.storyId=s.id;b.append(picture(s.items[0]),node("span",s.title));if(hasScenes(s.id))b.append(node("span","3コマの えつき","small"));b.addEventListener("click",()=>start(s.id,randomSeed()));$("storyCards").append(b);}
  $("hearStory").addEventListener("click",()=>{if(task)speak(task.sentences.join(" "),true);});
  $("hearQuestion").addEventListener("click",()=>{if(task){const q=question();speak(q.prompt+" "+q.options.map((o,i)=>(i+1)+"ばん、"+o.text+"。").join(" "),false);}});

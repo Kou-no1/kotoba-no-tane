@@ -30,6 +30,13 @@ try{
  report[3].sourceUploader="different source";fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+"\n");rehashManifest(reportRel);
  assert.throws(()=>verify(tmp),/sixth historical report digest mismatch/);
  fs.writeFileSync(reportPath,reportBytes);rehashManifest(reportRel);
+ assert.equal(manifest.content.language.storySceneImages,18);
+ assert.equal(manifest.content.language.illustratedStories,6);
+ const storyRel="data/language/story-scenes/train-e1.webp",storyPath=path.join(tmp,storyRel),storyBytes=fs.readFileSync(storyPath);
+ // Swapping a scene is forbidden even if an attacker updates the outer manifest.
+ fs.copyFileSync(path.join(tmp,"data/language/story-scenes/train-e0.webp"),storyPath);rehashManifest(storyRel);
+ assert.throws(()=>verify(tmp),/story scene SHA-256/);
+ fs.writeFileSync(storyPath,storyBytes);rehashManifest(storyRel);
  assert.deepEqual(verify(tmp),manifest);
  console.log("Bundle tampering, missing/extra assets, and collection 06 glyph/provenance substitution rejection passed");
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

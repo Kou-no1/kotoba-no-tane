@@ -1,2 +1,2 @@
 "use strict";
-window.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter"]);
+window.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter","train","moon"]);

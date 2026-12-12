@@ -28,7 +28,7 @@ jobs:
           node --check kotoba-story.js
           node --check kotoba-story-scenes-ready.js
           node --check kotoba-story-scene-index.js
-          python3 scripts/check-story-scenes-v072.py
+          python3 scripts/check-story-scenes-v073.py
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs

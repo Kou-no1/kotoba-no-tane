@@ -6,6 +6,8 @@ ROOT=Path(__file__).resolve().parents[1]
 def require(ok,msg):
     if not ok: raise ValueError(msg)
 def main():
+    if (ROOT/"data/language/story-scenes-03-lock.json").exists():
+        raise ValueError("v0.72 snapshot checker is superseded; use check-story-scenes-v073.py")
     sets=[
         ("story-scenes-lock.json","e2ab1296f47cfe2540c046bb164e03a3b103e504841f76fa598e17e804286072","story-scenes-01",["park","salad"]),
         ("story-scenes-02-lock.json","3fa51fd38261c178924e06ceda11ae7f83e54036bdded6ffe396e9c8bb14aaa2","story-scenes-02",["rainy","letter"])

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "story-scenes-03",
+  "generator": "GPT Images",
+  "sourceDimensions": [
+    1536,
+    1024
+  ],
+  "sourceSha256": "603e24e9d0fe9073041740a1f307ec445afb57b301335e6136683795ae2bb9cf",
+  "note": "創作物語用のイメージ。電車の乗降方法や月の観測方法を教える図ではない。",
+  "entries": [
+    {
+      "storyId": "train",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/train-e0.webp",
+      "bytes": 90304,
+      "sha256": "8181feb87a441ec38bff83eb59ac85ea6218083f50e1f6589f9924bf9c7bc599",
+      "gitBlobSha1": "912e39d08b7c4cc2529ffec77137d4e05871a020",
+      "width": 508,
+      "height": 508,
+      "description": "ゆうが父親と電車に乗る"
+    },
+    {
+      "storyId": "train",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/train-e1.webp",
+      "bytes": 97108,
+      "sha256": "b5f63f4fd214ed6f8eb3fe668adbccb72bf4a8e7fcae8536c60de1589a6ccfe6",
+      "gitBlobSha1": "9de7c7021da03b466401891c77fba193e9f72ef1",
+      "width": 508,
+      "height": 508,
+      "description": "車窓の山を見つけ父親に知らせる"
+    },
+    {
+      "storyId": "train",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/train-e2.webp",
+      "bytes": 89500,
+      "sha256": "d7209751807cf7caf59cabc848e2ed4e4948a5b0204f3fd2e49a64779ca84163",
+      "gitBlobSha1": "67155c14b643ad75cd051f6dab60e53693e08fd8",
+      "width": 508,
+      "height": 508,
+      "description": "駅に着いて父親と電車を降りる"
+    },
+    {
+      "storyId": "moon",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/moon-e0.webp",
+      "bytes": 94546,
+      "sha256": "51422ddbbb05f9f51f42164c1a7c7c7be490247ac981c3bb084805ad509d3407",
+      "gitBlobSha1": "8c741d7c4f81ea1c22b76ed5455ae5f134cc53ba",
+      "width": 508,
+      "height": 508,
+      "description": "りんが夜に窓から月を見る"
+    },
+    {
+      "storyId": "moon",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/moon-e1.webp",
+      "bytes": 92544,
+      "sha256": "2c4bd178d06b861d41ceffce21b6fbc93d8d861d521f9dc71a5b3d1eaae53580",
+      "gitBlobSha1": "2ea7d1f1d5a348ac3c02c5b94406b9d108e8e578",
+      "width": 508,
+      "height": 508,
+      "description": "ノートに月の形を描く"
+    },
+    {
+      "storyId": "moon",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/moon-e2.webp",
+      "bytes": 88572,
+      "sha256": "d52e715c2b1d5fc10c568551765d79c3e7c192f01bcb2f2db7e494f37ce148c6",
+      "gitBlobSha1": "f3c23ba3f58b043e1411f6dfd9d6d5198fa5d600",
+      "width": 508,
+      "height": 508,
+      "description": "朝になって父親にノートの絵を見せる"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const C=require("../kotoba-story-core.js"),root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||"artifacts/story-review");
-const illustratedIds=["park","salad","rainy","letter"];
+const illustratedIds=["park","salad","rainy","letter","train","moon"];
 const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".webp":"image/webp",".png":"image/png"};
 const server=http.createServer(async(req,res)=>{try{const p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error("outside");const data=await fs.readFile(p);res.writeHead(200,{"Content-Type":types[path.extname(p)]||"application/octet-stream"});res.end(data);}catch(_){if(!res.headersSent)res.writeHead(404);res.end();}});
 const sentinel={"kotoba-v1":"legacy-a","kotoba-test-draft-v1":"legacy-b","kotoba-test-library-v1":"legacy-c","kotoba-play-v1":"original-d"};
@@ -19,7 +19,7 @@ async function main(){
    const ids=width===390?C.catalogue().map(s=>s.id):illustratedIds;
    for(const id of ids){
     await p.goto(origin+"/kotoba-story.html?story="+id+"&seed=42");const task=C.make(id,42);await p.locator("#question").waitFor();
-    assert.ok(await p.locator("#storyText").isHidden());assert.equal(await p.evaluate(()=>window.__speech.length),0);
+    assert.ok(await p.locator("#storyText").isHidden());assert.ok(await p.locator("#finishReview").isHidden());assert.equal(await p.locator("#reviewScenes li").count(),0);assert.equal(await p.evaluate(()=>window.__speech.length),0);
     await p.locator("#hearStory").click();assert.ok(await p.locator("#storyText").isVisible());assert.match(await p.locator("#voiceStatus").textContent(),/おとなに/);
     await p.locator("#showText").click();assert.ok(await p.locator("#storyText").isHidden());
     await p.evaluate(()=>window.__noVoice=false);await p.locator("#hearStory").click();assert.equal(await p.evaluate(()=>window.__speech.at(-1).text),task.sentences.join(" "));
@@ -38,14 +38,24 @@ async function main(){
      await p.locator("#nextQuestion").click();
     }
     assert.ok(await p.locator("#finish").isVisible());assert.equal(await p.locator("#reflection").textContent(),task.reflection);
+    assert.ok(await p.locator("#finishReview").isVisible());assert.deepEqual(await p.locator("#reviewScenes li").evaluateAll(es=>es.map(e=>e.dataset.eventId)),["e0","e1","e2"]);
+    assert.deepEqual(await p.locator("#reviewScenes .review-sentence").allTextContents(),task.sentences);
+    const expectedImages=illustratedIds.includes(id)?["e0","e1","e2"].map(e=>"./data/language/story-scenes/"+id+"-"+e+".webp"):[];
+    const urls=await p.locator("#reviewScenes img").evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));if(!es.every(e=>e.naturalWidth===508&&e.naturalHeight===508))throw Error("review image decode");return es.map(e=>e.getAttribute("src"));});
+    assert.deepEqual(urls,expectedImages);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+    if(width===390&&illustratedIds.includes(id))await p.screenshot({path:path.join(out,"story-review-"+id+"-mobile.png"),fullPage:true});
     assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(sentinel)),sentinel);
-    completed++;await p.locator("#finishMenu").click();assert.ok(await p.locator("#menu").isVisible());
+    completed++;await p.locator("#finishMenu").click();assert.ok(await p.locator("#menu").isVisible());assert.equal(await p.locator("#reviewScenes li").count(),0);
    }
    // A stale speech callback must not reveal text in the next story.
    await p.goto(origin+"/kotoba-story.html?story=park&seed=1");await p.evaluate(()=>window.__noVoice=false);await p.locator("#hearStory").click();await p.locator("#back").click();await p.locator('[data-story-id="rainy"]').click();await p.evaluate(()=>window.__speech[0].onerror?.());assert.ok(await p.locator("#storyText").isHidden());
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await ctx.close();
   }
-  const ctx=await browser.newContext({viewport:{width:390,height:900}});await ctx.route("**/*",r=>/\.(png|webp)$/.test(new URL(r.request().url()).pathname)?r.fulfill({status:404,body:""}):r.continue());const p=await ctx.newPage();await p.goto(origin+"/kotoba-story.html?story=rainy&seed=4");await p.locator("#vocabulary .missing").first().waitFor();assert.equal(await p.locator("#options button").count(),3);assert.ok(await p.locator("#options button").first().isEnabled());await ctx.close();
+  const ctx=await browser.newContext({viewport:{width:390,height:900}});await ctx.route("**/*",r=>/\.(png|webp)$/.test(new URL(r.request().url()).pathname)?r.fulfill({status:404,body:""}):r.continue());const p=await ctx.newPage();await p.goto(origin+"/kotoba-story.html?story=rainy&seed=4");await p.locator("#vocabulary .missing").first().waitFor();assert.equal(await p.locator("#options button").count(),3);assert.ok(await p.locator("#options button").first().isEnabled());
+  const missing=C.make("rainy",4);for(let i=0;i<3;i++){await p.locator('[data-option="'+missing.questions[i].answer[0]+'"]').click();await p.locator("#nextQuestion").click();}
+  await p.locator("#options .scene-missing").first().waitFor();assert.equal(await p.locator("#options .scene-missing").count(),3);
+  for(const id of missing.questions[3].answer)await p.locator('[data-option="'+id+'"]').click();await p.locator("#checkOrder").click();await p.locator("#nextQuestion").click();
+  await p.locator("#reviewScenes .scene-missing").first().waitFor();assert.equal(await p.locator("#reviewScenes .scene-missing").count(),3);assert.deepEqual(await p.locator("#reviewScenes .review-sentence").allTextContents(),missing.sentences);await ctx.close();
   console.log("Story browser PASS: "+completed+" complete story runs, five widths, eight stories, text/audio fallback, stale callback, missing images, order, storage isolation");
  }finally{await browser.close();server.close();}
 }
