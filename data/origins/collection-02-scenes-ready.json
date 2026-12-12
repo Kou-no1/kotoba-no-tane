@@ -1,5 +1,12 @@
 {
   "schemaVersion": 1,
   "collectionId": "02",
-  "ready": false
+  "lockSha256": "b4e69997976c051c1519902511abcb90f2ed3702a50305cabc6d09e700c047e2",
+  "ids": [
+    "tree",
+    "water",
+    "person",
+    "eye",
+    "mouth"
+  ]
 }
