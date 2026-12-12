@@ -39,7 +39,8 @@
         "relations",
         "homophones",
         "chain",
-        "vocabwork"
+        "vocabwork",
+        "homophonework"
       ]
     },
     {
@@ -331,6 +332,17 @@
         "paper"
       ],
       "sample": "A4・13題",
+      "image": null
+    },
+    {
+      "id": "homophonework",
+      "title": "同じ 読み・違う 意味の プリント",
+      "desc": "文の 意味と 漢字の 表し方を 紙で たしかめる。",
+      "href": "./kotoba-homophone-work.html",
+      "styles": [
+        "paper"
+      ],
+      "sample": "A4・64種類",
       "image": null
     }
   ]
