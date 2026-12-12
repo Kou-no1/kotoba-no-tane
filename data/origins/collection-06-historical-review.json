@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "06",
+  "status": "review-only",
+  "reviewedOn": "2026-12-12",
+  "description": "甲骨文字（商代）の描き起こし候補。画像本体・専門的字形・ライセンスの最終照合前。公開画面へは同梱しない。",
+  "entries": [
+    {
+      "kanji": "田",
+      "id": "field",
+      "file": "田-oracle.svg",
+      "uploader": "Wargaz",
+      "revisionMinute": "2019-01-08T15:13",
+      "databaseRef": "Sinica 43.F31B（菁1.1 合6057 賓組）",
+      "status": "candidate",
+      "license": "CC0 1.0 / public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:%E7%94%B0-oracle.svg"
+    },
+    {
+      "kanji": "雨",
+      "id": "rain",
+      "file": "雨-oracle.svg",
+      "uploader": "Wargaz",
+      "revisionMinute": "2018-06-05T18:49",
+      "databaseRef": "Sinica 43.EA46（佚55）",
+      "status": "candidate",
+      "license": "CC0 1.0 / public domain",
+      "sourceSHA1": "f232d7f3eef38f17761138c567407e3019a9b72c",
+      "sourceBytes": 2128,
+      "pageRevision": 950115564,
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%9B%A8-oracle.svg"
+    },
+    {
+      "kanji": "魚",
+      "id": "fish",
+      "file": "魚-oracle.svg",
+      "uploader": "Wargaz",
+      "revisionMinute": "2018-05-20T06:18",
+      "databaseRef": "Sinica 43.EAFC（前4.56.1 合10492）",
+      "status": "candidate",
+      "license": "CC0 1.0 / public domain",
+      "sourceSHA1": "c16e8c95ebcb978e5fbb378ab508f62999eaa77b",
+      "sourceBytes": 3652,
+      "pageRevision": 1175579642,
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%AD%9A-oracle.svg"
+    },
+    {
+      "kanji": "鳥",
+      "id": "bird",
+      "file": "鳥-oracle.svg",
+      "uploader": "Chanueting",
+      "revisionMinute": "2007-05-19T09:44",
+      "databaseRef": "Richard Sears j09544",
+      "status": "hold",
+      "license": "PD ancient script tag; separate Richard Sears permission/copyright statement",
+      "sourceSHA1": "a5cbd477f54f1eecd5b0b8d9e2eb7119415992d8",
+      "sourceBytes": 4774,
+      "pageRevision": 345352335,
+      "reason": "CommonsのPD表記と元資料の利用条件の関係を追加確認するまで取得・同梱しない。",
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%B3%A5-oracle.svg"
+    },
+    {
+      "kanji": "馬",
+      "id": "horse",
+      "file": "馬-oracle-4.svg",
+      "uploader": "Wargaz",
+      "revisionMinute": "2018-01-01T02:32",
+      "databaseRef": "Sinica 43.E398",
+      "status": "candidate",
+      "license": "CC0 1.0 / public domain",
+      "reason": "馬-oracle.svgではなく、Sinica出典とCC0が明示された別字形を選択。",
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%AC-oracle-4.svg"
+    },
+    {
+      "kanji": "牛",
+      "id": "cow",
+      "file": "牛-oracle.svg",
+      "uploader": "Wargaz",
+      "revisionMinute": "2018-05-17T01:51",
+      "databaseRef": "Sinica 41.E431（乙6964 合9525 賓組）",
+      "status": "candidate",
+      "license": "CC0 1.0 / public domain",
+      "pageRevision": 457657499,
+      "page": "https://commons.wikimedia.org/wiki/File:%E7%89%9B-oracle.svg"
+    }
+  ]
+}

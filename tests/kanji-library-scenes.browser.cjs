@@ -21,7 +21,9 @@ async function main(){
    await page.goto(origin+"/kanji-library.html?kanji="+encodeURIComponent("日"));
    await page.locator("#originContent").waitFor({state:"visible"});
    assert.ok(await page.locator("#originSceneQuestion").isVisible());assert.ok(await page.locator("#originSceneImage").isHidden());
-   assert.equal(requests.filter(u=>u.includes("/scenes/")).length,0);
+   // Collection 06 deliberately loads its illustrated answer choices immediately.
+   // The original reveal-only scene viewers must still make no pre-reveal requests.
+   assert.equal(requests.filter(u=>/^\/data\/origins\/(?:collection-02\/)?scenes\//.test(new URL(u).pathname)).length,0);
    for(const r of manifest.entries){
     await page.locator('[data-origin-kanji="'+r.kanji+'"]').click();
     assert.ok(await page.locator("#originAnswer").isHidden());

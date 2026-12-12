@@ -1,0 +1,35 @@
+name: Collection 06 ancient glyph source review (read only)
+on:
+  push:
+    branches: ['feature/kanji-library-v066-origin-collection']
+    paths:
+      - 'data/origins/collection-06-historical-review.json'
+      - 'scripts/review-origin-collection-06.py'
+      - '.github/workflows/kanji-origin-06-historical-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate the review-only catalogue
+        run: python3 scripts/review-origin-collection-06.py --self-test
+      - name: Install rasterizer
+        run: |
+          sudo bash -c 'for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] || continue; if grep -Fq "https://packages.microsoft.com/ubuntu/24.04/prod" "$f"; then mv "$f" "$f.disabled"; fi; done'
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y librsvg2-bin
+      - name: Fetch candidates into isolated review output
+        run: python3 scripts/review-origin-collection-06.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collection-06-historical-candidates-review-only
+          path: artifacts/collection-06-historical-review/
+          if-no-files-found: ignore
+          retention-days: 14
