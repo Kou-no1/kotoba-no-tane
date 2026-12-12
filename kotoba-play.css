@@ -5,3 +5,20 @@
 @media(max-width:350px){.mode-grid{grid-template-columns:1fr}.mode-card{display:grid;grid-template-columns:100px minmax(0,1fr)}.mode-preview{height:100%;border-bottom:0;border-right:1px solid #d7cebb}.mode-preview.two .picture{width:75%;position:absolute}.mode-preview.two .picture:first-child{left:0;top:5px}.mode-preview.two .picture+ .picture{right:0;bottom:5px}.mode-copy{padding:12px}.mode-copy strong{font-size:18px}.mode-copy .mode-description{font-size:15px!important}.brand-link{font-size:18px}.back-link{font-size:12px}.placement-board{gap:6px}.placement-slot{font-size:15px}.choice-grid{gap:6px}.choice-label{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}button:active:not(:disabled){transform:none}}
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.choice-card[aria-pressed=true]:after{border:1px solid CanvasText}}
+
+/* Keep the picture and the action together; optional audio support opens on demand. */
+.audio-panel{margin-bottom:14px}
+.audio-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.audio-actions button{min-height:56px;font-size:16px}
+#speechStop{min-width:84px}
+.audio-panel #voiceStatus{font-size:16px;line-height:1.45;margin:6px 0 0}
+.audio-panel #voiceStatus:empty{display:none}
+.audio-panel .caption{margin:8px 0 0}
+.audio-support{border-top:1px solid #bdcbd4;margin-top:8px}
+.audio-support>summary{display:list-item;min-height:48px;padding:11px 4px;font-size:16px;font-weight:700;line-height:1.5;color:var(--blue);cursor:pointer}
+.audio-support[open]>summary{margin-bottom:8px}
+.audio-support #captionToggle{width:100%;min-height:56px;font-size:16px}
+.audio-support .segmented.compact button{min-height:56px;font-size:16px}
+.audio-support #adultRead{min-height:56px;font-size:16px;text-align:left;padding:8px 4px}
+#activityTitle:focus{outline:none;text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:6px}
+@media(max-width:480px){.choice-grid.single{max-width:220px}}

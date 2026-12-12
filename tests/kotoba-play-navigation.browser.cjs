@@ -39,15 +39,39 @@ async function createFixture(width, ownValue) {
   }, {values: legacy, own: ownValue});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
-  const evidence = {pageErrors: [], externalRequests: [], failedRequests: []};
+  const evidence = {pageErrors: [], externalRequests: [], failedRequests: [], httpErrors: [], imageChecks: []};
   page.on("pageerror", error => evidence.pageErrors.push(error.message));
-  page.on("requestfailed", request => evidence.failedRequests.push(request.url()));
-  page.on("response", response => { if (response.status() >= 400) evidence.failedRequests.push(response.status() + " " + response.url()); });
+  page.on("requestfailed", request => evidence.failedRequests.push({url: request.url(), errorText: request.failure()?.errorText || "Unknown request failure", resourceType: request.resourceType()}));
+  page.on("response", response => { if (response.status() >= 400) evidence.httpErrors.push({url: response.url(), status: response.status()}); });
   await context.route("**/*", route => {
     if (new URL(route.request().url()).origin !== origin) { evidence.externalRequests.push(route.request().url()); return route.abort(); }
     return route.continue();
   });
-  return {context, page, evidence};
+  const waitImages = async checkpoint => {
+    // Validate the actual images before navigating away. This also loads lazy
+    // cards below the viewport, so a passing screenshot cannot conceal a missing
+    // file and immediate Back navigation cannot abort an unfinished image load.
+    const images = await page.evaluate(async () => {
+      const elements = [...document.images];
+      for (const image of elements) image.loading = "eager";
+      let timer;
+      try {
+        return await Promise.race([
+          Promise.all(elements.map(async image => {
+            const src = image.currentSrc || image.src;
+            try { await image.decode(); }
+            catch (error) { throw new Error("Image decode failed: " + src + " (" + error.message + ")"); }
+            if (!image.complete || image.naturalWidth <= 0 || image.naturalHeight <= 0) throw new Error("Image has no decoded pixels: " + src);
+            return {src, width: image.naturalWidth, height: image.naturalHeight};
+          })),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Image loading did not finish within 10 seconds")), 10000); })
+        ]);
+      } finally { clearTimeout(timer); }
+    });
+    assert.ok(images.length > 0, "The page rendered no images at " + checkpoint);
+    evidence.imageChecks.push({checkpoint, page: page.url(), images});
+  };
+  return {context, page, evidence, waitImages};
 }
 
 async function checkStorage(page, ownValue = null) {
@@ -60,10 +84,12 @@ async function run(name, callback, width = 390, ownValue) {
   const fixture = await createFixture(width, ownValue);
   try {
     const detail = await callback(fixture);
+    await fixture.waitImages("before-context-close");
     assert.deepEqual(fixture.evidence.pageErrors, []);
     assert.deepEqual(fixture.evidence.externalRequests, []);
     assert.deepEqual(fixture.evidence.failedRequests, []);
-    results.push({name, width, status: "passed", durationMs: Date.now() - started, ...detail});
+    assert.deepEqual(fixture.evidence.httpErrors, []);
+    results.push({name, width, status: "passed", durationMs: Date.now() - started, imageChecks: fixture.evidence.imageChecks, ...detail});
   } catch (error) {
     const screenshot = name + "-failure.png";
     try { await fixture.page.screenshot({path: path.join(out, screenshot), fullPage: true}); } catch {}
@@ -86,9 +112,10 @@ async function main() {
   browser = await chromium.launch();
 
   for (const width of widths) {
-    await run("home-stages-and-routes-" + width, async ({page}) => {
+    await run("home-stages-and-routes-" + width, async ({page, waitImages}) => {
       await page.goto(origin + "/kanji-home.html");
       await page.locator("#playModes a[data-play-mode]").first().waitFor();
+      await waitImages("home-before-activity-link");
       assert.ok(await page.locator("#playPurposes").isVisible());
       assert.equal(await page.locator(".purpose").count(), 4, "The four existing purpose cards changed");
       assert.equal(await page.locator("#homeRemember").isChecked(), false);
@@ -103,7 +130,9 @@ async function main() {
       await page.screenshot({path: path.join(out, "home-preschool-" + width + ".png"), fullPage: true});
       await page.locator('#playModes a[data-play-mode="listen"]').click();
       await page.locator('#activity[data-mode="listen"]').waitFor({state: "visible"});
+      await waitImages("activity-before-back");
       await page.goBack();
+      await waitImages("home-after-back");
       await page.locator("#homeFree").click();
       assert.ok(await page.locator("#playPurposes").isVisible());
       assert.ok(await page.locator("#purposes").isVisible());
@@ -115,6 +144,7 @@ async function main() {
 
       await page.goto(origin + "/kanji-home.html?grade=4");
       await page.locator('[data-home-grade="4"][aria-pressed="true"]').waitFor();
+      await waitImages("school-before-grade-navigation");
       assert.ok(await page.locator("#purposes").isVisible());
       assert.equal(await page.locator("#playPurposes").isVisible(), false);
       assert.match(await page.locator("#gradeStatus").textContent(), /4年配当.*202字/);
@@ -141,9 +171,10 @@ async function main() {
   resume.homeSelection = {stage: "free", grade: 5};
   resume.lastActivity = {mode: "sounds", seed: 8901, level: 1};
   const resumeBytes = JSON.stringify(resume);
-  await run("saved-home-selection-and-resume", async ({page}) => {
+  await run("saved-home-selection-and-resume", async ({page, waitImages}) => {
     await page.goto(origin + "/kanji-home.html");
     await page.locator("#homeResume").waitFor({state: "visible"});
+    await waitImages("home-before-resume-link");
     assert.ok(await page.locator("#playPurposes").isVisible());
     assert.ok(await page.locator("#purposes").isVisible());
     assert.equal(await page.locator("#homeRemember").isChecked(), true);
@@ -171,7 +202,7 @@ async function main() {
     return {originalBytesPreserved: true};
   }, 390, "{broken-existing-progress");
 
-  await run("print-guide-four-a4-pages", async ({page}) => {
+  await run("print-guide-four-a4-pages", async ({page, waitImages}) => {
     await page.goto(origin + "/kotoba-play-guide.html");
     await page.locator("#guideCards [data-item-id]").first().waitFor();
     assert.equal(await page.locator("#guideCards [data-item-id]").count(), 12);
@@ -179,7 +210,8 @@ async function main() {
     assert.ok((await page.locator('.print-page[data-print-page="4"]').textContent()).includes("大人"));
     for (const mode of modes) assert.ok(await page.locator('a[href="./kotoba-play.html?mode=' + mode + '"]').count() > 0);
     assert.ok(await page.locator('a[href="./kanji-home.html"]').count() > 0);
-    await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode())); });
+    await page.evaluate(async () => { await document.fonts.ready; });
+    await waitImages("guide-before-print");
     await noOverflow(page);
     await page.screenshot({path: path.join(out, "guide-screen-1440.png"), fullPage: true});
     await page.evaluate(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
@@ -207,9 +239,10 @@ async function main() {
   }, 1440);
 
   for (const width of [320, 375, 390, 768, 1024]) {
-    await run("guide-responsive-" + width, async ({page}) => {
+    await run("guide-responsive-" + width, async ({page, waitImages}) => {
       await page.goto(origin + "/kotoba-play-guide.html");
       await page.locator("#guideCards [data-item-id]").first().waitFor();
+      await waitImages("guide-before-screenshot");
       await noOverflow(page);
       assert.ok(await page.locator("#guidePrint").isVisible());
       if (width === 390) await page.screenshot({path: path.join(out, "guide-screen-390.png"), fullPage: true});

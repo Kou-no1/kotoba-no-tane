@@ -20,7 +20,7 @@
   item("fish","さかな",["さ","か","な"],"魚",scene("06","fish"),["みずの なかで くらすよ。","ひれを つかって およぐよ。"],["animal"],"絵のひれや尾を指さし、形を言葉で伝えてみよう。"),
   item("bird","とり",["と","り"],"鳥",scene("06","bird"),["くちばしが あるよ。","はねが あるよ。"],["animal"],"絵のくちばし・羽・足を見て、見つけた特徴を話そう。"),
   item("horse","うま",["う","ま"],"馬",scene("06","horse"),["あしが よんほん ある どうぶつだよ。","くびに たてがみが あるよ。"],["animal","fourLegAnimal"],"馬と牛の絵を並べ、同じところと違うところを一つずつ話そう。"),
-  item("cow","うし",["う","し"],"牛",scene("06","cow"),["あしが よんほん ある どうぶつだよ。","この えでは、あたまに つのが あるよ。"],["animal","fourLegAnimal"],"牛と馬の絵を並べ、頭や尾などの特徴を見比べよう。"),
+  item("cow","うし",["う","し"],"牛",scene("06","cow"),["この えでは、あたまに つのが あるよ。","かおの よこに おおきな みみが あるよ。"],["animal","fourLegAnimal"],"牛と馬の絵を並べ、耳の形や角のある・ないを見比べよう。"),
   item("stamp","きって",["き","っ","て"],null,sheet(0,0),["ゆうびんを おくる ときに つかうよ。","ふうとうや はがきに はるよ。"],["madeObject"],"家の人と切手や封筒を見て、使い方を話そう。買う必要はないよ。"),
   item("cabbage","きゃべつ",["きゃ","べ","つ"],null,sheet(1,0),["やさいの なかまだよ。","はが いくえにも かさなっているよ。"],["vegetable"],"キャベツの絵や実物を見て、葉の重なりを伝えてみよう。"),
   item("cucumber","きゅうり",["きゅ","う","り"],null,sheet(2,0),["やさいの なかまだよ。","みどりいろで、ほそながい かたちだよ。"],["vegetable"],"きゅうりとキャベツを比べ、形の違いを言ってみよう。"),
@@ -33,7 +33,9 @@
  const rules=[
   {id:"body-parts",title:"からだの ぶぶん",tag:"bodyPart",positiveIds:["eye","mouth"],negativeIds:["tree","mountain","moon","stamp","cabbage","cucumber","train","cake","trumpet"],question:"からだの ぶぶんを、ぜんぶ えらんでね。",explanation:"この なかでは、めと くちが からだの ぶぶんだね。",alternative:"『みどりの もの』など、べつの わけかたも はなしてみよう。"},
   {id:"vegetables",title:"やさい",tag:"vegetable",positiveIds:["cabbage","cucumber"],negativeIds:["stamp","train","cake","trumpet","sun","moon","mountain","eye","mouth"],question:"やさいを、ぜんぶ えらんでね。",explanation:"きゃべつと きゅうりは、やさいの なかまだね。",alternative:"かたちで わけると、どう かわるかな。"},
-  {id:"four-leg-animals",title:"あしが よんほんの どうぶつ",tag:"fourLegAnimal",positiveIds:["horse","cow"],negativeIds:["bird","fish","tree","mountain","stamp","cabbage","cucumber","train","cake","trumpet"],question:"あしが よんほん ある どうぶつを、ぜんぶ えらんでね。",explanation:"うまと うしは、あしが よんほん ある どうぶつだね。",alternative:"どうぶつ ぜんぶを なかまに するなら、とりや さかなも はいるね。"},
+  // The cow card shows only its head. Keep it outside both pools for this
+  // visual observation task; the full horse illustration shows all four legs.
+  {id:"four-leg-animals",title:"あしが よんほんの どうぶつ",tag:"fourLegAnimal",positiveIds:["horse"],negativeIds:["bird","fish","tree","mountain","stamp","cabbage","cucumber","train","cake","trumpet"],question:"あしが よんほん ある どうぶつを、ぜんぶ えらんでね。",explanation:"この なかでは、うまの あしが よんほん みえるね。",alternative:"どうぶつ ぜんぶを なかまに するなら、とりや さかなも はいるね。"},
   {id:"animals",title:"どうぶつ",tag:"animal",positiveIds:["fish","bird","horse","cow"],negativeIds:["sun","moon","mountain","river","fire","tree","water","field","rain","stamp","train","cake","trumpet"],question:"どうぶつを、ぜんぶ えらんでね。",explanation:"さかな・とり・うま・うしは、どれも どうぶつだね。えに ある ものを えらぼう。",alternative:"あしの かずや くらす ばしょで、さらに わけられるかな。"},
   {id:"vehicles",title:"のりもの",tag:"vehicle",positiveIds:["train"],negativeIds:["stamp","cabbage","cucumber","cake","trumpet","sun","moon","mountain","tree","eye","mouth"],question:"のりものを、ぜんぶ えらんでね。",explanation:"この なかでは、でんしゃが のりものだね。",alternative:"ひとが つくった ものを なかまに すると、えらぶ ものが かわるね。"}
  ];

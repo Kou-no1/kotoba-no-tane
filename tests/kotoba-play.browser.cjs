@@ -196,6 +196,10 @@ async function parentPanel(page) {
   if (!(await page.locator("#parentDetails").evaluate(element => element.open))) await page.locator("#parentDetails > summary").click();
 }
 
+async function audioSupport(page) {
+  if (!(await page.locator("#audioSupport").evaluate(element => element.open))) await page.locator("#audioSupport > summary").click();
+}
+
 async function saved(page) {
   return page.evaluate(key => { const value = localStorage.getItem(key); return value === null ? null : JSON.parse(value); }, storageKey);
 }
@@ -210,15 +214,59 @@ async function geometry(page) {
   return page.evaluate(() => {
     const selectors = ["#choiceCards button", "#placementBoard button", "#soundChoices button", "#checkAnswer", "#finishShared", "#nextActivity"];
     const buttons = [...document.querySelectorAll(selectors.join(","))].filter(element => element.getClientRects().length && !element.disabled);
+    const bounds = selector => {
+      const element = document.querySelector(selector);
+      if (!element?.getClientRects().length) return null;
+      const rect = element.getBoundingClientRect();
+      return {top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height};
+    };
     return {
       overflow: document.documentElement.scrollWidth > innerWidth + 2,
       smallTargets: buttons.filter(element => element.getBoundingClientRect().height < 55).map(element => ({id: element.id, text: element.textContent, height: element.getBoundingClientRect().height})),
       language: document.documentElement.lang,
       mainCount: document.querySelectorAll("main").length,
       h1Count: document.querySelectorAll("h1").length,
+      audioSupportOpen: document.getElementById("audioSupport").open,
+      viewportHeight: innerHeight,
+      firstPicture: bounds("#choiceCards .picture"),
+      placementBoard: bounds("#placementBoard"),
+      beatTap: bounds("#beatTap"),
       unlabeledButtons: [...document.querySelectorAll("button")].filter(element => element.getClientRects().length && !element.textContent.trim() && !element.getAttribute("aria-label") && !element.querySelector("img[alt]" )).map(element => element.id)
     };
   });
+}
+
+async function tabTo(page, selector, backwards = false) {
+  const target = page.locator(selector);
+  assert.equal(await target.count(), 1, "Keyboard target must be unique: " + selector);
+  for (let steps = 0; steps < 70; steps++) {
+    if (await target.evaluate(element => document.activeElement === element)) return steps;
+    await page.keyboard.press(backwards ? "Shift+Tab" : "Tab");
+  }
+  assert.fail("Could not reach the enabled keyboard target with Tab: " + selector);
+}
+
+async function keyboardFocus(page, selector, checkpoint) {
+  const focus = await page.evaluate(expected => {
+    const element = document.activeElement;
+    return {
+      tag: element?.tagName,
+      id: element?.id,
+      itemId: element?.dataset?.itemId || null,
+      slot: element?.dataset?.slot || null,
+      matches: Boolean(element?.matches(expected)),
+      connected: Boolean(element?.isConnected),
+      visible: Boolean(element?.getClientRects().length),
+      disabled: Boolean(element?.disabled),
+      outline: element ? getComputedStyle(element).outlineStyle : null,
+      outlineWidth: element ? parseFloat(getComputedStyle(element).outlineWidth) : 0,
+      shadow: element ? getComputedStyle(element).boxShadow : null
+    };
+  }, selector);
+  assert.notEqual(focus.tag, "BODY", checkpoint + " lost focus to body");
+  assert.equal(focus.matches, true, checkpoint + " focused the wrong control: " + JSON.stringify(focus));
+  assert.equal(focus.connected && focus.visible && !focus.disabled, true, checkpoint + " did not leave a usable focused control");
+  return {checkpoint, expected: selector, ...focus};
 }
 
 async function main() {
@@ -238,7 +286,17 @@ async function main() {
         assert.match(size.language, /^ja/);
         assert.equal(size.mainCount, 1);
         assert.equal(size.h1Count, 1);
+        assert.equal(size.audioSupportOpen, false, "Optional audio controls should start collapsed");
         assert.deepEqual(size.unlabeledButtons, []);
+        if (width === 390) {
+          // Measure the clipped picture frame, not the much larger sprite atlas
+          // image inside it. The child should see a usable picture immediately.
+          assert.ok(size.firstPicture && size.firstPicture.width > 0 && size.firstPicture.height > 0, mode + " has no initial picture");
+          assert.ok(size.firstPicture.top >= -1 && size.firstPicture.bottom <= size.viewportHeight + 1, mode + " initial picture is outside the viewport: " + JSON.stringify(size.firstPicture));
+          if (mode === "listen") assert.ok(size.placementBoard && size.placementBoard.top >= 0 && size.placementBoard.top < 900, "Listening placement board starts below the first screen: " + JSON.stringify(size.placementBoard));
+          if (mode === "sounds") assert.ok(size.beatTap && size.beatTap.top >= 0 && size.beatTap.top < 900, "Beat tap starts below the first screen: " + JSON.stringify(size.beatTap));
+          await page.screenshot({path: path.join(out, mode + "-first-screen-390.png")});
+        }
         assert.equal(await page.evaluate(() => window.__speechCalls.length), 0, "Speech started without a user gesture");
         assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null, "Saving was not opt-in");
         if ([320, 390, 1440].includes(width)) await page.screenshot({path: path.join(out, mode + "-" + width + ".png"), fullPage: true});
@@ -257,6 +315,7 @@ async function main() {
     await page.locator("#resetAnswer").click();
     await page.locator("#hintButton").click();
     assert.ok(await page.locator("#hintPanel").isVisible());
+    await audioSupport(page);
     await page.locator("#captionToggle").click();
     assert.ok(await page.locator("#captionText").isVisible());
     await page.locator("#adultRead").click();
@@ -304,6 +363,7 @@ async function main() {
     await page.locator("#speechPlay").click();
     await page.waitForFunction(() => window.__speechCalls.length === 1);
     assert.deepEqual(await page.evaluate(() => ({text: window.__speechCalls[0].text, local: window.__speechCalls[0].voice.localService})), {text: current.speech, local: true});
+    await audioSupport(page);
     await page.locator('#rateControls [data-rate="0.8"]').click();
     await page.locator("#speechPlay").click();
     assert.equal(await page.evaluate(() => window.__speechCalls.at(-1).rate), 0.8);
@@ -333,6 +393,7 @@ async function main() {
       const current = await openActivity(page, "listen", 191);
       await saveOn(page);
       if (await page.locator("#speechPlay").isEnabled()) await page.locator("#speechPlay").click();
+      await audioSupport(page);
       assert.ok(await page.locator("#adultRead").isVisible());
       await page.locator("#adultRead").click();
       await answer(page, current);
@@ -422,23 +483,77 @@ async function main() {
     assert.equal(await page.evaluate(() => Boolean(window.__injected)), false);
     assert.equal(await page.locator('img[src="x"]').count(), 0);
     for (const mode of modes) assert.ok(await page.locator('#modeCards [data-mode="' + mode + '"]').isVisible());
-    const modeButton = page.locator('#modeCards [data-mode="listen"]');
-    await modeButton.focus();
+    const focusCheckpoints = [];
+    // Use the browser's real tab order. In particular, never repair a lost
+    // focus with locator.focus() before the next choice/slot operation.
+    await tabTo(page, '#modeCards [data-mode="listen"]');
     await page.keyboard.press("Enter");
+    await page.waitForLoadState("networkidle");
+    await tabTo(page, '#levelControls [data-level="2"]');
+    await page.keyboard.press("Enter");
+    await page.waitForLoadState("networkidle");
     const current = await activity(page);
+    assert.equal(current.level, 2);
+    assert.equal(current.answer.length, 2);
+    const placedIds = [];
     for (const placement of current.answer) {
-      await page.locator('#choiceCards button[data-item-id="' + placement.itemId + '"]').focus();
+      await tabTo(page, '#choiceCards button[data-item-id="' + placement.itemId + '"]');
       await page.keyboard.press("Enter");
-      await page.locator('#placementBoard button[data-slot="' + placement.slot + '"]').focus();
+      await tabTo(page, '#placementBoard button[data-slot="' + placement.slot + '"]');
       await page.keyboard.press("Space");
+      placedIds.push(placement.itemId);
+      const expected = placedIds.length === current.answer.length ? "#checkAnswer" : '#choiceCards button[data-item-id="' + current.choiceIds.find(id => !placedIds.includes(id)) + '"]';
+      // Assert immediately after the action, before any further Tab can conceal
+      // a detached button losing focus during the board/choice render.
+      focusCheckpoints.push(await keyboardFocus(page, expected, "listen-after-placement-" + placedIds.length));
     }
-    await page.locator("#checkAnswer").focus();
-    const focus = await page.locator("#checkAnswer").evaluate(element => ({focused: document.activeElement === element, outline: getComputedStyle(element).outlineStyle, outlineWidth: parseFloat(getComputedStyle(element).outlineWidth), shadow: getComputedStyle(element).boxShadow}));
-    assert.equal(focus.focused, true);
+    const focus = focusCheckpoints.at(-1);
     assert.ok((focus.outline !== "none" && focus.outlineWidth > 0) || focus.shadow !== "none", "Keyboard focus is not visible");
     await page.keyboard.press("Enter");
     await page.locator('#result[data-result="correct"]').waitFor({state: "visible"});
-    return {keyboardOnlyAnswer: true, visibleFocus: focus};
+
+    await tabTo(page, "#backToModes");
+    await page.keyboard.press("Enter");
+    await tabTo(page, '#modeCards [data-mode="story"]');
+    await page.keyboard.press("Enter");
+    await page.waitForLoadState("networkidle");
+    const story = await activity(page);
+    assert.equal(story.mode, "story");
+    const order = [];
+    for (const id of story.choiceIds.slice().reverse()) {
+      await tabTo(page, '#choiceCards button[data-item-id="' + id + '"]');
+      await page.keyboard.press("Enter");
+      order.push(id);
+      const expected = order.length === 3 ? "#finishShared" : '#choiceCards button[data-item-id="' + story.choiceIds.find(value => !order.includes(value)) + '"]';
+      focusCheckpoints.push(await keyboardFocus(page, expected, "story-after-placement-" + order.length));
+    }
+
+    // Removing by choosing the selected card must move to the newly available
+    // choice, then completing the order again must return to the action button.
+    const removedByChoice = order[1];
+    await tabTo(page, '#choiceCards button[data-item-id="' + removedByChoice + '"]', true);
+    await page.keyboard.press("Space");
+    order.splice(1, 1);
+    focusCheckpoints.push(await keyboardFocus(page, '#choiceCards button[data-item-id="' + removedByChoice + '"]', "story-after-choice-removal"));
+    assert.equal(await page.locator("#finishShared").isDisabled(), true);
+    await page.keyboard.press("Enter");
+    order.push(removedByChoice);
+    focusCheckpoints.push(await keyboardFocus(page, "#finishShared", "story-after-choice-replacement"));
+
+    // Removing from a placement slot rebuilds both DOM sections. This was the
+    // path where the focused slot could disappear and leave focus on body.
+    const removedBySlot = order[1];
+    await tabTo(page, '#placementBoard button[data-slot="1"]', true);
+    await page.keyboard.press("Space");
+    order.splice(1, 1);
+    focusCheckpoints.push(await keyboardFocus(page, '#choiceCards button[data-item-id="' + removedBySlot + '"]', "story-after-slot-removal"));
+    assert.equal(await page.locator("#finishShared").isDisabled(), true);
+    await page.keyboard.press("Enter");
+    order.push(removedBySlot);
+    focusCheckpoints.push(await keyboardFocus(page, "#finishShared", "story-after-slot-replacement"));
+    await page.keyboard.press("Enter");
+    await page.locator('#result[data-result="shared"]').waitFor({state: "visible"});
+    return {keyboardOnlyAnswer: true, listeningPlacements: 2, storyPlacements: 3, storyRemovalPaths: ["choice", "slot"], focusCheckpoints};
   });
 
   await run("image-failure-keeps-navigation", async ({page}) => {

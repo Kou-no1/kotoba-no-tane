@@ -94,6 +94,14 @@
   else if(activity.mode==="story"){const i=storyOrder.indexOf(id);if(i>=0)storyOrder.splice(i,1);else if(storyOrder.length<3)storyOrder.push(id);$("finishShared").disabled=storyOrder.length!==3;renderBoard();}
   else return;
   for(const b of $("choiceCards").querySelectorAll("button")){const value=activity.mode==="listen"?b.dataset.itemId===selectedId:activity.mode==="group"?groupSelection.has(b.dataset.itemId):storyOrder.includes(b.dataset.itemId);b.setAttribute("aria-pressed",String(value));}
+  if(activity.mode==="story")focusAfterPlacement();
+ }
+ function focusAfterPlacement(){
+  const choices=[...$("choiceCards").querySelectorAll("button:not(:disabled)")];
+  const used=activity.mode==="listen"?placements.map(p=>p.itemId):storyOrder;
+  const ready=activity.mode==="listen"?placements.length===activity.answer.length:storyOrder.length===3;
+  const next=ready?$(activity.mode==="listen"?"checkAnswer":"finishShared"):choices.find(b=>!used.includes(b.dataset.itemId))||choices[0];
+  next?.focus({preventScroll:true});
  }
  function renderBoard(){
   clear($("placementBoard"));if(!activity||!["listen","story"].includes(activity.mode))return;
@@ -107,10 +115,10 @@
    else{b.append(element("span","ここに おく","slot-order"));b.setAttribute("aria-label",names[slot]+"に おく");}
    b.addEventListener("click",()=>{
     if(completed)return;
-    if(activity.mode==="story"){if(storyOrder[slot]){storyOrder.splice(slot,1);renderChoices();renderBoard();$("finishShared").disabled=true;}return;}
-    if(!selectedId){$("placementInstruction").textContent="さきに、えの カードを おそう。";$("choiceCards").querySelector("button")?.focus();return;}
+    if(activity.mode==="story"){if(storyOrder[slot]){storyOrder.splice(slot,1);renderChoices();renderBoard();$("finishShared").disabled=true;focusAfterPlacement();}return;}
+    if(!selectedId){$("placementInstruction").textContent="さきに、えの カードを おそう。";$("choiceCards").querySelector("button")?.focus({preventScroll:true});return;}
     placements=placements.filter(p=>p.itemId!==selectedId&&p.slot!==slot);placements.push({itemId:selectedId,slot});selectedId=null;
-    $("placementInstruction").textContent="えを おしてから、おく ばしょを おそう。";renderChoices();renderBoard();$("checkAnswer").disabled=placements.length!==activity.answer.length;
+    $("placementInstruction").textContent="えを おしてから、おく ばしょを おそう。";renderChoices();renderBoard();$("checkAnswer").disabled=placements.length!==activity.answer.length;focusAfterPlacement();
    });$("placementBoard").append(b);
   }
   $("placementHistory").textContent=activity.mode==="listen"?placements.map((p,i)=>(i+1)+"ばんめ："+C.getItem(p.itemId).name+" → "+names[p.slot]).join("　／　"):storyOrder.map((id,i)=>(i+1)+"："+C.getItem(id).name).join(" → ");
@@ -186,8 +194,8 @@
  function renderVoice(){
   $("speechStop").disabled=!utterance;
   if(!activity)return;
-  if(localVoice())$("voiceStatus").textContent="ボタンを おすと よみます。おとは いつでも とめられます。";
-  else $("voiceStatus").textContent="この たんまつでは おとが でない ときがあります。おとなに よんでもらうことも できます。";
+  if(localVoice())$("voiceStatus").textContent="「きく」で はじまり、「とめる」で とまるよ。";
+  else $("voiceStatus").textContent="おとが でないときは、おとなに よんでもらおう。";
  }
  function stopSpeech(){
   speechEpoch++;if(speechTimer)clearTimeout(speechTimer);speechTimer=null;utterance=null;

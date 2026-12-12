@@ -27,11 +27,14 @@
    <div id="levelControls" class="segmented" role="group" aria-label="しじの かず" hidden><button type="button" data-level="1" aria-pressed="true">ひとつ きく</button><button type="button" data-level="2" aria-pressed="false">ふたつ きく</button></div>
    <div class="instruction"><h3 id="question"></h3><p id="activityIntro"></p></div>
    <div class="audio-panel" aria-label="おとと てがかり">
-    <div class="audio-actions"><button id="speechPlay" type="button" class="secondary">おはなしを きく</button><button id="speechStop" type="button" class="quiet">とめる</button><button id="captionToggle" type="button" class="quiet" aria-expanded="false" aria-controls="captionText">ことばを みる</button></div>
-    <div id="rateControls" class="segmented compact" role="group" aria-label="よむ はやさ"><button type="button" data-rate="0.8" aria-pressed="false">ゆっくり</button><button type="button" data-rate="1" aria-pressed="true">ふつう</button></div>
+    <div class="audio-actions"><button id="speechPlay" type="button" class="secondary">おはなしを きく</button><button id="speechStop" type="button" class="quiet">とめる</button></div>
     <p id="voiceStatus" class="small" role="status"></p>
+    <details id="audioSupport" class="audio-support"><summary>ことば・はやさ</summary>
+     <button id="captionToggle" type="button" class="quiet" aria-expanded="false" aria-controls="captionText">ことばを みる</button>
+     <div id="rateControls" class="segmented compact" role="group" aria-label="よむ はやさ"><button type="button" data-rate="0.8" aria-pressed="false">ゆっくり</button><button type="button" data-rate="1" aria-pressed="true">ふつう</button></div>
+     <button id="adultRead" type="button" class="text-button" aria-pressed="false">おとなに よんでもらう</button>
+    </details>
     <p id="captionText" class="caption" hidden></p>
-    <button id="adultRead" type="button" class="text-button" aria-pressed="false">おとなに よんでもらう</button>
    </div>
    <div id="mediaNotice" class="notice" role="status" hidden></div>
    <div id="choiceCards" class="choice-grid" aria-label="えの カード"></div>

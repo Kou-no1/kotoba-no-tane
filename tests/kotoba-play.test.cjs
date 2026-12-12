@@ -58,6 +58,11 @@ for(let seed=0;seed<1000;seed++){
     assert.equal(C.checkAnswer(a,expected.slice(1)).correct,false);assert.equal(C.checkAnswer(a,[...expected,expected[0]]).correct,false,"duplicates are not an answer");
     assert.equal(C.checkAnswer(a,[...expected,a.choiceIds.find(id=>!expected.includes(id))]).correct,false);
     if(rule.id==="animals")assert.ok(!a.choiceIds.some(id=>["person","eye","mouth","cabbage","cucumber"].includes(id)),"ambiguous negative examples excluded");
+    if(rule.id==="four-leg-animals"){
+     assert.deepEqual(a.answer,["horse"],"only the reviewed full-body animal is used for the leg-count task");
+     assert.ok(!a.choiceIds.includes("cow"),"the head-only cow image is neither a positive nor a negative leg-count example");
+     assert.ok(a.explanation.includes("うま")&&!a.explanation.includes("うし"),"explanation must match the visible animal");
+    }
    }else{
     assert.equal(a.answer,null);assert.equal(C.checkAnswer(a,null).correct,null,"free expression must not be scored");
     if(mode==="story"){
@@ -69,6 +74,8 @@ for(let seed=0;seed<1000;seed++){
  }
 }
 assert.equal(covered.size,22,"every real vocabulary item occurs");assert.equal(ruleCoverage.size,5,"every classification criterion occurs");
+const cow=C.getItem("cow");assert.ok(cow.clues.some(t=>t.includes("つの"))&&cow.clues.some(t=>t.includes("みみ")),"head-only card uses visible head features");
+assert.ok(!cow.clues.some(t=>/あし|しっぽ|尾/.test(t))&&!/尾|しっぽ/.test(cow.homePrompt),"do not ask learners to inspect body parts outside the cow image");
 for(const seed of [0xffffffff,0x7fffffff])assert.ok(C.isValidActivity(C.makeActivity("listen",seed,{level:2})));
 for(const args of [["invalid",0],["listen",-1],["listen",0.2],["listen",0x100000000],["listen",NaN],["listen","4"]])assert.throws(()=>C.makeActivity(...args));
 assert.throws(()=>C.makeActivity("listen",1,{level:3}));assert.throws(()=>C.makeActivity("listen",1,{level:1,answer:[]}));
