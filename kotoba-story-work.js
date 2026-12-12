@@ -2,6 +2,9 @@
 (()=>{const C=window.KotobaStory,$=id=>document.getElementById(id);if(!C){$("status").textContent="教材を読み込めませんでした。";return;}
  const catalogue=C.catalogue(),labels=["ア","イ","ウ"],stages=["はじめ","つぎ","さいご"],el=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
  let selected=catalogue[0].id,renderEpoch=0;
+ const scope=()=>document.querySelector('input[name="scope"]:checked')?.value||"both";
+ function updateScope(){const value=scope();document.body.dataset.printScope=value;$("print").textContent=value==="both"?"A4・2枚を いんさつする":value==="student"?"児童用 A4・1枚を いんさつする":"大人・先生用 A4・1枚を いんさつする";}
+ const visibleImages=()=>[...$("works").querySelectorAll("img")].filter(img=>getComputedStyle(img.closest(".work-page")).display!=="none");
  const hasScenes=id=>window.KotobaStoryScenesReady===true&&Array.isArray(window.KotobaStoryIllustratedIds)&&window.KotobaStoryIllustratedIds.includes(id);
  const seedFor=id=>Array.from(id).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,2026);
  function picture(id,event){if(!hasScenes(id))return null;const img=document.createElement("img");img.className="scene";img.alt="";img.width=508;img.height=508;img.addEventListener("error",()=>img.remove(),{once:true});img.src="./data/language/story-scenes/"+id+"-"+event+".webp";return img;}
@@ -9,7 +12,7 @@
  function footer(p,role){const f=el("footer",undefined,"foot");f.append(el("span","ことばのたね　創作の おはなし"),el("span",role==="student"?"1 / 2　児童用":"2 / 2　大人・先生用"));p.append(f);}
  function textBlock(task){const b=el("div",undefined,"text-block");for(const t of task.sentences)b.append(el("p",t));return b;}
  function render(id){
-  selected=id;renderEpoch++;$("print").disabled=false;$("status").textContent="";
+  selected=id;renderEpoch++;$("print").disabled=false;$("status").textContent="";updateScope();
   for(const b of $("storySelect").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.story===id));
   const task=C.make(id,seedFor(id)),student=page(task.title,"student"),adult=page(task.title+"｜こたえと すすめかた","answer"),order=task.questions[3];
   student.dataset.story=adult.dataset.story=id;student.dataset.seed=adult.dataset.seed=String(task.seed);
@@ -29,7 +32,8 @@
   $("works").replaceChildren(student,adult);
  }
  for(const s of catalogue){const b=el("button",s.title);b.type="button";b.dataset.story=s.id;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>render(s.id));$("storySelect").append(b);}
- $("listenOnly").addEventListener("change",()=>render(selected));$("mono").addEventListener("change",()=>document.body.classList.toggle("mono",$("mono").checked));
- $("print").addEventListener("click",async()=>{const token=renderEpoch;$("print").disabled=true;$("status").textContent="画像を確認しています。";let timer;try{await Promise.race([Promise.all([...$("works").querySelectorAll("img")].map(async img=>{try{await img.decode();}catch(_){img.remove();}})),new Promise(resolve=>{timer=setTimeout(resolve,5000);})]);if(token!==renderEpoch)return;for(const img of $("works").querySelectorAll("img"))if(!img.complete||!img.naturalWidth)img.remove();$("status").textContent="";window.print();}finally{clearTimeout(timer);if(token===renderEpoch)$("print").disabled=false;}});
+ $("listenOnly").addEventListener("change",()=>render(selected));$("mono").addEventListener("change",()=>{renderEpoch++;$("print").disabled=false;$("status").textContent="";document.body.classList.toggle("mono",$("mono").checked);});
+ for(const control of document.querySelectorAll('input[name="scope"]'))control.addEventListener("change",()=>{renderEpoch++;$("print").disabled=false;$("status").textContent="";updateScope();});
+ $("print").addEventListener("click",async()=>{const token=renderEpoch;$("print").disabled=true;$("status").textContent="画像を確認しています。";let timer;try{await Promise.race([Promise.all(visibleImages().map(async img=>{try{await img.decode();}catch(_){img.remove();}})),new Promise(resolve=>{timer=setTimeout(resolve,5000);})]);if(token!==renderEpoch)return;for(const img of visibleImages())if(!img.complete||!img.naturalWidth)img.remove();$("status").textContent="";window.print();}finally{clearTimeout(timer);if(token===renderEpoch)$("print").disabled=false;}});
  const id=new URLSearchParams(location.search).get("story");render(catalogue.some(s=>s.id===id)?id:selected);
 })();
