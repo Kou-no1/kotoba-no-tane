@@ -58,6 +58,7 @@ jobs:
           node --check kotoba-vocabulary-work.js
           node --check kotoba-homophone-work-core.js
           node --check kotoba-homophone-work.js
+          node --check scripts/release-audit.cjs
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs
@@ -73,6 +74,7 @@ jobs:
           node tests/kotoba-courses.test.cjs
           node tests/kotoba-vocabulary-work.test.cjs
           node tests/kotoba-homophone-work.test.cjs
+          node tests/release-audit.test.cjs
       - name: Build and verify preview links and assets
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/extra-preview "$(git rev-parse HEAD)"
@@ -99,6 +101,8 @@ jobs:
           node tests/kotoba-courses.browser.cjs artifacts/extra-preview artifacts/extra-language/courses
           node tests/kotoba-vocabulary-work.browser.cjs artifacts/extra-preview artifacts/extra-language/vocabulary-works
           node tests/kotoba-homophone-work.browser.cjs artifacts/extra-preview artifacts/extra-language/homophone-works
+      - name: Audit exact worksheet inventory and PDF text bounds
+        run: node scripts/release-audit.cjs artifacts/extra-preview artifacts/extra-language artifacts/extra-language/release-audit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
