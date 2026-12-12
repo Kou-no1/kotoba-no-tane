@@ -4,15 +4,15 @@
  const areaIds=["listen","speak","vocabulary","kanji","read","write"],styles=["all","picture","text","paper"];
  const byArea=new Map(D.domains.map(d=>[d.id,d])),byItem=new Map(D.activities.map(a=>[a.id,a]));
  const unique=a=>new Set(a).size===a.length,txt=s=>typeof s==="string"&&s.trim()===s&&s.length>0&&s.length<=120;
- const route=/^\.\/(?:kotoba-play\.html\?mode=(?:listen|sounds|describe|story|group)|kotoba-(?:sound-chain|story|play-guide|sort|map|relations|homophones|reading|explain|story-work|reading-work)\.html|kanji-(?:study|library)\.html|kanji-contrast\.html#familyCourse|(?:index|test)\.html)$/;
+ const route=/^\.\/(?:kotoba-play\.html\?mode=(?:listen|sounds|describe|story|group)|kotoba-(?:sound-chain|story|play-guide|sort|map|relations|homophones|reading|explain|story-work|reading-work|vocabulary-work)\.html|kanji-(?:study|library)\.html|kanji-contrast\.html#familyCourse|(?:index|test)\.html)$/;
  const image=/^\.\/data\/(?:origins\/(?:collection-(?:02|06)\/)?scenes\/[a-z]+\.webp|language\/story-scenes\/[a-z]+-e[0-2]\.webp)$/;
  function validate(){
-  if(D.domains.length!==6||byArea.size!==6||D.domains.some((d,i)=>d.id!==areaIds[i])||D.activities.length!==21||byItem.size!==21||!unique(D.activities.map(a=>a.href)))throw Error("教材の 数が 違います");
+  if(D.domains.length!==6||byArea.size!==6||D.domains.some((d,i)=>d.id!==areaIds[i])||D.activities.length!==22||byItem.size!==22||!unique(D.activities.map(a=>a.href)))throw Error("教材の 数が 違います");
   for(const a of D.activities){if(!/^[a-z]+$/.test(a.id)||![a.title,a.desc,a.sample].every(txt)||!route.test(a.href)||!Array.isArray(a.styles)||!a.styles.length||!unique(a.styles)||!a.styles.every(s=>styles.slice(1).includes(s))||(a.image!==null&&!image.test(a.image)))throw Error("教材: "+a.id);}
   const seen=new Set();let placements=0;
   for(const d of D.domains){if(![d.label,d.mark,d.description].every(txt)||!Array.isArray(d.items)||d.items.length<3||!unique(d.items)||!d.items.every(id=>byItem.has(id)))throw Error("領域: "+d.id);d.items.forEach(id=>seen.add(id));placements+=d.items.length;}
   if(seen.size!==byItem.size)throw Error("入口の ない 教材");
-  return {domains:6,activities:21,placements,distinctPages:new Set(D.activities.map(a=>a.href.split(/[?#]/)[0])).size,formats:3};
+  return {domains:6,activities:22,placements,distinctPages:new Set(D.activities.map(a=>a.href.split(/[?#]/)[0])).size,formats:3};
  }
  validate();
  function select(area="all",style="all"){

@@ -38,7 +38,8 @@
         "map",
         "relations",
         "homophones",
-        "chain"
+        "chain",
+        "vocabwork"
       ]
     },
     {
@@ -319,6 +320,17 @@
         "paper"
       ],
       "sample": "A4・12題",
+      "image": null
+    },
+    {
+      "id": "vocabwork",
+      "title": "ことばの プリント",
+      "desc": "絵と 意味の つながり・反対の 意味・言いかえを 紙で たしかめる。",
+      "href": "./kotoba-vocabulary-work.html",
+      "styles": [
+        "paper"
+      ],
+      "sample": "A4・13題",
       "image": null
     }
   ]

@@ -23,7 +23,7 @@ try{for(const width of [320,390,768,1440]){
   assert.ok(await p.locator("#areaButtons button").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)));views++;
  }
  await p.locator('button[data-area="kanji"]').click();await p.locator('button[data-style="picture"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
- await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),32);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
+ await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),33);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
  await p.locator(".activity-visual img").evaluateAll(async es=>{for(const e of es){e.loading="eager";}await Promise.all(es.map(e=>e.decode()));});assert.ok(await p.locator(".activity-visual img").evaluateAll(es=>es.every(e=>e.naturalWidth>0)));
  if(width===390||width===1440)await p.screenshot({path:path.join(out,"learning-map-"+width+".png"),fullPage:true});
  if(width===390)for(const a of C.activities()){const r=await ctx.request.get(new URL(a.href,origin+"/kotoba-learning.html").href);assert.equal(r.status(),200,a.href);assert.match(r.headers()["content-type"],/text\/html/);links++;}
@@ -37,7 +37,7 @@ try{for(const width of [320,390,768,1440]){
 const p=await b.newPage({viewport:{width:390,height:900}});
 await p.goto(origin+"/kotoba-learning.html?area=read&style=paper");await p.locator(".activity-card").first().waitFor();assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>es.map(e=>e.dataset.activity)),["storywork","readingwork"]);
 await p.locator(".activity-card[data-activity=readingwork]").click();await p.locator("#workSelect button").first().waitFor();assert.match(p.url(),/kotoba-reading-work\.html/);
-await p.goto(origin+"/kotoba-learning.html?area=bad&style=bad");await p.locator(".activity-card").first().waitFor();assert.equal(await p.locator(".activity-card").count(),32);
+await p.goto(origin+"/kotoba-learning.html?area=bad&style=bad");await p.locator(".activity-card").first().waitFor();assert.equal(await p.locator(".activity-card").count(),33);
 await p.route("**/*",r=>/\.webp$/.test(new URL(r.request().url()).pathname)?r.fulfill({status:404,body:""}):r.continue());await p.goto(origin+"/kotoba-learning.html?area=listen&style=picture");await p.locator(".activity-card").first().waitFor();await p.locator(".activity-visual img").evaluateAll(es=>{for(const e of es)e.loading="eager";});await p.waitForFunction(()=>document.querySelectorAll(".activity-visual img").length===0);assert.ok(await p.locator('.activity-card[data-activity="listen"]').isVisible());await p.close();
 console.log("Learning map browser PASS: "+views+" filter views, "+links+" live local entry links, 4 widths, home geometry, navigation, image fallback, no storage changes");
 }finally{await b.close();server.close();}}

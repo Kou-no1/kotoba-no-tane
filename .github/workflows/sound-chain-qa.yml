@@ -54,6 +54,8 @@ jobs:
           node --check kotoba-courses-core.js
           node --check kotoba-courses.js
           node --check kotoba-course-return.js
+          node --check kotoba-vocabulary-work-core.js
+          node --check kotoba-vocabulary-work.js
       - name: Run sound-chain seed and answer checks
         run: |
           node tests/kotoba-sound-chain.test.cjs
@@ -67,6 +69,7 @@ jobs:
           node tests/kotoba-homophones.test.cjs
           node tests/kotoba-learning.test.cjs
           node tests/kotoba-courses.test.cjs
+          node tests/kotoba-vocabulary-work.test.cjs
       - name: Build and verify preview links and assets
         run: |
           node scripts/preview-bundle.cjs build data/kanjivg/strokes.json artifacts/extra-preview "$(git rev-parse HEAD)"
@@ -91,6 +94,7 @@ jobs:
           node tests/kotoba-learning.browser.cjs artifacts/extra-preview artifacts/extra-language/learning-map
           node tests/kotoba-navigation.browser.cjs artifacts/extra-preview artifacts/extra-language/navigation
           node tests/kotoba-courses.browser.cjs artifacts/extra-preview artifacts/extra-language/courses
+          node tests/kotoba-vocabulary-work.browser.cjs artifacts/extra-preview artifacts/extra-language/vocabulary-works
       - uses: actions/upload-artifact@v4
         if: always()
         with:
