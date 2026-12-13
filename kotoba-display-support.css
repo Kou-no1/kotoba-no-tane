@@ -64,7 +64,7 @@
  html[data-kt-contrast=true] main :is(.activity,.audio-panel,.caption,.notice,.parent-panel,.conversation,.hint-panel,.home-activity,.source,.result,.network,.branch,.map-detail,.quiz-word,.context,.word-panel,.word-panel .example,.relation-label,.audio-notice,.criterion,.reason,.confirm-panel,#meaningChosen){background:white;color:#111;border-color:#111}
  html[data-kt-contrast=true] main :is(.choice-label,.slot-label,.slot-order,.mode-copy .mode-description,.mode-copy .mode-action,.word-panel .word,.word-panel .reading,.choice .word,.choice .reading,.homophone-choice small,.pair-card span,.pair-card .pair-sep,.card .mark,#audioStatus,#changeNote){color:#111}
  html[data-kt-contrast=true] main :is(.hub,.beat-tap,#next){background:#111;color:white;border-color:#111}
- html[data-kt-contrast=true] main :is(.branch:before,.branches:before,.hub:after){background:#111}
+ html[data-kt-contrast=true] main .branch::before,html[data-kt-contrast=true] main .branches::before,html[data-kt-contrast=true] main .hub::after{background:#111}
  html[data-kt-contrast=true] main .choice-card[aria-pressed=true] .choice-label{background:#111;color:white}
  html[data-kt-contrast=true] main .choice-card[aria-pressed=true]:after{background:#111;color:white;border:1px solid white}
  html[data-kt-contrast=true] main .card[aria-pressed=true] :is(.name,.mark){color:white;background:#111;border-color:white}
