@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),a=require("node:assert/strict");
 const {verify,CANDIDATE_VERSION}=require("./preview-bundle.cjs"),T=require("./build-trial-books.cjs"),N=require("./build-note-kit.cjs"),V=require("./visual-review-console.cjs"),D=require("../kotoba-books-data.js");
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex"),read=(dir,f)=>JSON.parse(fs.readFileSync(path.join(dir,f),"utf8"));
-const ids=D.map(x=>x.id),missing=["e0","e1","e2"].map(e=>"data/language/story-scenes/music-"+e+".webp");
+const ids=D.map(x=>x.id),missing=[];
 function metadata(m,report,ready,visual,kit,commit){
  a.match(commit,/^[a-f0-9]{40}$/);for(const x of [m,report,ready,visual,kit])a.equal(x.sourceCommit,commit,"mixed source commits");
  a.equal(m.candidateVersion,CANDIDATE_VERSION);a.equal(m.previewOnly,true);a.equal(report.previewOnly,true);a.equal(report.release,m.release);
@@ -12,7 +12,7 @@ function metadata(m,report,ready,visual,kit,commit){
  a.equal(m.entryPages.length,24);a.equal(new Set(m.entryPages).size,24);a.equal(m.content.educationKanji,1026);a.equal(m.content.words,4812);a.equal(m.content.language.learningMap.activities,23);a.equal(m.content.language.recommendedCourses.steps,18);
  a.equal(report.automatedEvidence.packageFiles,m.files.length);a.equal(report.automatedEvidence.localStaticLinks,m.staticLinks);
  a.equal(report.automatedEvidence.forms,97);a.equal(report.automatedEvidence.pdfFiles,340);a.equal(report.automatedEvidence.pdfPages,550);a.equal(report.automatedEvidence.pageTextAndBoundsChecked,true);
- a.equal(ready.automated.sourceInventory,74);a.equal(ready.automated.pdfFiles,340);a.equal(ready.automated.worksheetPdfPages,550);a.equal(ready.automated.fullBookPages,209);a.equal(ready.automated.trialPages,24);a.equal(ready.automated.visualReviewConsolePages,233);
+ a.equal(ready.automated.sourceInventory,77);a.equal(ready.automated.pdfFiles,340);a.equal(ready.automated.worksheetPdfPages,550);a.equal(ready.automated.fullBookPages,209);a.equal(ready.automated.trialPages,24);a.equal(ready.automated.visualReviewConsolePages,233);
  a.deepEqual(report.missingStoryScenes,missing);a.deepEqual(ready.missingStoryScenes,missing);
  a.equal(visual.pages.length,233);a.equal(new Set(visual.pages.map(p=>p.id)).size,233);
  const wanted=D.flatMap(d=>[...Array.from({length:d.pages},(_,i)=>"full:"+d.id+":"+(i+1)),...Array.from({length:8},(_,i)=>"trial:"+d.id+":"+(i+1))]).sort();
@@ -61,7 +61,7 @@ function make(preview,pdfRoot,booksDir,trialDir,readyDir,noteDir,out,commit){
   {id:"app-device",scope:"app",description:"iOS/Android/Chromebook等の実機・端末音声・キーボード・支援技術"},
   {id:"app-content",scope:"app",description:"学習内容・指導上の妥当性・表示支援の利用者確認"},
   {id:"app-assets",scope:"app",description:"素材の利用条件・出典・帰属表示"},
-  {id:"music",scope:"app and books",description:"未登録3場面の制作と校閲、または文字版を明示する判断"},
+  {id:"music",scope:"app and books",description:"音楽会の3場面と本文・印刷教材の一致を校閲する"},
   {id:"app-approval",scope:"app",description:"作者の公開承認・公開先・切戻し手順"},
   {id:"book-review",scope:"books",description:"233ページの同一版の人手校閲と修正反映"},
   {id:"book-print",scope:"books",description:"物理印刷・文字・余白・図版"},
@@ -69,7 +69,7 @@ function make(preview,pdfRoot,booksDir,trialDir,readyDir,noteDir,out,commit){
   {id:"book-distribution",scope:"books",description:"承認後の配布用PDFの再生成・再検証"},
   {id:"book-approval",scope:"books",description:"作者の販売承認・価格・公開URL"}
  ].map(x=>({...x,status:"review-required",reviewer:null,evidence:null}));
- const evidence={schemaVersion:1,candidateVersion:CANDIDATE_VERSION,sourceCommit:commit,reviewOnly:true,appPublication:"not-approved",salesPublication:"not-approved",automated:{entryPages:m.entryPages.length,packageFiles:m.files.length,localLinks:m.staticLinks,educationKanji:1026,words:4812,activities:23,courseSteps:18,worksheetForms:97,worksheetPdfs:340,worksheetPages:550,bookPages:209,trialPages:24,visualImages:233,noteDrafts:3,reviewCovers:6,sourceInventory:74,allReferencedFilesChecked:true,salesDisabled:true},manualGates:gates,missingStoryScenes:missing,books:rows,manifests:{
+ const evidence={schemaVersion:1,candidateVersion:CANDIDATE_VERSION,sourceCommit:commit,reviewOnly:true,appPublication:"not-approved",salesPublication:"not-approved",automated:{entryPages:m.entryPages.length,packageFiles:m.files.length,localLinks:m.staticLinks,educationKanji:1026,words:4812,activities:23,courseSteps:18,worksheetForms:97,worksheetPdfs:340,worksheetPages:550,bookPages:209,trialPages:24,visualImages:233,noteDrafts:3,reviewCovers:6,sourceInventory:77,allReferencedFilesChecked:true,salesDisabled:true},manualGates:gates,missingStoryScenes:missing,books:rows,manifests:{
   preview:sha(fs.readFileSync(path.join(preview,"preview-manifest.json"))),
   audit:sha(fs.readFileSync(path.join(pdfRoot,"release-audit/release-audit.json"))),
   books:sha(fs.readFileSync(path.join(booksDir,"review-book-manifest.json"))),
@@ -81,7 +81,7 @@ function make(preview,pdfRoot,booksDir,trialDir,readyDir,noteDir,out,commit){
  if(fs.existsSync(out)&&fs.readdirSync(out).length)throw Error("Output must be empty");fs.mkdirSync(out,{recursive:true});
  fs.writeFileSync(path.join(out,"rc-evidence.json"),JSON.stringify(evidence,null,2)+"\n");
  fs.writeFileSync(path.join(out,"manual-review-template.json"),JSON.stringify({schemaVersion:1,sourceCommit:commit,evidenceSha256:sha(fs.readFileSync(path.join(out,"rc-evidence.json"))),reviewOnly:true,gates},null,2)+"\n");
- const lines=["# ことばのたね v0.99-rc4 正式版候補","","公開・販売未承認。専用CI内の生成物間の整合を確認した報告で、別ワークフローの完了や人手校閲を代替しません。","","コミット："+commit,"","## 自動検証","",...Object.entries(evidence.automated).map(([k,v])=>"- "+k+"："+v),"","## 残る人手確認","",...gates.map(g=>"- [ ] "+g.description+"（"+g.scope+"）"),"","無料アプリの公開と冊子販売は別々に判断する。音楽会の未登録3画像は現在文字で学習できる。確認記録を公開承認とみなさない。"];
+ const lines=["# ことばのたね v0.99-rc5 正式版候補","","公開・販売未承認。専用CI内の生成物間の整合を確認した報告で、別ワークフローの完了や人手校閲を代替しません。","","コミット："+commit,"","## 自動検証","",...Object.entries(evidence.automated).map(([k,v])=>"- "+k+"："+v),"","## 残る人手確認","",...gates.map(g=>"- [ ] "+g.description+"（"+g.scope+"）"),"","無料アプリの公開と冊子販売は別々に判断する。音楽会を含む8話24画像の人手校閲は別途必要。確認記録を公開承認とみなさない。"];
  fs.writeFileSync(path.join(out,"README.md"),lines.join("\n")+"\n");
  console.log("RC evidence PASS: 340 worksheet PDF hashes, 233 visual image pairs, 6 book PDFs, 6 covers, 3 drafts; publication remains blocked.");return evidence;
 }
