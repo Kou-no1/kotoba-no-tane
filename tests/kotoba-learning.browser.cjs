@@ -26,7 +26,7 @@ try{for(const width of [320,390,768,1440]){
  await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),34);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
  await p.locator("#mapQuery").fill("どっかい");assert.ok((await p.locator("#selectionStatus").textContent()).includes("どっかい"));
  assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>[...new Set(es.map(e=>e.dataset.activity))]),C.select("all","all","どっかい").activities.map(a=>a.id));
- assert.equal(new URL(p.url()).searchParams.get("q"),"どっかい");
+ assert.equal(new URL(p.url()).searchParams.get("q"),"どっかい");await p.locator("#mapQuery").focus();await p.locator("#mapQuery").evaluate(e=>e.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",isComposing:true,bubbles:true})));assert.equal(await p.evaluate(()=>document.activeElement.id),"mapQuery");await p.locator("#mapQuery").press("Enter");assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
  await p.reload();await p.locator("#areaButtons button").first().waitFor();assert.equal(await p.locator("#mapQuery").inputValue(),"どっかい");
  await p.locator('button[data-area="read"]').click();await p.locator('button[data-style="paper"]').click();
  assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>es.map(e=>e.dataset.activity)),["storywork","readingwork"]);
