@@ -63,6 +63,7 @@ jobs:
           node --check scripts/build-trial-books.cjs
           node --check scripts/release-readiness.cjs
           node --check scripts/build-note-kit.cjs
+          node --check kotoba-display-support.js
           node tests/note-kit.test.cjs
           node --check scripts/visual-review-console.cjs
           node scripts/visual-review-console.cjs
@@ -124,6 +125,7 @@ jobs:
           node tests/kotoba-learning.browser.cjs artifacts/extra-preview artifacts/extra-language/learning-map
           node tests/kotoba-navigation.browser.cjs artifacts/extra-preview artifacts/extra-language/navigation
           node tests/kotoba-courses.browser.cjs artifacts/extra-preview artifacts/extra-language/courses
+          node tests/kotoba-display-support.browser.cjs artifacts/extra-preview artifacts/extra-language/display-support
           node tests/kotoba-vocabulary-work.browser.cjs artifacts/extra-preview artifacts/extra-language/vocabulary-works
           node tests/kotoba-homophone-work.browser.cjs artifacts/extra-preview artifacts/extra-language/homophone-works
           node tests/kotoba-books.browser.cjs artifacts/extra-preview artifacts/extra-language/books
