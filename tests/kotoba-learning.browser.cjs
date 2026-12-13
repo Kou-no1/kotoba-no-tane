@@ -22,7 +22,7 @@ try{for(const width of [320,390,768,1440]){
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   assert.ok(await p.locator("#areaButtons button").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)));views++;
  }
- await p.locator('button[data-area="kanji"]').click();await p.locator('button[data-style="picture"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
+ await p.locator('button[data-area="kanji"]').click();await p.locator('button[data-style="picture"]').click();await p.locator("#clearArea").click();assert.equal(await p.locator("#results").getAttribute("data-area"),"all");assert.equal(await p.locator("#results").getAttribute("data-style"),"picture");assert.equal(await p.evaluate(()=>document.activeElement.id),"allAreas");await p.locator('button[data-area="kanji"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
  await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),34);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
  await p.locator("#mapQuery").fill("どっかい");assert.ok((await p.locator("#selectionStatus").textContent()).includes("どっかい"));
  assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>[...new Set(es.map(e=>e.dataset.activity))]),C.select("all","all","どっかい").activities.map(a=>a.id));
