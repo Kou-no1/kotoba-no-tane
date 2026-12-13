@@ -25,5 +25,23 @@
   for(const [key,value] of route.searchParams)if(p.getAll(key).length!==1||p.get(key)!==value)return null;
   return {url:courseUrl(id,step),title:get(id).title,step};
  }
- return Object.freeze({validate,get,stepFor,courseUrl,lessonUrl,locationFor,returnFor,catalogue:()=>D.courses.slice()});
+ // Recommendations reflect the learner's chosen goal and format, not ability.
+ const goals=Object.freeze([
+  Object.freeze({id:"listen",label:"きいて わかりたい",hint:"音・しじ・ことば"}),
+  Object.freeze({id:"speak",label:"じぶんで つたえたい",hint:"会話・お話"}),
+  Object.freeze({id:"vocabulary",label:"ことばを ふやしたい",hint:"なかま・意味"}),
+  Object.freeze({id:"kanji",label:"かん字を しりたい",hint:"読み・形・筆順"}),
+  Object.freeze({id:"read",label:"文を よみたい",hint:"物語・根拠"}),
+  Object.freeze({id:"write",label:"文を かきたい",hint:"説明・作文"})
+ ]);
+ const formats=Object.freeze(["all","picture","text","paper"]);
+ function preferences(search){const p=new URLSearchParams(search),g=p.get("goal"),s=p.get("style");return {goal:p.getAll("goal").length===1&&goals.some(x=>x.id===g)?g:"",style:p.getAll("style").length===1&&formats.includes(s)?s:"all"};}
+ function recommendation(goal,style="all"){
+  if(!goals.some(g=>g.id===goal)||!formats.includes(style))return null;
+  const c=D.courses.find(x=>x.domain===goal),matches=c.steps.map((s,i)=>({step:i+1,activity:activities.get(s.activity)})).filter(x=>style==="all"||x.activity.styles.includes(style));
+  const available=L.select(goal,style).activities.length;
+  const mapUrl="./kotoba-learning.html?area="+encodeURIComponent(goal)+(style==="all"?"":"&style="+encodeURIComponent(style));
+  return {courseId:c.id,title:c.title,courseUrl:courseUrl(c.id),mapUrl,available,matches:matches.map(x=>({step:x.step,title:x.activity.title,href:courseUrl(c.id,x.step),formats:x.activity.styles.slice()}))};
+ }
+ return Object.freeze({validate,get,stepFor,courseUrl,lessonUrl,locationFor,returnFor,preferences,recommendation,goals:()=>goals.slice(),catalogue:()=>D.courses.slice()});
 });
