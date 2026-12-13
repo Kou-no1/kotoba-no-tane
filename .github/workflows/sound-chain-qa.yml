@@ -63,6 +63,8 @@ jobs:
           node --check scripts/build-trial-books.cjs
           node --check scripts/release-readiness.cjs
           node --check scripts/build-note-kit.cjs
+          node --check scripts/build-rc-evidence.cjs
+          node tests/rc-evidence.test.cjs
           node --check kotoba-display-support.js
           node tests/note-kit.test.cjs
           node --check scripts/visual-review-console.cjs
@@ -171,3 +173,10 @@ jobs:
       - name: Ensure original student state is untouched
         run: |
           git diff --exit-code c6a23151cc49cb98613b8ef762a1668cec008f87 HEAD -- kotoba-core.js index.html test.html test-engine.js test-pdf.js data/kanjivg/strokes.json
+      - name: Consolidate same-commit release candidate evidence
+        run: node scripts/build-rc-evidence.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books artifacts/release-readiness artifacts/note-preparation artifacts/rc-evidence "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v099-rc1-evidence-not-approval
+          path: artifacts/rc-evidence/
+          if-no-files-found: error
