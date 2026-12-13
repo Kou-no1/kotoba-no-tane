@@ -10,7 +10,8 @@ def main():
         ("story-scenes-lock.json","e2ab1296f47cfe2540c046bb164e03a3b103e504841f76fa598e17e804286072","story-scenes-01",["park","salad"]),
         ("story-scenes-02-lock.json","3fa51fd38261c178924e06ceda11ae7f83e54036bdded6ffe396e9c8bb14aaa2","story-scenes-02",["rainy","letter"]),
         ("story-scenes-03-lock.json","b7c795e09e3cde8ce33f88ece8bbad1d3190ffd96b389dad342ea87c948817e9","story-scenes-03",["train","moon"]),
-        ("story-scenes-04-lock.json","33645ebd3f3718a5e28d455478d76c5d067f0949df0c54380eedc4926d96c251","story-scenes-04",["fish"])
+        ("story-scenes-04-lock.json","33645ebd3f3718a5e28d455478d76c5d067f0949df0c54380eedc4926d96c251","story-scenes-04",["fish"]),
+        ("story-scenes-05-lock.json","a3e001d142fa2884d599875c6f2cb4ddf15fb6cca5ccca7cf2a6408b47b1be59","story-scenes-05",["music"])
     ]
     paths=[]
     for filename,digest,collection,stories in sets:
@@ -31,6 +32,6 @@ def main():
     require(not folder.is_symlink(),"Unexpected folder")
     require(sorted(x.name for x in folder.iterdir())==sorted(paths),"Wrong asset set")
     require((ROOT/"kotoba-story-scenes-ready.js").read_text(encoding="utf8")=='"use strict";\nwindow.KotobaStoryScenesReady=true;\n',"Wrong marker")
-    require((ROOT/"kotoba-story-scene-index.js").read_text(encoding="utf8")=='"use strict";\nwindow.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter","train","moon","fish"]);\n',"Wrong index")
-    print("21 exact WebP illustrations / 7 complete stories verified")
+    require((ROOT/"kotoba-story-scene-index.js").read_text(encoding="utf8")=='"use strict";\nwindow.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter","train","moon","fish","music"]);\n',"Wrong index")
+    print("24 exact WebP illustrations / 8 complete stories verified")
 if __name__=="__main__": main()
