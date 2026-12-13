@@ -8,7 +8,13 @@ const scenarios=[
  {route:"kotoba-reading.html?story=park&seed=42",target:"#passage button",body:"#passage"},
  {route:"kotoba-explain.html?text=library&seed=42",target:"#passage button",body:"#passage"},
  {route:"kotoba-learning.html",target:"#areaButtons button",body:"#activityGroups"},
- {route:"kotoba-courses.html",target:"#goalButtons button",body:"#courseCards"}
+ {route:"kotoba-courses.html",target:"#goalButtons button",body:"#courseCards"},
+ {route:"kotoba-play.html?mode=listen&seed=42",target:"#choiceCards button",body:"#activity"},
+ {route:"kotoba-sound-chain.html",target:"#choices button",body:"#choices"},
+ {route:"kotoba-sort.html",target:"#cards button",body:"#cards"},
+ {route:"kotoba-map.html",target:"#mapCards button",body:"#mapCards"},
+ {route:"kotoba-relations.html",target:"#pairs button",body:"#pairs"},
+ {route:"kotoba-homophones.html",target:"#pairs button",body:"#pairs"}
 ];
 async function main(){
  await fs.mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,b=await chromium.launch();let views=0;
@@ -35,6 +41,16 @@ async function main(){
     await $('button[data-goal="write"]').click();await $('button[data-preference="paper"]').click();assert.ok(await $('[data-recommend-step="3"]').isVisible());
    }else if(s.route.startsWith("kotoba-learning")){
     await $('button[data-area="read"]').click();await $('button[data-style="paper"]').click();assert.equal(await $(".activity-card").count(),2);
+   }
+   if(s.route.startsWith("kotoba-play")){
+    const first=$("#choiceCards button").first();await first.click();assert.equal(await first.getAttribute("aria-pressed"),"true");assert.equal(await $("#placementBoard button").count(),3);
+    const boxes=await $("#placementBoard button").evaluateAll(es=>es.map(e=>({top:e.getBoundingClientRect().top,left:e.getBoundingClientRect().left})));assert.ok(boxes.every(e=>Math.abs(e.top-boxes[0].top)<2));assert.ok(boxes[0].left<boxes[1].left&&boxes[1].left<boxes[2].left);
+   }else if(s.route.startsWith("kotoba-sort")){
+    const first=$("#cards button").first();await first.click();assert.equal(await first.getAttribute("aria-pressed"),"true");assert.match(await first.textContent(),/えらんだ/);
+   }else if(s.route.startsWith("kotoba-map")){
+    await $("#mapCards button").first().click();await $("#branches button").first().waitFor();await $("#branches button").first().click();assert.ok(await $("#detail").isVisible());
+   }else if(s.route.startsWith("kotoba-relations")||s.route.startsWith("kotoba-homophones")){
+    await $("#pairs button").first().click();await $("#wordCards").waitFor();assert.ok(await $("#study").isVisible());
    }
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,s.route+" width "+width);
    if(width===390||width===1440)await p.screenshot({path:path.join(out,s.route.split(".html")[0]+"-support-"+width+".png"),fullPage:true});
