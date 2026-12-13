@@ -21,7 +21,7 @@ const staticFiles=[
  "kotoba-map.html","kotoba-map.css","kotoba-map-data.js","kotoba-map-core.js","kotoba-map.js","docs/vocabulary-map-v079.md",
  "kotoba-relations.html","kotoba-relations.css","kotoba-relations-data.js","kotoba-relations-core.js","kotoba-relations.js","docs/relations-v080.md",
  "kotoba-homophones.html","kotoba-homophones.css","kotoba-homophones-data.js","kotoba-homophones-core.js","kotoba-homophones.js","docs/homophones-v081.md",
- "kotoba-learning.html","kotoba-learning.css","kotoba-learning-data.js","kotoba-learning-core.js","kotoba-learning.js","docs/learning-map-v082.md","kotoba-navigation.css","docs/navigation-v083.md",
+ "kotoba-learning.html","kotoba-learning.css","kotoba-learning-data.js","kotoba-learning-core.js","kotoba-learning.js","docs/learning-map-v082.md","kotoba-navigation.css","kotoba-display-support.css","kotoba-display-support.js","docs/navigation-v083.md",
  "kotoba-courses.html","kotoba-courses.css","kotoba-courses-data.js","kotoba-courses-core.js","kotoba-courses.js","kotoba-course-return.js","docs/courses-v084.md",
  "kotoba-vocabulary-work.html","kotoba-vocabulary-work.css","kotoba-vocabulary-work-core.js","kotoba-vocabulary-work.js","docs/vocabulary-work-v085.md",
  "kotoba-homophone-work.html","kotoba-homophone-work.css","kotoba-homophone-work-core.js","kotoba-homophone-work.js","docs/homophone-work-v086.md","docs/release-review-v087.md","docs/note-product-plan-v087.md","docs/review-books-v088.md","docs/review-books-v089.md","docs/trial-and-note-v090.md","docs/note-reading-v090.md","docs/note-vocabulary-v090.md","docs/note-homophones-v090.md","docs/book-guide-v091.md","docs/release-readiness-v092.md",
