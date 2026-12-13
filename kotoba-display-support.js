@@ -25,5 +25,7 @@
   details.append(make("p","本文をみる設定は、次のおはなしにも使えます。聞く練習をしたいときはオフにしてください。"));
  }
  const reset=make("button","ふつうの 表示に もどす");reset.type="button";reset.id="ktResetDisplay";reset.addEventListener("click",()=>controls.forEach(apply=>apply(false)));settings.append(reset);
- main.prepend(details);
+ // Keep first-screen picture and placement geometry on the preschool activity.
+ const parent=document.getElementById("parentDetails");
+ if(parent&&main.contains(parent))parent.before(details);else main.prepend(details);
 })();
