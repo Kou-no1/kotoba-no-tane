@@ -28,7 +28,7 @@
         "href": "./kotoba-reading-work.html?kind=reading&text=rainy"
       }
     ],
-    "note": "音楽会は場面絵ではなく文字カードで学ぶ教材です。"
+    "note": "音楽会も場面絵と本文を見比べて学べます。"
   },
   {
     "id": "vocabulary",
