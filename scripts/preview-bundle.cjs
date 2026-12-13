@@ -2,7 +2,7 @@
 // Build an explicit static candidate; no upload, deployment, network, or repository writes.
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),vm=require("node:vm"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-const CANDIDATE_VERSION="v0.99-rc4";
+const CANDIDATE_VERSION="v0.99-rc5";
 const STROKE_SHA="8eb2aac024ec495a3ec71ed6e87ad294c64bde3917dbdd7c9ef392dd6e627ea6";
 const staticFiles=[
  "README.md","favicon.svg","guide.css","guide.html","index.html",
@@ -15,7 +15,7 @@ const staticFiles=[
  "kotoba-story-scenes-ready.js","data/language/story-scenes-lock.json","docs/story-scenes-v071.md",
  "kotoba-story-scene-index.js","data/language/story-scenes-02-lock.json","docs/story-scenes-v072.md",
  "data/language/story-scenes-03-lock.json","docs/story-scenes-v073.md",
- "data/language/story-scenes-04-lock.json","kotoba-story-work.html","kotoba-story-work.css","kotoba-story-work.js","docs/story-scenes-v074.md","docs/story-work-v075.md","docs/story-music-image-brief.md",
+ "data/language/story-scenes-04-lock.json","data/language/story-scenes-05-lock.json","kotoba-story-work.html","kotoba-story-work.css","kotoba-story-work.js","docs/story-scenes-v074.md","docs/story-work-v075.md","docs/story-music-image-brief.md",
  "kotoba-reading.html","kotoba-reading.css","kotoba-reading-data.js","kotoba-reading-core.js","kotoba-reading.js","docs/reading-v076.md",
  "kotoba-explain.html","kotoba-explain.css","kotoba-explain-data.js","kotoba-explain-core.js","kotoba-explain.js","docs/explain-v077.md",
  "kotoba-reading-work.html","kotoba-reading-work.css","kotoba-reading-work-core.js","kotoba-reading-work.js","docs/reading-work-v078.md",
@@ -180,7 +180,8 @@ function storySceneFiles(dir){
   {file:"data/language/story-scenes-lock.json",digest:"e2ab1296f47cfe2540c046bb164e03a3b103e504841f76fa598e17e804286072",id:"story-scenes-01",stories:["park","salad"]},
   {file:"data/language/story-scenes-02-lock.json",digest:"3fa51fd38261c178924e06ceda11ae7f83e54036bdded6ffe396e9c8bb14aaa2",id:"story-scenes-02",stories:["rainy","letter"]},
   {file:"data/language/story-scenes-03-lock.json",digest:"b7c795e09e3cde8ce33f88ece8bbad1d3190ffd96b389dad342ea87c948817e9",id:"story-scenes-03",stories:["train","moon"]},
-  {file:"data/language/story-scenes-04-lock.json",digest:"33645ebd3f3718a5e28d455478d76c5d067f0949df0c54380eedc4926d96c251",id:"story-scenes-04",stories:["fish"]}
+  {file:"data/language/story-scenes-04-lock.json",digest:"33645ebd3f3718a5e28d455478d76c5d067f0949df0c54380eedc4926d96c251",id:"story-scenes-04",stories:["fish"]},
+  {file:"data/language/story-scenes-05-lock.json",digest:"a3e001d142fa2884d599875c6f2cb4ddf15fb6cca5ccca7cf2a6408b47b1be59",id:"story-scenes-05",stories:["music"]}
  ];
  const all=[];
  for(const c of collections){
@@ -198,7 +199,7 @@ function storySceneFiles(dir){
   });
   all.push(...files);
  }
- const marker='"use strict";\nwindow.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter","train","moon","fish"]);\n';
+ const marker='"use strict";\nwindow.KotobaStoryIllustratedIds=Object.freeze(["park","salad","rainy","letter","train","moon","fish","music"]);\n';
  assert.equal(read("kotoba-story-scene-index.js").toString("utf8"),marker,"invalid illustrated-story index");
  assert.equal(new Set(all).size,all.length,"duplicate story image");
  const folder=path.join(dir,"data/language/story-scenes");
@@ -317,7 +318,7 @@ function build(strokesPath,dir,revision){
   const dest=path.join(dir,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);
  }
  fs.copyFileSync(strokesPath,path.join(dir,"data/kanjivg/strokes.json"));
- fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.99-rc4 正式版候補・開発確認版\n\nはじめに kanji-home.html を開き、ようじ／小1〜6／じゆうから選べます。\n6領域の総合学習マップは kotoba-learning.html（23教材入口、保存なし）。各追加教材から関連領域へ戻れます。\nおすすめ学習コースは kotoba-courses.html（6コース18ステップ、進行の自動記録なし）。\nことばあそびだけなら kotoba-play.html、親子用の4ページ教材は kotoba-play-guide.html。\n追加活動は kotoba-sound-chain.html、kotoba-sort.html、kotoba-story.html（保存なし）。\n発展読解は kotoba-reading.html（6話、答えと根拠の文、保存なし）。\n説明文・要点・短い作文は kotoba-explain.html（6題、保存なし）。\nことばのつながりマップは kotoba-map.html（8テーマ、22語、保存なし）。\n類義語・対義語は kotoba-relations.html（20組40問、保存なし）。\n語彙・意味の紙教材は kotoba-vocabulary-work.html（13題70問、A4・児童用と解答用）。\n同じ読み・違う意味は kotoba-homophones.html（32組、138例文、意味と表記、保存なし）。\n同音異義語の紙教材は kotoba-homophone-work.html（64種類、A4・児童用と解答用）。\n発展物語・説明文の紙教材は kotoba-reading-work.html（12題、本文・根拠・記述、児童用と解答用各A4・1ページ）。\n場面イラストの同梱数は preview-manifest.json の content.language.storySceneImages を参照。7話21枚の場面イラストを順序問題と完了後の振り返りで使用します。未同梱の音楽会は文字による順序問題・振り返りを使えます。\n物語の紙教材は kotoba-story-work.html。全8話の児童用1枚と大人向け解答1枚（A4、カラー／白黒、本文表示・聞き取りの切替、児童用のみ／解答のみ／両方の選択）。\n22枚の絵、5つの基礎活動、音のつながり・基準変更・8話の物語理解の追加活動、字幕・手がかり・端末音声、大人の読み上げ、任意の端末内保存とJSONバックアップに対応。\nことばあそびはJavaScript有効のブラウザーでファイルからも使えます。漢字図鑑の全機能にはローカルサーバーを利用してください。\n\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n従来の index.html / test.html の入口もあります。\n\n教育漢字1,026字、成り立ち50例、古字形16点は既存の検証済み資料を保持。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。音声は端末内日本語音声の有無によって大人の読み上げへ切り替えます。\n親子用ワークはA4たて・倍率100％・ブラウザーのヘッダーとフッターなしで印刷。白黒切替ができます。\n\n設計と対応範囲: docs/development-design-v067.md\n素材・音の根拠: data/language/NOTICE.md\n筆順の出典・利用条件: data/kanjivg/NOTICE.md\n字源の出典・利用条件: data/origins/NOTICE.md\n公開前の確認状況: docs/release-review-v087.md\nnote教材の構成案: docs/note-product-plan-v087.md\n校閲用冊子の生成仕様: docs/review-books-v089.md\n無料体験版・note紹介文: docs/trial-and-note-v090.md\n冊子紹介: kotoba-books.html（販売未承認、既存個別プリントは無料）。\n公開前確認と素材台帳: docs/release-readiness-v092.md\n本番公開・販売は未実施の開発確認版です。\n");
+ fs.writeFileSync(path.join(dir,"START.txt"),"ことばのたね v0.99-rc5 正式版候補・開発確認版\n\nはじめに kanji-home.html を開き、ようじ／小1〜6／じゆうから選べます。\n6領域の総合学習マップは kotoba-learning.html（23教材入口、保存なし）。各追加教材から関連領域へ戻れます。\nおすすめ学習コースは kotoba-courses.html（6コース18ステップ、進行の自動記録なし）。\nことばあそびだけなら kotoba-play.html、親子用の4ページ教材は kotoba-play-guide.html。\n追加活動は kotoba-sound-chain.html、kotoba-sort.html、kotoba-story.html（保存なし）。\n発展読解は kotoba-reading.html（6話、答えと根拠の文、保存なし）。\n説明文・要点・短い作文は kotoba-explain.html（6題、保存なし）。\nことばのつながりマップは kotoba-map.html（8テーマ、22語、保存なし）。\n類義語・対義語は kotoba-relations.html（20組40問、保存なし）。\n語彙・意味の紙教材は kotoba-vocabulary-work.html（13題70問、A4・児童用と解答用）。\n同じ読み・違う意味は kotoba-homophones.html（32組、138例文、意味と表記、保存なし）。\n同音異義語の紙教材は kotoba-homophone-work.html（64種類、A4・児童用と解答用）。\n発展物語・説明文の紙教材は kotoba-reading-work.html（12題、本文・根拠・記述、児童用と解答用各A4・1ページ）。\n場面イラストの同梱数は preview-manifest.json の content.language.storySceneImages を参照。8話24枚の場面イラストを順序問題と完了後の振り返りで使用します。画像が読み込めない場合も文字で学習できます。\n物語の紙教材は kotoba-story-work.html。全8話の児童用1枚と大人向け解答1枚（A4、カラー／白黒、本文表示・聞き取りの切替、児童用のみ／解答のみ／両方の選択）。\n22枚の絵、5つの基礎活動、音のつながり・基準変更・8話の物語理解の追加活動、字幕・手がかり・端末音声、大人の読み上げ、任意の端末内保存とJSONバックアップに対応。\nことばあそびはJavaScript有効のブラウザーでファイルからも使えます。漢字図鑑の全機能にはローカルサーバーを利用してください。\n\nZIPを解凍し、このフォルダで python -m http.server 8000 --bind 127.0.0.1 を実行。\nhttp://127.0.0.1:8000/kanji-home.html を開いてください。\n従来の index.html / test.html の入口もあります。\n\n教育漢字1,026字、成り立ち50例、古字形16点は既存の検証済み資料を保持。\n辞書の外部APIは明示的な操作時のみ利用します。通常の内蔵教材には外部通信を必要としません。音声は端末内日本語音声の有無によって大人の読み上げへ切り替えます。\n親子用ワークはA4たて・倍率100％・ブラウザーのヘッダーとフッターなしで印刷。白黒切替ができます。\n\n設計と対応範囲: docs/development-design-v067.md\n素材・音の根拠: data/language/NOTICE.md\n筆順の出典・利用条件: data/kanjivg/NOTICE.md\n字源の出典・利用条件: data/origins/NOTICE.md\n公開前の確認状況: docs/release-review-v087.md\nnote教材の構成案: docs/note-product-plan-v087.md\n校閲用冊子の生成仕様: docs/review-books-v089.md\n無料体験版・note紹介文: docs/trial-and-note-v090.md\n冊子紹介: kotoba-books.html（販売未承認、既存個別プリントは無料）。\n公開前確認と素材台帳: docs/release-readiness-v092.md\n本番公開・販売は未実施の開発確認版です。\n");
  const manifest={schemaVersion:1,release:"v0.92-language-play",candidateVersion:CANDIDATE_VERSION,previewOnly:true,sourceCommit:revision,entryPages,content:counts(dir),staticLinks:checkLinks(dir),files:[...staticFiles,...secondSceneFiles(dir),...storySceneFiles(dir),...generated].sort().map(file=>{const b=fs.readFileSync(path.join(dir,file));return {path:file,bytes:b.length,sha256:sha(b)};})};
  fs.writeFileSync(path.join(dir,"preview-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
  return verify(dir);
