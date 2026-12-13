@@ -40,3 +40,41 @@
  @media(max-width:460px){.kt-display-support .kt-settings{grid-template-columns:minmax(0,1fr)}html[data-kt-large=true] main .kt-nav{grid-template-columns:minmax(0,1fr)}html[data-kt-large=true] main .story-cards{grid-template-columns:minmax(0,1fr)}html[data-kt-large=true] main .reading-cards{grid-template-columns:minmax(0,1fr)}}
 }
 @media print{.kt-display-support{display:none!important}}
+
+/* rc2: supplementary interactive activities. Preserve pictures and spatial task layouts. */
+@media screen{
+ .kt-display-support button{border:1.5px solid #7c97a7;border-radius:9px;background:white;color:#273a50;cursor:pointer;font-weight:700}
+ .kt-display-support button[aria-pressed=true]{background:#285b76;color:white}
+ html[data-kt-large=true] main :is(.mode-copy strong,.mode-copy .mode-description,.mode-copy .mode-action,.choice-label,.placement-instruction,.slot-label,.caption,.instruction p,.map-card strong,.pair-card strong,.word-panel .meaning,.word-panel .example,.word-panel .reading,.choice .reading,.context #prompt,.card .name,.reason-row span){font-size:20px;line-height:1.65;overflow-wrap:anywhere;min-width:0}
+ html[data-kt-large=true] main :is(.mode-copy .mode-description,.mode-copy .mode-action){font-size:20px!important}
+ html[data-kt-large=true] main :is(.slot-order,.card .mark,.pair-card span,.kind-buttons button span,.steps span){font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+ html[data-kt-large=true] main :is(.mode-grid,.map-cards,.pair-grid,.word-cards){grid-template-columns:minmax(0,1fr)}
+ html[data-kt-large=true] main :is(.choices,.cards){grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-kt-large=true] main .branches{grid-template-columns:minmax(0,1fr)}
+ html[data-kt-large=true] main .branches:before{left:50%;right:auto;width:2px;height:12px;top:0}
+ html[data-kt-large=true] main :is(.mode-card,.choice-card,.placement-slot,.word-card,.branch,.word-panel,.pair-card,.choice,.card,.source>*,.map-card){min-width:0;overflow-wrap:anywhere}
+ html[data-kt-large=true] main .choice-card .choice-label{white-space:normal}
+ html[data-kt-large=true] main .placement-board{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-kt-large=true] main .placement-slot{padding:6px 2px;font-size:18px}
+ html[data-kt-large=true] main .placement-slot .slot-label{font-size:18px}
+ html[data-kt-large=true] main .choice-grid:not(.single){gap:6px}
+ html[data-kt-large=true] main .beat-counter{flex-wrap:wrap}
+ html[data-kt-large=true] main .homophone-choice.spelling{font-size:26px}
+ html[data-kt-large=true] main .word-panel .word{font-size:26px}
+ html[data-kt-contrast=true] main :is(.activity,.audio-panel,.caption,.notice,.parent-panel,.conversation,.hint-panel,.home-activity,.source,.result,.network,.branch,.map-detail,.quiz-word,.context,.word-panel,.word-panel .example,.relation-label,.audio-notice,.criterion,.reason,.confirm-panel,#meaningChosen){background:white;color:#111;border-color:#111}
+ html[data-kt-contrast=true] main :is(.choice-label,.slot-label,.slot-order,.mode-copy .mode-description,.mode-copy .mode-action,.word-panel .word,.word-panel .reading,.choice .word,.choice .reading,.homophone-choice small,.pair-card span,.pair-card .pair-sep,.card .mark,#audioStatus,#changeNote){color:#111}
+ html[data-kt-contrast=true] main :is(.hub,.beat-tap,#next){background:#111;color:white;border-color:#111}
+ html[data-kt-contrast=true] main :is(.branch:before,.branches:before,.hub:after){background:#111}
+ html[data-kt-contrast=true] main .choice-card[aria-pressed=true] .choice-label{background:#111;color:white}
+ html[data-kt-contrast=true] main .choice-card[aria-pressed=true]:after{background:#111;color:white;border:1px solid white}
+ html[data-kt-contrast=true] main .card[aria-pressed=true] :is(.name,.mark){color:white;background:#111;border-color:white}
+ html[data-kt-contrast=true] main .word-card[aria-pressed=true]{background:#111;color:white;box-shadow:inset 0 0 0 2px white}
+ html[data-kt-contrast=true] main .steps [aria-current=step]{color:#111;background:white;border-bottom:3px double #111;font-weight:800}
+ html[data-kt-contrast=true] main .choice.correct .word{color:#111}
+ @media(max-width:480px){
+  html[data-kt-large=true] main .mode-card{display:grid;grid-template-columns:minmax(76px,100px) minmax(0,1fr)}
+  html[data-kt-large=true] main .mode-preview{height:100%;min-height:105px}
+  html[data-kt-large=true] main .source{flex-wrap:wrap}
+  html[data-kt-large=true] main .placement-slot .slot-label{font-size:16px}
+ }
+}
