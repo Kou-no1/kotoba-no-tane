@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "collectionId": "story-scenes-05",
+  "generator": "GPT Images",
+  "sourceDimensions": [
+    2172,
+    724
+  ],
+  "sourceSha256": "82b258e64b14d71917ffe637445a25615a0644c68a8439281acb2493013e82d1",
+  "note": "本文に対応する創作水彩の場面絵。実在の音楽会を記録した資料ではない。原画の3等分から境界線を各3px除いて正方形に切り出した。",
+  "entries": [
+    {
+      "storyId": "music",
+      "eventId": "e0",
+      "file": "data/language/story-scenes/music-e0.webp",
+      "bytes": 97146,
+      "sha256": "cda08d185ff7d8b952483325d68de8b825ae931f0f6d8688194f9f49b50e3fc6",
+      "gitBlobSha1": "de109817b9fc8d9e815bfebf1a1b410771e0c648",
+      "width": 508,
+      "height": 508,
+      "description": "なつが大人と客席でトランペットの音を聞く"
+    },
+    {
+      "storyId": "music",
+      "eventId": "e1",
+      "file": "data/language/story-scenes/music-e1.webp",
+      "bytes": 97510,
+      "sha256": "811ba6209bd1f4523fc389104b4ef732517978979b8825f64095bd969f73b837",
+      "gitBlobSha1": "a88d0e7971d22c4139ef607b97481e35773e0986",
+      "width": 508,
+      "height": 508,
+      "description": "なつと大人が舞台から離れた後方の客席へ移動する"
+    },
+    {
+      "storyId": "music",
+      "eventId": "e2",
+      "file": "data/language/story-scenes/music-e2.webp",
+      "bytes": 88138,
+      "sha256": "0fe3587297c024802676f1596916535460709ceab7d49e3b1450f429dbb423ec",
+      "gitBlobSha1": "ff947648cfefc8d7a588eaff8ec2ce6427a51814",
+      "width": 508,
+      "height": 508,
+      "description": "終演後のロビーでなつが大人に聞いた音の話をする"
+    }
+  ]
+}
