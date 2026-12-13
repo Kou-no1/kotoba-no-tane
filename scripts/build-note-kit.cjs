@@ -56,7 +56,7 @@ function build(preview,booksDir,trialDir,readyDir,out,commit){
   const body=draft(d,t);fs.writeFileSync(path.join(folder,"note-draft.md"),body);
   records.push({id:d.id,title:d.title,forms:d.forms,pages:d.pages,trialPages:d.trialPages,trialSubjects:t.sourceSheets.map(x=>({id:x.id,title:x.title})),files,draftSha256:sha(Buffer.from(body)),freeRoutes:[d.learning,...d.works].map(x=>x.href),priceYen:null,noteUrl:null,trialUrl:null,licenseTerms:null,approved:false});
  }
- const kit={schemaVersion:1,sourceCommit:commit,reviewOnly:true,publication:"not-approved",records,manualChecks:["同一コミットの校閲記録・修正結果","全ページの本文・図版・組版と物理印刷","商用利用条件・クレジット・購入者の利用範囲","音楽会の不足3画像を補うか文字版を明示して承認","価格・note公開URL・体験版公開URLを作者が決定","承認後に配布用PDFを別工程で生成し再検証","無料アプリの利用を制限しない"]};
+ const kit={schemaVersion:1,sourceCommit:commit,reviewOnly:true,publication:"not-approved",records,manualChecks:["同一コミットの校閲記録・修正結果","全ページの本文・図版・組版と物理印刷","商用利用条件・クレジット・購入者の利用範囲","音楽会の3場面と本文・印刷教材の一致を校閲","価格・note公開URL・体験版公開URLを作者が決定","承認後に配布用PDFを別工程で生成し再検証","無料アプリの利用を制限しない"]};
  fs.writeFileSync(path.join(out,"note-preparation-manifest.json"),JSON.stringify(kit,null,2)+"\n");
  const intro=["# ことばのたね｜3冊の商品化準備（内部確認用）","","公開・販売未承認。ここには公開可能なPDFを含めません。原稿は内容案であり、そのまま投稿するための確定文ではありません。","","本編は209ページ・97種類、体験版は3冊24ページ・6種類。","","## 各商品の確認ファイル","",...records.flatMap(r=>["- "+r.title+"："+r.forms+"種類、本編"+r.pages+"ページ、体験版8ページ。"+r.id+"/note-draft.md と表紙見本。"]),"","## 手順","","1. 同じCIの本編・体験版の確認用PDFとSHA-256を照合する。","2. 全233ページの校閲記録と素材権利を確認する。","3. 商品の価格・利用範囲・正式URLを決める。","4. 作者承認後に配布用PDFを別途生成・再検証し、確定URLと価格を案内へ反映する。","","この成果物は設定・公開URL・販売状態を変更しません。"];
  fs.writeFileSync(path.join(out,"README.md"),intro.join("\n")+"\n");
