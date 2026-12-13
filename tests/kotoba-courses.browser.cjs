@@ -9,6 +9,23 @@ try{for(const width of [320,390,768,1440]){
  await ctx.route("**/*",r=>{if(new URL(r.request().url()).origin!==origin){external.push(r.request().url());return r.abort();}return r.continue();});
  p.on("pageerror",e=>errors.push(e.message));await p.goto(origin+"/kotoba-learning.html");await p.locator("#coursesEntry").click();await p.locator("#courseCards a").first().waitFor();assert.equal(await p.locator("#courseCards a").count(),6);
  await p.evaluate(values=>{for(const [k,v] of Object.entries(values))localStorage.setItem(k,v);},saved);
+ assert.equal(await p.locator("#goalButtons button").count(),6);
+ assert.equal(await p.locator("#recommendationResult").isVisible(),false);
+ for(const g of C.goals())for(const f of ["all","picture","text","paper"]){
+  await p.locator('button[data-goal="'+g.id+'"]').click();await p.locator('button[data-preference="'+f+'"]').click();
+  const expected=C.recommendation(g.id,f);
+  assert.deepEqual(await p.locator("[data-recommend-step]").evaluateAll(es=>es.map(e=>[Number(e.dataset.recommendStep),e.getAttribute("href")])),expected.matches.map(m=>[m.step,m.href]));
+  assert.equal(await p.locator("#recommendationResult .course-secondary").count(),expected.available>0?1:0);
+  assert.equal(await p.locator('#goalButtons button[aria-pressed="true"]').count(),1);assert.equal(await p.locator('#preferredFormats button[aria-pressed="true"]').count(),1);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+ }
+ await p.locator('button[data-goal="write"]').click();await p.locator('button[data-preference="paper"]').click();
+ await p.locator('[data-recommend-step="3"]').click();await p.locator('#course[data-course="writing"][data-step="3"]:not([hidden])').waitFor();await p.locator(".back-courses").click();await p.locator("#goalButtons button").first().waitFor();
+ await p.goto(origin+"/kotoba-learning.html?area=read&style=paper");await p.locator("#areaButtons button").first().waitFor();await p.locator("#coursesEntry").click();await p.locator("#recommendationResult").waitFor();
+ assert.equal(await p.locator('button[data-goal="read"]').getAttribute("aria-pressed"),"true");assert.equal(await p.locator('button[data-preference="paper"]').getAttribute("aria-pressed"),"true");assert.equal(await p.locator("[data-recommend-step]").count(),0);assert.match(await p.locator("#recommendationResult").textContent(),/ステップが ない/);
+ await p.locator("#recommendationResult .course-secondary").click();await p.locator('#results[data-area="read"][data-style="paper"]').waitFor();assert.equal(await p.locator(".activity-card").count(),2);
+ await p.locator("#coursesEntry").click();await p.locator("#recommendationResult").waitFor();await p.locator("#clearRecommendation").click();assert.equal(await p.locator("#recommendationResult").isVisible(),false);assert.equal(await p.locator("#courseCards a").count(),6);
+
  for(const c of width===390?C.catalogue():C.catalogue().filter(c=>c.id==="listening"||c.id==="writing")){
   await p.locator('[data-course="'+c.id+'"]').click();await p.locator("#courseTitle").waitFor();assert.equal(await p.locator("#courseTitle").textContent(),c.title);
   for(let i=1;i<=3;i++){
