@@ -177,6 +177,6 @@ jobs:
         run: node scripts/build-rc-evidence.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books artifacts/release-readiness artifacts/note-preparation artifacts/rc-evidence "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v099-rc2-evidence-not-approval
+          name: kotoba-v099-rc3-evidence-not-approval
           path: artifacts/rc-evidence/
           if-no-files-found: error
