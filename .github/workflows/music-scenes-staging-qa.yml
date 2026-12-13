@@ -1,0 +1,14 @@
+name: Kotoba music scenes staging QA (no deployment)
+on:
+  push:
+    branches:
+      - feature/kotoba-v099-rc5-music-staging
+    paths:
+      - 'data/language/story-scenes/music-e0.webp'
+      - 'data/language/story-scenes/music-e1.webp'
+      - 'data/language/story-scenes/music-e2.webp'
+permissions:
+  contents: read
+jobs:
+  complete-development-qa:
+    uses: ./.github/workflows/sound-chain-qa.yml
