@@ -32,7 +32,7 @@ try{for(const width of [320,390,768,1440]){
  assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>es.map(e=>e.dataset.activity)),["storywork","readingwork"]);
  await p.locator("#mapQuery").fill("ない教材123");assert.equal(await p.locator("#empty").isVisible(),true);await p.locator("#clearSearchEmpty").click();assert.equal(await p.locator("#mapQuery").inputValue(),"");
  await p.locator("#reset").click();await p.locator('button[data-query="しりとり"]').click();assert.equal(await p.locator(".activity-card").count(),2);assert.equal(new URL(p.url()).searchParams.get("q"),"しりとり");
- await p.locator("#clearQuery").click();assert.equal(await p.locator(".activity-card").count(),34);assert.equal(new URL(p.url()).searchParams.has("q"),false);
+ await p.locator("#clearQuery").click();assert.equal(await p.locator(".activity-card").count(),34);await p.locator("#mapQuery").fill("存在しない教材123");assert.equal(await p.locator("#clearFormat").isVisible(),false);assert.match(await p.locator("#emptyTitle").textContent(),/ことばに 合う/);await p.locator("#clearSearchEmpty").click();assert.equal(await p.locator(".activity-card").count(),34);assert.equal(new URL(p.url()).searchParams.has("q"),false);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
  await p.locator(".activity-visual img").evaluateAll(async es=>{for(const e of es){e.loading="eager";}await Promise.all(es.map(e=>e.decode()));});assert.ok(await p.locator(".activity-visual img").evaluateAll(es=>es.every(e=>e.naturalWidth>0)));
  if(width===390||width===1440)await p.screenshot({path:path.join(out,"learning-map-"+width+".png"),fullPage:true});
