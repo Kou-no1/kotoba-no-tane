@@ -14,3 +14,9 @@ for(const c of C.catalogue()){
 }
 assert.equal(C.locationFor("?course=invalid&step=2"),null);assert.throws(()=>C.lessonUrl("unknown",1));assert.throws(()=>C.lessonUrl("listening",4));assert.throws(()=>C.courseUrl("listening",0));
 console.log("Courses PASS: 6 courses / "+n+" step routes, valid return links, no arbitrary destinations, invalid URL fallback");
+
+const formats=["all","picture","text","paper"];
+assert.equal(C.goals().length,6);let preferenceChecks=0;
+for(const g of C.goals())for(const f of formats){const r=C.recommendation(g.id,f),course=C.get(r.courseId);assert.equal(course.domain,g.id);assert.deepEqual(r.matches.map(x=>x.step),course.steps.map((s,i)=>({step:i+1,a:bank.get(s.activity)})).filter(x=>f==="all"||x.a.styles.includes(f)).map(x=>x.step));assert.equal(r.available,L.select(g.id,f).activities.length);for(const m of r.matches)assert.equal(m.href,C.courseUrl(course.id,m.step));preferenceChecks++;}
+assert.deepEqual(C.recommendation("write","paper").matches.map(m=>m.step),[3]);assert.equal(C.recommendation("read","paper").matches.length,0);assert.equal(C.recommendation("read","paper").available,2);assert.equal(C.recommendation("listen","paper").matches.length,0);assert.equal(C.recommendation("invalid","all"),null);assert.equal(C.recommendation("read","bad"),null);assert.deepEqual(C.preferences("?goal=read&style=paper"),{goal:"read",style:"paper"});assert.deepEqual(C.preferences("?goal=read&goal=write&style=bad"),{goal:"",style:"all"});assert.deepEqual(C.preferences(""),{goal:"",style:"all"});
+console.log("Course recommendations PASS: "+preferenceChecks+" goal/format combinations and explicit fallback, no learner diagnosis.");
