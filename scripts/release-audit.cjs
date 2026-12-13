@@ -54,7 +54,7 @@ function audit(preview,artifactRoot,out,expectedCommit){
  }
  const missing=[];
  for(const t of require(path.join(preview,"kotoba-story-core.js")).catalogue())for(let i=0;i<3;i++){const name="data/language/story-scenes/"+t.id+"-e"+i+".webp";if(!manifest.files.some(f=>f.path===name))missing.push(name);}
- assert.deepEqual(missing,["data/language/story-scenes/music-e0.webp","data/language/story-scenes/music-e1.webp","data/language/story-scenes/music-e2.webp"]);assert.equal(l.storySceneImages,21);
+ assert.deepEqual(missing,[]);assert.equal(l.storySceneImages,24);
  const products=["物語・読解・作文","語彙・意味","同音異義語"].map(title=>({title,forms:cat.sheets.filter(s=>s.collection===title).length,pages:cat.sheets.filter(s=>s.collection===title).length*2}));
  assert.deepEqual(products.map(p=>p.forms),[20,13,64]);assert.equal(products.reduce((n,p)=>n+p.pages,0),194);
  const report={schemaVersion:1,release:manifest.release,sourceCommit:manifest.sourceCommit,previewOnly:true,automatedEvidence:{packageFiles:manifest.files.length,localStaticLinks:manifest.staticLinks,forms:cat.sheets.length,pdfFiles:pdfs.length,pdfPages:pdfs.reduce((n,p)=>n+p.pages,0),pageTextAndBoundsChecked:true},products,missingStoryScenes:missing,manualReview:{status:"required",items:["全ページの目視確認（画像・文字・余白・重なり）","実機iOS/Android・端末音声・実プリンター","教育内容・指導方法・素材利用条件の最終確認","公開承認・販売可否の別途確認"],note:"自動検査は目視・教育効果・権利確認・公開許可を代替しない。"},worksheets:cat.sheets,pdfs};
@@ -62,7 +62,7 @@ function audit(preview,artifactRoot,out,expectedCommit){
  const quote=x=>'"'+String(x).replaceAll('"','""')+'"';
  const rows=[["ID","教材セット案","題名","児童用＋解答用ページ数","確認用PDF","SHA-256"],...cat.sheets.map(s=>[s.id,s.collection,s.title,2,s.primary,pdfs.find(p=>p.file===s.primary).sha256])];
  fs.writeFileSync(path.join(out,"worksheet-catalogue.csv"),"\uFEFF"+rows.map(r=>r.map(quote).join(",")).join("\r\n")+"\r\n");
- console.log("Release audit PASS: "+report.automatedEvidence.forms+" forms / "+report.automatedEvidence.pdfFiles+" exact PDFs / "+report.automatedEvidence.pdfPages+" A4 pages with text and bounds; manual checks and 3 missing music scenes remain.");
+ console.log("Release audit PASS: "+report.automatedEvidence.forms+" forms / "+report.automatedEvidence.pdfFiles+" exact PDFs / "+report.automatedEvidence.pdfPages+" A4 pages with text and bounds; manual checks remain.");
  return report;
 }
 module.exports={catalogue,validateText,validateBoxes,audit};
