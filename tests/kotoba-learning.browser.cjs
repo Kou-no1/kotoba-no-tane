@@ -24,6 +24,16 @@ try{for(const width of [320,390,768,1440]){
  }
  await p.locator('button[data-area="kanji"]').click();await p.locator('button[data-style="picture"]').click();await p.locator("#clearFormat").click();assert.equal(await p.locator("#results").getAttribute("data-style"),"all");
  await p.locator("#reset").click();assert.equal(await p.locator(".activity-card").count(),34);await p.locator("#showResults").click();assert.equal(await p.evaluate(()=>document.activeElement.id),"resultsTitle");
+ await p.locator("#mapQuery").fill("どっかい");assert.ok((await p.locator("#selectionStatus").textContent()).includes("どっかい"));
+ assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>[...new Set(es.map(e=>e.dataset.activity))]),C.select("all","all","どっかい").activities.map(a=>a.id));
+ assert.equal(new URL(p.url()).searchParams.get("q"),"どっかい");
+ await p.reload();await p.locator("#areaButtons button").first().waitFor();assert.equal(await p.locator("#mapQuery").inputValue(),"どっかい");
+ await p.locator('button[data-area="read"]').click();await p.locator('button[data-style="paper"]').click();
+ assert.deepEqual(await p.locator(".activity-card").evaluateAll(es=>es.map(e=>e.dataset.activity)),["storywork","readingwork"]);
+ await p.locator("#mapQuery").fill("ない教材123");assert.equal(await p.locator("#empty").isVisible(),true);await p.locator("#clearSearchEmpty").click();assert.equal(await p.locator("#mapQuery").inputValue(),"");
+ await p.locator("#reset").click();await p.locator('button[data-query="しりとり"]').click();assert.equal(await p.locator(".activity-card").count(),2);assert.equal(new URL(p.url()).searchParams.get("q"),"しりとり");
+ await p.locator("#clearQuery").click();assert.equal(await p.locator(".activity-card").count(),34);assert.equal(new URL(p.url()).searchParams.has("q"),false);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
  await p.locator(".activity-visual img").evaluateAll(async es=>{for(const e of es){e.loading="eager";}await Promise.all(es.map(e=>e.decode()));});assert.ok(await p.locator(".activity-visual img").evaluateAll(es=>es.every(e=>e.naturalWidth>0)));
  if(width===390||width===1440)await p.screenshot({path:path.join(out,"learning-map-"+width+".png"),fullPage:true});
  if(width===390)for(const a of C.activities()){const r=await ctx.request.get(new URL(a.href,origin+"/kotoba-learning.html").href);assert.equal(r.status(),200,a.href);assert.match(r.headers()["content-type"],/text\/html/);links++;}
