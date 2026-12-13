@@ -13,6 +13,7 @@ const {chromium}=require("playwright"),{validateReview,summarize}=require("../sc
   const counts=async()=>$("#counts").textContent();
   await page.goto(pathToFileURL(path.join(dir,"index.html")).href);await wait();
   assert.match(await counts(),/未確認 233/);assert.equal(await $("#page option").count(),233);
+  assert.match(await $("#position").textContent(),/読んで伝える国語ワーク/);assert.equal(await $("#openImage").getAttribute("href"),m.pages[0].image);assert.equal(await $("#openImage").getAttribute("target"),"_blank");
   await $("#reviewer").fill("校閲テスト");await $("#note").fill("文字・図を確認");await $("#checked").click();await wait();assert.match(await counts(),/確認済み 1/);
   await $("#next").click();await wait();await $("#note").fill("");await $("#fix").click();assert.match(await $("#message").textContent(),/理由/);assert.match(await counts(),/修正必要 0/);
   await $("#note").fill("説明の重なりを修正");await $("#fix").click();await wait();assert.match(await counts(),/修正必要 1/);
@@ -25,7 +26,15 @@ const {chromium}=require("playwright"),{validateReview,summarize}=require("../sc
   await $("#clear").click();assert.match(await counts(),/修正必要 0/);
   page.once("dialog",d=>d.accept());await upload(review);await page.waitForFunction(()=>document.getElementById("message").textContent.includes("読み込みました"));await wait();assert.match(await counts(),/修正必要 1/);
   await $("#status").selectOption("all");await $("#edition").selectOption("trial");await wait();assert.equal(await $("#page option").count(),24);
-  for(const width of [390,320]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow at "+width);}
+  for(const width of [768,540,390,320]){
+   await page.setViewportSize({width,height:850});
+   for(const edition of ["all","trial"]){
+    await $("#edition").selectOption(edition);await wait();
+    const metrics=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll("main *")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&(b.right>innerWidth+1||b.left< -1);}).map(e=>e.id||e.tagName).slice(0,20)}));
+    assert.ok(metrics.scroll<=metrics.width,"horizontal overflow at "+width+" / "+edition+": "+JSON.stringify(metrics));
+    assert.equal(await $("#openImage").isVisible(),true);
+   }
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await context.close();
   console.log("Visual review console PASS: 233 image hashes, page navigation, review/export/import, wrong-version and wrong-image rejection, offline, responsive.");
  }finally{await browser.close();}
