@@ -62,6 +62,8 @@ jobs:
           node --check scripts/build-review-books.cjs
           node --check scripts/build-trial-books.cjs
           node --check scripts/release-readiness.cjs
+          node --check scripts/visual-review-console.cjs
+          node scripts/visual-review-console.cjs
           node --check scripts/trial-data.cjs
           node --check kotoba-books-data.js
           node --check kotoba-book-offers.js
@@ -141,9 +143,12 @@ jobs:
           if-no-files-found: error
       - name: Generate publication readiness evidence without approving publication
         run: node scripts/release-readiness.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books artifacts/release-readiness "$GITHUB_SHA"
+      - name: Test offline page reviewer and same-version imports
+        run: node tests/visual-review-console.browser.cjs artifacts/release-readiness/visual-review
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: kotoba-v092-readiness-not-approval
+          name: kotoba-v093-readiness-not-approval
           path: artifacts/release-readiness/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
