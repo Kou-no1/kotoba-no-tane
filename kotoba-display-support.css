@@ -78,3 +78,36 @@
   html[data-kt-large=true] main .placement-slot .slot-label{font-size:16px}
  }
 }
+
+/* rc3: home and full kanji library. Do not recolor glyphs, stroke diagrams or writing surfaces. */
+@media screen{
+ html[data-kt-screen=home][data-kt-large=true] main :is(.play-copy p,.card-copy p:not(.kicker),.library-entry p,.action,.grade-status,.intro p,.note,.small-link,.kt-home-map){font-size:20px;line-height:1.6;overflow-wrap:anywhere}
+ html[data-kt-screen=home][data-kt-large=true] main :is(.play-copy .kicker,.card-copy .kicker,.kicker){font-size:17px;line-height:1.5}
+ html[data-kt-screen=home][data-kt-large=true] main :is(.purpose-grid,.play-grid){grid-template-columns:minmax(0,1fr)}
+ html[data-kt-screen=home][data-kt-large=true] main .grades{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-kt-screen=home][data-kt-large=true] main .kt-home-choose{flex-wrap:wrap}
+ html[data-kt-screen=home][data-kt-large=true] main :is(.purpose,.play-card,.card-copy,.play-copy,.library-entry){min-width:0;max-width:100%;overflow-wrap:anywhere}
+ html[data-kt-screen=home][data-kt-large=true] main .library-entry>div{min-width:0}
+ html[data-kt-screen=home][data-kt-contrast=true] body{background:white;color:#111;--ink:#111;--muted:#111;--teal:#111;--bg:white}
+ html[data-kt-screen=home][data-kt-contrast=true] main :is(.purpose,.play-card,.library-entry,.resume-link){background:white;color:#111;border-color:#111}
+ html[data-kt-screen=home][data-kt-contrast=true] main :is(.kicker,.action,.note,.card-copy p:not(.kicker),.play-copy p,.grade-status){color:#111}
+ html[data-kt-screen=home][data-kt-contrast=true] main .grade[aria-pressed=true]{background:#111;color:white;border-color:#111;box-shadow:inset 0 0 0 2px white}
+ html[data-kt-screen=library][data-kt-large=true] main :is(.study,.component-layout,.word-list){grid-template-columns:minmax(0,1fr)}
+ html[data-kt-screen=library][data-kt-large=true] main :is(.note,.component-detail,.reading-row strong,.word-card .reading,.word-card .subject,.lookup-examples span,.study-nav span){font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+ html[data-kt-screen=library][data-kt-large=true] main :is(.component-label,.reading-chips button,.origin-caption,.origin-prompt,.sign-explain){font-size:20px;line-height:1.6;overflow-wrap:anywhere}
+ html[data-kt-screen=library][data-kt-large=true] main :is(.kanji-list button,.compare-card button){font-size:28px;min-width:48px}
+ html[data-kt-screen=library][data-kt-large=true] main :is(.study>div,.component-layout>div,.choices>*,.reading-chips,.batch-list,.word-card){min-width:0;max-width:100%}
+ html[data-kt-screen=library][data-kt-large=true] main input{max-width:100%}
+ html[data-kt-screen=library][data-kt-contrast=true] body{background:white;color:#111}
+ html[data-kt-screen=library][data-kt-contrast=true] main :is(.word-card,.reading-panel,.lookup-results,.lookup-examples span,.compare-card,.component-card,.related-card,.word-card .example,.phonetic-result,.origin-answer,.sign-answer){background:white;color:#111;border-color:#111}
+ html[data-kt-screen=library][data-kt-contrast=true] main :is(.note,.component-detail,.word-card .reading,.word-card .subject,.origin-caption){color:#111}
+ html[data-kt-screen=library][data-kt-contrast=true] main :is(.component-card,.related-card)[aria-pressed=true]{background:#111;color:white}
+ html[data-kt-screen=library][data-kt-contrast=true] main .component-card[aria-pressed=true] .component-detail{color:white}
+ /* Keep the component mini-diagrams on white even when selected. */
+ html[data-kt-screen=library][data-kt-contrast=true] main .component-card svg{background:white;border-radius:4px}
+ @media(max-width:480px){
+  html[data-kt-screen=home][data-kt-large=true] main :is(.purpose,.play-card){display:flex;flex-direction:column}
+  html[data-kt-screen=home][data-kt-large=true] main .library-entry{grid-template-columns:minmax(0,1fr)}
+  html[data-kt-screen=library][data-kt-large=true] main .reading-row{grid-template-columns:minmax(0,1fr)}
+ }
+}
