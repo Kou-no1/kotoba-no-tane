@@ -23,7 +23,7 @@ function inventory(dir,manifest){
  }
  const atlas=lang+"sound-cards-lock.json",a=read(dir,atlas);assert.equal(byPath.get(lang+a.file)?.sha256,a.sha256);
  add(lang+a.file,"generated-vocabulary-atlas",generated,atlas,generatedTerms,lang+"NOTICE.md",atlas,"アプリ・語彙/物語教材で使用しうる。");
- for(const name of ["story-scenes-lock.json","story-scenes-02-lock.json","story-scenes-03-lock.json","story-scenes-04-lock.json"]){
+ for(const name of ["story-scenes-lock.json","story-scenes-02-lock.json","story-scenes-03-lock.json","story-scenes-04-lock.json","story-scenes-05-lock.json"]){
   const lock=lang+name;for(const e of read(dir,lock).entries){assert.equal(byPath.get(e.file)?.sha256,e.sha256);add(e.file,"generated-story",generated,lock,generatedTerms,lang+"NOTICE.md",lock,"物語・読解教材の創作場面");}
  }
  add("favicon.svg","application-icon","ことばのたね（リポジトリ内の素材）","favicon.svg","作者による由来・使用範囲の確認が必要。","README.md",null,"アプリ");
@@ -32,8 +32,8 @@ function inventory(dir,manifest){
  const expected=manifest.files.filter(f=>/\.(?:png|webp|svg|jpe?g|gif|avif)$/i.test(f.path)||["data/kanjivg/strokes.json","data/kanjivg/components.json","data/joyo/readings.json"].includes(f.path)).map(f=>f.path).sort();
  assert.deepEqual(rows.map(r=>r.file).sort(),expected,"asset not represented by inventory");
  const counts=Object.fromEntries([...new Set(rows.map(r=>r.category))].map(c=>[c,rows.filter(r=>r.category===c).length]));
- assert.deepEqual(counts,{"historical-glyph":32,"generated-vocabulary":16,"generated-vocabulary-atlas":1,"generated-story":21,"application-icon":1,"derived-kanjivg":2,"derived-readings":1});
- assert.equal(rows.length,74);return {counts,rows};
+ assert.deepEqual(counts,{"historical-glyph":32,"generated-vocabulary":16,"generated-vocabulary-atlas":1,"generated-story":24,"application-icon":1,"derived-kanjivg":2,"derived-readings":1});
+ assert.equal(rows.length,77);return {counts,rows};
 }
 function readiness(preview,artifactRoot,bookDir,trialDir,out,commit){
  const manifest=verify(preview);assert.equal(manifest.release,"v0.92-language-play");if(commit)assert.equal(manifest.sourceCommit,commit);
@@ -48,7 +48,7 @@ function readiness(preview,artifactRoot,bookDir,trialDir,out,commit){
  const evidence={schemaVersion:1,release:manifest.release,sourceCommit:manifest.sourceCommit,reviewOnly:true,appPublication:"not-approved",salesPublication:"not-approved",automated:{sourceInventory:rights.rows.length,pdfFiles:report.automatedEvidence.pdfFiles,worksheetPdfPages:report.automatedEvidence.pdfPages,fullBookPages:209,trialPages:24,renderedReviewPages:pages.length,visualReviewConsolePages:visualReview.pages.length,visualReviewConsole:"visual-review/index.html",salesDisabled:true},manualGates:[
   {id:"app-review",scope:"app",status:marker,check:"児童向け表現・学習導線の確認、端末実機・音声・物理印刷"},
   {id:"app-assets",scope:"app",status:marker,check:"出典とライセンス表記、生成画像と第三者権利の最終確認"},
-  {id:"music",scope:"app and reading book",status:marker,check:"未登録3場面の扱いを確認。現状は文字代替で動作"},
+  {id:"music",scope:"app and reading book",status:marker,check:"音楽会の3場面と本文・印刷教材の一致を校閲する"},
   {id:"visual",scope:"books and trials",status:marker,check:"同一版の全233ページを目視。旧版の確認を引き継いで合格扱いにしない"},
   {id:"sale-rights",scope:"books and trials",status:marker,check:"販売用に使用する画像・文章・フォント等の範囲と利用条件、必要なクレジット"},
   {id:"author-approval",scope:"app and sale independently",status:marker,check:"作者の明示承認、公開URL・価格・購入者利用条件の確定"}
