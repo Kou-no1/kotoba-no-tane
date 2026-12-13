@@ -33,7 +33,7 @@
  function start(id,seed){
   stop();clearReview();task=C.make(id,seed);index=0;$("menu").hidden=true;$("activity").hidden=false;$("finish").hidden=true;$("activity").dataset.story=task.id;$("activity").dataset.seed=String(task.seed);
   $("activityTitle").textContent=task.title;$("vocabulary").replaceChildren(...task.items.map(id=>{const b=node("span",undefined,"vocab");b.append(picture(id),node("span",C.getItem(id).name));return b;}));
-  $("storyText").replaceChildren(...task.sentences.map(text=>node("p",text)));revealText(false);showQuestion(false);focus("activityTitle");
+  $("storyText").replaceChildren(...task.sentences.map(text=>node("p",text)));revealText(document.documentElement.dataset.ktReadFirst==="true");showQuestion(false);focus("activityTitle");
  }
  function renderOrder(){
   const q=question();$("orderSlots").replaceChildren();
