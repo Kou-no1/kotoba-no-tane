@@ -61,6 +61,7 @@ jobs:
           node --check scripts/release-audit.cjs
           node --check scripts/build-review-books.cjs
           node --check scripts/build-trial-books.cjs
+          node --check scripts/release-readiness.cjs
           node --check scripts/trial-data.cjs
           node --check kotoba-books-data.js
           node --check kotoba-book-offers.js
@@ -85,6 +86,7 @@ jobs:
           node tests/release-audit.test.cjs
           node tests/review-books.test.cjs
           node tests/trial-books.test.cjs
+          node tests/print-margin.test.cjs
           node tests/kotoba-books.test.cjs
       - name: Build and verify preview links and assets
         run: |
@@ -101,7 +103,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kotoba-v091-review-fronts
+          name: kotoba-v092-review-fronts
           path: artifacts/review-fronts/
           if-no-files-found: ignore
       - name: Test additional pages in packaged app
@@ -127,15 +129,22 @@ jobs:
         run: node scripts/build-review-books.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v091-review-books-not-for-sale
+          name: kotoba-v092-review-books-not-for-sale
           path: artifacts/review-books/
           if-no-files-found: error
       - name: Build unpublished trial samples from audited books
         run: node scripts/build-trial-books.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v091-trial-books-review-only
+          name: kotoba-v092-trial-books-review-only
           path: artifacts/trial-books/
+          if-no-files-found: error
+      - name: Generate publication readiness evidence without approving publication
+        run: node scripts/release-readiness.cjs artifacts/extra-preview artifacts/extra-language artifacts/review-books artifacts/trial-books artifacts/release-readiness "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-v092-readiness-not-approval
+          path: artifacts/release-readiness/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

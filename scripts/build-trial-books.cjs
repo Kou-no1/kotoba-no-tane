@@ -5,6 +5,14 @@ const A=require("./release-audit.cjs"),B=require("./build-review-books.cjs"),pro
 const sha=p=>crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 const normalize=s=>s.normalize("NFKC").replace(/\s+/gu,"");
 function texts(file){return execFileSync("pdftotext",["-layout","-enc","UTF-8",file,"-"],{encoding:"utf8",maxBuffer:12*1024*1024}).split("\f").map(normalize).filter(Boolean);}
+// The reviewed trial answer pages have an unused bottom strip. Test the actual raster,
+// not CSS alone: the old root background leaked into this strip in printed PDFs.
+function whiteMargin(bytes){
+ const header=bytes.subarray(0,128).toString("ascii").match(/^P6\s+(\d+)\s+(\d+)\s+255(?:\r\n|\n|\r| )/);
+ if(!header)throw Error("Invalid PPM raster");const w=Number(header[1]),h=Number(header[2]),start=Buffer.byteLength(header[0]);assert.ok(w>0&&h>0&&bytes.length===start+w*h*3);
+ let white=0,count=0;for(const y of [.92,.93,.94,.95])for(const x of [.2,.35,.5,.65,.8]){const i=start+(Math.floor(y*h)*w+Math.floor(x*w))*3;count++;if(Math.min(bytes[i],bytes[i+1],bytes[i+2])>=250)white++;}
+ return white===count;
+}
 function plans(sheets){
  const all=new Set(),plans=samples.map(sample=>{
   const base=products.find(p=>p.id===sample.id);assert.ok(base,sample.id);
@@ -45,6 +53,7 @@ async function build(preview,source,bookDir,out,commit){
   const text=texts(file);assert.equal(text.length,8);assert.ok(text[0].includes("体験版")&&text[0].includes("販売未承認"));assert.ok(text[5].includes("解答・指導編"));
   for(const [i,s] of p.items.entries()){assert.equal(text[s.studentPage-1],orig[i][0],s.id);assert.equal(text[s.answerPage-1],orig[i][1],s.id);}
   A.validateBoxes(execFileSync("pdftotext",["-bbox",file,"-"],{encoding:"utf8"}),8,file);
+  for(const n of [7,8]){const ppm=execFileSync("pdftoppm",["-f",String(n),"-l",String(n),"-r","40","-singlefile",file],{maxBuffer:4*1024*1024});assert.ok(whiteMargin(ppm),product.id+" answer page "+n+" blank paper must be white");}
   const dirOut=path.join(out,product.id+"-renders");fs.mkdirSync(dirOut);execFileSync("pdftoppm",["-r","120","-png",file,path.join(dirOut,"page")]);const renders=fs.readdirSync(dirOut).filter(f=>/^page-\d+\.png$/.test(f)).sort();assert.equal(renders.length,8);
   results.push({id:product.id,title:product.title,reviewOnly:true,fullCount,forms:2,pages:8,file:path.basename(file),sha256:sha(file),sourceBookSha256:book.sha256,sourceSheets:p.items.map(s=>({id:s.id,title:s.title,studentPage:s.studentPage,answerPage:s.answerPage,sha256:entries.get(s.primary).sha256})),renders:renders.map(f=>product.id+"-renders/"+f)});
   console.log("Trial sample PASS: "+product.id+" / 2 forms / 8 A4 pages; exact source text and hashes");
@@ -56,5 +65,5 @@ async function build(preview,source,bookDir,out,commit){
  }finally{await browser.close();fs.rmSync(tmp,{recursive:true,force:true});}
  return results;
 }
-module.exports={plans,verifyBookSources,build};
+module.exports={plans,verifyBookSources,build,whiteMargin};
 if(require.main===module){const [p,s,b,o,c]=process.argv.slice(2);if(!p||!s||!b||!o)throw Error("Usage: build-trial-books.cjs PREVIEW PDF_ROOT REVIEW_BOOKS OUT [COMMIT]");build(path.resolve(p),path.resolve(s),path.resolve(b),path.resolve(o),c).catch(e=>{console.error(e);process.exitCode=1;});}
