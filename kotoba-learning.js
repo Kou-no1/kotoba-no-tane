@@ -24,6 +24,7 @@
  for(const d of all){const b=node("button",undefined,"area-button");b.type="button";b.dataset.area=d.id;const copy=node("span",undefined,"area-copy");copy.append(node("strong",d.label),node("small",""));const mark=node("span",d.mark,"area-mark");mark.setAttribute("aria-hidden","true");b.append(mark,copy);b.onclick=()=>{area=d.id;render();};$("areaButtons").append(b);}
  $("allAreas").onclick=()=>{area="all";render();};for(const b of document.querySelectorAll("button[data-style]"))b.onclick=()=>{style=b.dataset.style;render();};
  $("reset").onclick=()=>{area="all";style="all";query="";$("mapQuery").value="";render();$("allAreas").focus({preventScroll:true});$("choose").scrollIntoView({block:"start",behavior:"auto"});};
+ $("mapQuery").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$("showResults").click();}});
  $("mapQuery").addEventListener("input",e=>{if(e.isComposing)return;query=C.cleanQuery(e.target.value);render();});$("mapQuery").addEventListener("compositionend",e=>{query=C.cleanQuery(e.target.value);render();});$("clearQuery").onclick=()=>setQuery("",true);$("clearSearchEmpty").onclick=()=>setQuery("",true);for(const b of document.querySelectorAll("[data-query]"))b.onclick=()=>setQuery(b.dataset.query);
  $("clearFormat").onclick=()=>{style="all";render();$("formatButtons").querySelector('[data-style="all"]').focus();};$("showResults").onclick=()=>{$("resultsTitle").focus({preventScroll:true});$("results").scrollIntoView({block:"start",behavior:"auto"});};render();
 })();
