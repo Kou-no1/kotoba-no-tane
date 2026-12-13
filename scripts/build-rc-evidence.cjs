@@ -81,7 +81,7 @@ function make(preview,pdfRoot,booksDir,trialDir,readyDir,noteDir,out,commit){
  if(fs.existsSync(out)&&fs.readdirSync(out).length)throw Error("Output must be empty");fs.mkdirSync(out,{recursive:true});
  fs.writeFileSync(path.join(out,"rc-evidence.json"),JSON.stringify(evidence,null,2)+"\n");
  fs.writeFileSync(path.join(out,"manual-review-template.json"),JSON.stringify({schemaVersion:1,sourceCommit:commit,evidenceSha256:sha(fs.readFileSync(path.join(out,"rc-evidence.json"))),reviewOnly:true,gates},null,2)+"\n");
- const lines=["# ことばのたね v0.99-rc1 正式版候補","","公開・販売未承認。専用CI内の生成物間の整合を確認した報告で、別ワークフローの完了や人手校閲を代替しません。","","コミット："+commit,"","## 自動検証","",...Object.entries(evidence.automated).map(([k,v])=>"- "+k+"："+v),"","## 残る人手確認","",...gates.map(g=>"- [ ] "+g.description+"（"+g.scope+"）"),"","無料アプリの公開と冊子販売は別々に判断する。音楽会の未登録3画像は現在文字で学習できる。確認記録を公開承認とみなさない。"];
+ const lines=["# ことばのたね v0.99-rc2 正式版候補","","公開・販売未承認。専用CI内の生成物間の整合を確認した報告で、別ワークフローの完了や人手校閲を代替しません。","","コミット："+commit,"","## 自動検証","",...Object.entries(evidence.automated).map(([k,v])=>"- "+k+"："+v),"","## 残る人手確認","",...gates.map(g=>"- [ ] "+g.description+"（"+g.scope+"）"),"","無料アプリの公開と冊子販売は別々に判断する。音楽会の未登録3画像は現在文字で学習できる。確認記録を公開承認とみなさない。"];
  fs.writeFileSync(path.join(out,"README.md"),lines.join("\n")+"\n");
  console.log("RC evidence PASS: 340 worksheet PDF hashes, 233 visual image pairs, 6 book PDFs, 6 covers, 3 drafts; publication remains blocked.");return evidence;
 }
