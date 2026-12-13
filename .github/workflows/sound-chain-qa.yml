@@ -183,6 +183,6 @@ jobs:
           node tests/rc-review-console.browser.cjs artifacts/rc-evidence
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-v099-rc4-evidence-not-approval
+          name: kotoba-v099-rc5-evidence-not-approval
           path: artifacts/rc-evidence/
           if-no-files-found: error
