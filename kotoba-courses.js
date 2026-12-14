@@ -26,6 +26,7 @@
     result.append(el("p","この コースには えらんだ 学び方の ステップが ないよ。学び方を 変えるか、ほかの 教材を さがしてね。"));
    }
    if(r.available>0)result.append(link("同じ 目あて・学び方の 教材を みる（"+r.available+"） →",r.mapUrl,"course-secondary"));
+   if(!r.available&&style!=="all"){const broader=C.recommendation(goal,"all");if(broader&&broader.available>0){const a=link("同じ 目あての すべての 教材を みる（"+broader.available+"） →",broader.mapUrl,"course-secondary");a.id="broadenRecommendation";result.append(a);}}
    result.append(link("コースの 最初から すすむ →",r.courseUrl,"course-action"));
   }
   for(const g of C.goals()){const b=el("button");b.type="button";b.dataset.goal=g.id;b.append(el("strong",g.label),el("small",g.hint));b.addEventListener("click",()=>{goal=g.id;renderRecommendation();});$("goalButtons").append(b);}
