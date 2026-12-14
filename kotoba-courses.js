@@ -13,7 +13,7 @@
    for(const b of $("goalButtons").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.goal===goal));
    for(const b of $("preferredFormats").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.preference===style));
    const result=$("recommendationResult");result.replaceChildren();result.hidden=!goal;$("clearRecommendation").hidden=!goal&&style==="all";
-   if(!goal){$("recommendationStatus").textContent="目あてを 一つ えらんでね。";return;}
+   if(!goal){$("recommendationStatus").textContent=(style==="all"?"":formatLabels[style]+"を えらんだよ。")+"目あてを 一つ えらんでね。";return;}
    const r=C.recommendation(goal,style);if(!r)return;
    $("recommendationStatus").textContent=C.goals().find(g=>g.id===goal).label+" × "+formatLabels[style];
    result.append(el("h4",r.title));
