@@ -10,7 +10,7 @@ try{for(const width of [320,390,768,1440]){
  p.on("pageerror",e=>errors.push(e.message));await p.goto(origin+"/kotoba-learning.html");await p.locator("#coursesEntry").click();await p.locator("#courseCards a").first().waitFor();assert.equal(await p.locator("#courseCards a").count(),6);
  await p.evaluate(values=>{for(const [k,v] of Object.entries(values))localStorage.setItem(k,v);},saved);
  assert.equal(await p.locator("#goalButtons button").count(),6);
- assert.equal(await p.locator("#recommendationResult").isVisible(),false);
+ assert.equal(await p.locator("#recommendationResult").isVisible(),false);await p.locator('button[data-preference="paper"]').click();assert.match(await p.locator("#recommendationStatus").textContent(),/紙を えらんだよ/);assert.equal(await p.locator("#recommendationResult").isVisible(),false);await p.locator("#clearRecommendation").click();
  for(const g of C.goals())for(const f of ["all","picture","text","paper"]){
   await p.locator('button[data-goal="'+g.id+'"]').click();await p.locator('button[data-preference="'+f+'"]').click();
   const expected=C.recommendation(g.id,f);
