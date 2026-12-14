@@ -15,7 +15,7 @@ try{for(const width of [320,390,768,1440]){
   await p.locator('button[data-goal="'+g.id+'"]').click();await p.locator('button[data-preference="'+f+'"]').click();
   const expected=C.recommendation(g.id,f);
   assert.deepEqual(await p.locator("[data-recommend-step]").evaluateAll(es=>es.map(e=>[Number(e.dataset.recommendStep),e.getAttribute("href")])),expected.matches.map(m=>[m.step,m.href]));
-  assert.equal(await p.locator("#recommendationResult .course-secondary").count(),expected.available>0?1:0);
+  const broader=C.recommendation(g.id,"all");const fallback=!expected.available&&f!=="all"&&broader.available>0;assert.equal(await p.locator("#recommendationResult .course-secondary").count(),expected.available>0||fallback?1:0);assert.equal(await p.locator("#broadenRecommendation").count(),fallback?1:0);if(fallback)assert.equal(await p.locator("#broadenRecommendation").getAttribute("href"),broader.mapUrl);
   assert.equal(await p.locator('#goalButtons button[aria-pressed="true"]').count(),1);assert.equal(await p.locator('#preferredFormats button[aria-pressed="true"]').count(),1);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
  }
