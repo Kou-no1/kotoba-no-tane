@@ -18,7 +18,7 @@
   for(const b of document.querySelectorAll("button[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
   $("selectionStatus").textContent=(area==="all"?"すべての 領域":all.find(d=>d.id===area).label)+" × "+labels[style]+(view.query?" × 「"+view.query+"」":"")+"： "+count+"教材";
   $("results").dataset.area=area;$("results").dataset.style=style;$("resultsTitle").textContent=area==="all"?"③ 教材を えらぼう":"③ "+all.find(d=>d.id===area).label+" 教材を えらぼう";
-  $("activityGroups").replaceChildren();$("empty").hidden=count!==0;$("showResults").textContent=count?count+"教材を みる ↓":"えらんだ 結果を みる ↓";
+  $("resultCount").textContent=count+"教材（同じ 教材が 複数の 領域に 出ることが あります）";$("activityGroups").replaceChildren();$("empty").hidden=count!==0;$("showResults").textContent=count?count+"教材を みる ↓":"えらんだ 結果を みる ↓";
   for(const d of view.domains.filter(d=>d.activities.length)){const group=node("section",undefined,"domain-group");group.dataset.domain=d.id;const h=node("h3",undefined,"domain-title");h.id="domain-"+d.id;h.append(node("span",d.mark,"mini-mark"),node("span",d.label+"（"+d.activities.length+"教材）"));group.setAttribute("aria-labelledby",h.id);const grid=node("div",undefined,"activity-grid");for(const a of d.activities)grid.append(card(a,d.id));group.append(h,node("p",d.description,"domain-caption"),grid);$("activityGroups").append(group);}
  }
  for(const d of all){const b=node("button",undefined,"area-button");b.type="button";b.dataset.area=d.id;const copy=node("span",undefined,"area-copy");copy.append(node("strong",d.label),node("small",""));const mark=node("span",d.mark,"area-mark");mark.setAttribute("aria-hidden","true");b.append(mark,copy);b.onclick=()=>{area=d.id;render();};$("areaButtons").append(b);}
